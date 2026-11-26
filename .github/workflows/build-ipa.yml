@@ -30,6 +30,17 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             clean build
 
+      - name: Validate bundle metadata
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/ABTWallet.app"
+          ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
+          EXE=$(plutil -extract CFBundleExecutable raw "$APP/Info.plist")
+          test "$ID" = "com.abt.wallet"
+          test -n "$EXE"
+          test -f "$APP/$EXE"
+          echo "Bundle ID: $ID · Executable: $EXE"
+
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
