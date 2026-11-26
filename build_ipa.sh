@@ -13,9 +13,9 @@ fi
 
 xcodebuild \
   -project ABTWallet.xcodeproj \
-  -target ABTWallet \
+  -scheme ABTWallet \
   -configuration Release \
-  -sdk iphoneos \
+  -destination 'generic/platform=iOS' \
   -derivedDataPath build \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
