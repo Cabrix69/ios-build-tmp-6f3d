@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import UIKit
 
+@MainActor
 enum ExportService {
 
     static func csv(store: AppStore) -> String {

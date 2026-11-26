@@ -161,7 +161,7 @@ struct MainTabView: View {
                             .font(.system(size: 8, weight: .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 4)
-                            .frame(minWidth: 15, height: 15)
+                            .frame(minWidth: 15, minHeight: 15)
                             .background(Palette.negative, in: Capsule())
                             .offset(x: 5, y: -5)
                     }

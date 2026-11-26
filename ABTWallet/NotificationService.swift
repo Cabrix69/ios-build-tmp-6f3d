@@ -1,7 +1,7 @@
 import Foundation
 import UserNotifications
 
-final class NotificationService {
+final class NotificationService: NSObject {
     static let shared = NotificationService()
 
     private var requested = false

@@ -127,7 +127,7 @@ final class NewsService {
 
 private final class RSSParser: NSObject, XMLParserDelegate {
     private let source: String
-    private var items: [NewsItem] = []
+    fileprivate var items: [NewsItem] = []
 
     private var inItem = false
     private var title = ""
