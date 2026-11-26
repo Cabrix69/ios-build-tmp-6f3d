@@ -470,7 +470,7 @@ struct AddPositionView: View {
                         Text(coin.name)
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(Palette.text)
-                        Text("Prezzo attuale " + Fmt.price(coin.currentPrice))
+                        Text("Prezzo attuale " + Fmt.price(marketPrice))
                             .font(.system(size: 11))
                             .foregroundStyle(Palette.textTertiary)
                     }
