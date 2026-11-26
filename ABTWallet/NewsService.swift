@@ -93,14 +93,15 @@ final class NewsService {
                 return true
             }
             .sorted { $0.publishedAt > $1.publishedAt }
+        let limited = Array(unique.prefix(80))
 
-        if !unique.isEmpty {
+        if !limited.isEmpty {
             lock.lock()
-            cached = unique
+            cached = limited
             lastFetch = Date()
             lock.unlock()
         }
-        return unique
+        return limited
     }
 
     private static func fetch(feed: Feed, session: URLSession) async -> [NewsItem] {
@@ -174,6 +175,12 @@ private final class RSSParser: NSObject, XMLParserDelegate {
 
     func parser(_ parser: XMLParser, foundCharacters string: String) {
         buffer += string
+    }
+
+    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
+        if let string = String(data: CDATABlock, encoding: .utf8) {
+            buffer += string
+        }
     }
 
     func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?,
