@@ -49,6 +49,11 @@ struct MainTabView: View {
         .tint(Palette.accentBright)
         .task {
             await store.refreshMarkets()
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                if Task.isCancelled { break }
+                await store.refreshMarkets(force: true)
+            }
         }
         .onChange(of: query) { _, value in
             searchTask?.cancel()
@@ -491,6 +496,9 @@ struct MarketsTab: View {
                 }
             }
             .padding(.bottom, 24)
+        }
+        .refreshable {
+            await store.refreshMarkets(force: true)
         }
     }
 

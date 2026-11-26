@@ -106,32 +106,25 @@ struct SettingsView: View {
 
     private var preferencesCard: some View {
         SettingsCard(title: "Preferenze") {
-            Menu {
-                ForEach(["usd", "eur", "gbp"], id: \.self) { code in
-                    Button(code.uppercased()) {
-                        store.setCurrency(code)
-                        Task { await store.refreshMarkets(force: true) }
-                    }
-                }
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "dollarsign.circle.fill")
-                        .font(.system(size: 15))
-                        .foregroundStyle(Palette.accentBright)
-                        .frame(width: 24)
+            HStack(spacing: 12) {
+                Image(systemName: "dollarsign.circle.fill")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Palette.accentBright)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 1) {
                     Text("Valuta")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(Palette.text)
-                    Spacer()
-                    Text(store.currency.uppercased())
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Palette.textSecondary)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 9, weight: .bold))
+                    Text("Prezzi in dollari USA")
+                        .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                 }
-                .padding(.vertical, 12)
+                Spacer()
+                Text("USD")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Palette.textSecondary)
             }
+            .padding(.vertical, 12)
             divider
             HStack(spacing: 12) {
                 Image(systemName: "clock.arrow.circlepath")
