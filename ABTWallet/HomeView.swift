@@ -15,6 +15,7 @@ struct MainTabView: View {
     @State private var showAddPosition = false
     @State private var showMarkets = false
     @State private var showAnalytics = false
+    @State private var showConverter = false
 
     var body: some View {
         NavigationStack {
@@ -26,7 +27,8 @@ struct MainTabView: View {
                         HomeTab(
                             onFunding: { showFunding = true },
                             onAddPosition: { showAddPosition = true },
-                            onMarkets: { showMarkets = true }
+                            onMarkets: { showMarkets = true },
+                            onConverter: { showConverter = true }
                         )
                     } else if tab == 1 {
                         CashTab()
@@ -55,6 +57,7 @@ struct MainTabView: View {
             await store.refreshRates()
             await store.refreshMarkets()
             await store.refreshNews()
+            await store.refreshExtras()
             var seconds = 0
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -65,6 +68,7 @@ struct MainTabView: View {
                     await store.refreshMarkets(force: true)
                     await store.refreshRates()
                     await store.refreshNews()
+                    await store.refreshExtras(force: true)
                 }
             }
         }
@@ -82,6 +86,9 @@ struct MainTabView: View {
         }
         .sheet(isPresented: $showAnalytics) {
             AnalyticsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showConverter) {
+            ConverterView().environmentObject(store)
         }
         .onReceive(NotificationCenter.default.publisher(for: .abtOpenNews)) { _ in
             UserDefaults.standard.set(false, forKey: NotificationService.pendingNewsKey)
@@ -185,6 +192,7 @@ struct HomeTab: View {
     var onFunding: () -> Void
     var onAddPosition: () -> Void
     var onMarkets: () -> Void
+    var onConverter: () -> Void
 
     @State private var editing: Position?
     @State private var selling: Position?
@@ -194,13 +202,18 @@ struct HomeTab: View {
             VStack(alignment: .leading, spacing: 0) {
                 balance
 
-                HStack(spacing: 10) {
-                    actionButton(title: "Aggiungi fondi", icon: "plus.circle.fill", primary: true, action: onFunding)
+                HStack(spacing: 8) {
+                    actionButton(title: "Fondi", icon: "plus.circle.fill", primary: true, action: onFunding)
                     actionButton(title: "Posizione", icon: "chart.pie.fill", primary: false, action: onAddPosition)
                     actionButton(title: "Mercati", icon: "chart.bar.fill", primary: false, action: onMarkets)
+                    actionButton(title: "Converti", icon: "arrow.left.arrow.right", primary: false, action: onConverter)
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 18)
+
+                MarketPulseCard()
+                    .padding(.horizontal, 18)
+                    .padding(.top, 14)
 
                 if let error = store.marketError, !store.positions.isEmpty {
                     InlineBanner(kind: .error, message: error, actionTitle: "Riprova") {
@@ -210,6 +223,7 @@ struct HomeTab: View {
                     .padding(.top, 14)
                 }
 
+                favoritesSection
                 positionsSection
                 disclaimer
             }
@@ -279,6 +293,55 @@ struct HomeTab: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(ABTPressableStyle())
+    }
+
+    @ViewBuilder
+    private var favoritesSection: some View {
+        if !store.favoriteCoins.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "Preferiti")
+                    .padding(.horizontal, 18)
+                    .padding(.top, 24)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(store.favoriteCoins) { coin in
+                            NavigationLink(value: coin) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack(spacing: 7) {
+                                        CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 24)
+                                        Text(coin.symbolUpper)
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundStyle(Palette.text)
+                                        Spacer(minLength: 0)
+                                    }
+                                    Text(Fmt.price(coin.currentPrice))
+                                        .font(.system(size: 13, weight: .bold))
+                                        .foregroundStyle(Palette.text)
+                                        .monospacedDigit()
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
+                                    ChangePill(percent: coin.priceChange24h ?? 0, compact: true)
+                                }
+                                .padding(12)
+                                .frame(width: 146, alignment: .leading)
+                                .abtCard(radius: 16)
+                            }
+                            .buttonStyle(ABTPressableStyle())
+                            .contextMenu {
+                                Button {
+                                    store.toggleFavorite(coin.id)
+                                    Haptics.tap()
+                                } label: {
+                                    Label("Rimuovi dai preferiti", systemImage: "star.slash")
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                }
+            }
+        }
     }
 
     private var positionsSection: some View {
@@ -424,6 +487,7 @@ struct MarketsView: View {
     @State private var results: [CoinListItem] = []
     @State private var isSearching = false
     @State private var searchTask: Task<Void, Never>?
+    @State private var filter: MarketsFilter = .top
 
     var body: some View {
         NavigationStack {
@@ -450,6 +514,9 @@ struct MarketsView: View {
                 SearchField(text: $query)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 8)
+
+                filterChips
+                    .padding(.bottom, 8)
 
                 ScrollView {
                     if query.isEmpty {
@@ -491,10 +558,39 @@ struct MarketsView: View {
         }
     }
 
+    private var filterChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(MarketsFilter.allCases) { item in
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.15)) { filter = item }
+                        Haptics.tap()
+                    } label: {
+                        Text(item.rawValue)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(item == filter ? Palette.bg : Palette.textSecondary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(item == filter ? Palette.accentBright : Palette.card, in: Capsule())
+                    }
+                    .buttonStyle(ABTPressableStyle())
+                }
+            }
+            .padding(.horizontal, 18)
+        }
+    }
+
     private var marketList: some View {
         VStack(alignment: .leading, spacing: 2) {
+            VStack(spacing: 10) {
+                MarketPulseCard()
+                GasCard()
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 8)
+
             HStack {
-                Text("Top 100 per capitalizzazione")
+                Text(filter == .top ? "Top 100 per capitalizzazione" : filter.rawValue)
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.textTertiary)
                 Spacer()
@@ -520,17 +616,57 @@ struct MarketsView: View {
                     SkeletonRow()
                     SkeletonRow()
                 }
+            } else if filter == .favorites && visibleCoins.isEmpty {
+                Text("Tocca la stella accanto a una crypto per aggiungerla ai preferiti.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.textSecondary)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 14)
             } else {
-                ForEach(store.coins) { coin in
-                    NavigationLink(value: coin) {
-                        MarketCoinRow(coin: coin)
+                ForEach(visibleCoins) { coin in
+                    HStack(spacing: 0) {
+                        NavigationLink(value: coin) {
+                            MarketCoinRow(coin: coin)
+                        }
+                        .buttonStyle(ABTPressableStyle())
+                        Button {
+                            store.toggleFavorite(coin.id)
+                            Haptics.tap()
+                        } label: {
+                            Image(systemName: store.isFavorite(coin.id) ? "star.fill" : "star")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(store.isFavorite(coin.id) ? Palette.accentBright : Palette.textTertiary)
+                                .frame(width: 32, height: 40)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(ABTPressableStyle())
+                        .padding(.trailing, 8)
                     }
-                    .buttonStyle(ABTPressableStyle())
-                    .padding(.horizontal, 10)
                 }
             }
         }
         .padding(.bottom, 20)
+    }
+
+    private var visibleCoins: [Coin] {
+        switch filter {
+        case .top:
+            return store.coins
+        case .gainers:
+            return store.coins
+                .filter { ($0.priceChange24h ?? 0) > 0 }
+                .sorted { ($0.priceChange24h ?? 0) > ($1.priceChange24h ?? 0) }
+                .prefix(30)
+                .map { $0 }
+        case .losers:
+            return store.coins
+                .filter { ($0.priceChange24h ?? 0) < 0 }
+                .sorted { ($0.priceChange24h ?? 0) < ($1.priceChange24h ?? 0) }
+                .prefix(30)
+                .map { $0 }
+        case .favorites:
+            return store.favoriteCoins
+        }
     }
 
     private var searchList: some View {
@@ -577,6 +713,15 @@ struct MarketsView: View {
         }
         .padding(.bottom, 20)
     }
+}
+
+enum MarketsFilter: String, CaseIterable, Identifiable {
+    case top = "Top 100"
+    case gainers = "In rialzo"
+    case losers = "In calo"
+    case favorites = "Preferiti"
+
+    var id: String { rawValue }
 }
 
 struct MarketCoinRow: View {

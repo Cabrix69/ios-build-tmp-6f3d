@@ -179,6 +179,24 @@ extension AppStore {
         }
     }
 
+    /// Sentiment, statistiche globali e gas: dati di contesto aggiornati ogni minuto.
+    func refreshExtras(force: Bool = false) async {
+        if !force, let last = extrasUpdated, Date().timeIntervalSince(last) < 50, fearGreed != nil {
+            return
+        }
+        if let sentiment = await MarketExtrasService.shared.fearGreed() {
+            fearGreed = sentiment
+        }
+        if let global = await MarketExtrasService.shared.global() {
+            globalMarket = global
+        }
+        let gas = await MarketExtrasService.shared.gasEstimates()
+        if !gas.isEmpty {
+            gasEstimates = gas
+        }
+        extrasUpdated = Date()
+    }
+
     func loadCoin(id: String) async -> Coin? {
         if let existing = coins.first(where: { $0.id == id }) {
             return existing

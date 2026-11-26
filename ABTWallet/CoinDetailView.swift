@@ -126,6 +126,18 @@ struct CoinDetailView: View {
             }
             Spacer()
             Button {
+                store.toggleFavorite(coinID)
+                Haptics.tap()
+            } label: {
+                Image(systemName: store.isFavorite(coinID) ? "star.fill" : "star")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(store.isFavorite(coinID) ? Palette.accentBright : Palette.text)
+                    .frame(width: 34, height: 34)
+                    .background(Palette.card, in: Circle())
+                    .overlay(Circle().stroke(Palette.stroke, lineWidth: 1))
+            }
+            .buttonStyle(ABTPressableStyle())
+            Button {
                 showAlerts = true
             } label: {
                 Image(systemName: "bell")

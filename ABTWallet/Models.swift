@@ -326,6 +326,13 @@ final class AppStore: ObservableObject {
     @Published var watchAddresses: [WatchAddress] = []
     @Published var watchHoldings: [WatchedHolding] = []
     @Published var avatar: UIImage?
+    @Published var favoriteIDs: [String] = []
+
+    // Contesto di mercato (non persistito)
+    @Published var fearGreed: FearGreed?
+    @Published var globalMarket: GlobalMarket?
+    @Published var gasEstimates: [GasEstimate] = []
+    @Published var extrasUpdated: Date?
 
     // Stato applicazione
     @Published var hasProfile = false
@@ -366,6 +373,7 @@ final class AppStore: ObservableObject {
         var cashEntries: [CashEntry]?
         var watchAddresses: [WatchAddress]
         var watchHoldings: [WatchedHolding]
+        var favoriteIDs: [String]?
         var faceIDEnabled: Bool
         var hideBalances: Bool
         var currency: String
@@ -635,6 +643,30 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    // MARK: Preferiti
+
+    func isFavorite(_ coinID: String) -> Bool {
+        return favoriteIDs.contains(coinID)
+    }
+
+    func toggleFavorite(_ coinID: String) {
+        if let index = favoriteIDs.firstIndex(of: coinID) {
+            favoriteIDs.remove(at: index)
+        } else {
+            favoriteIDs.append(coinID)
+        }
+        persist()
+    }
+
+    var favoriteCoins: [Coin] {
+        return favoriteIDs.compactMap { id in coins.first(where: { $0.id == id }) }
+    }
+
+    var topGainer: Coin? {
+        return coins.filter { ($0.priceChange24h ?? 0) > 0 }
+            .max { ($0.priceChange24h ?? 0) < ($1.priceChange24h ?? 0) }
+    }
+
     // MARK: Settings
 
     func toggleHidden() {
@@ -862,6 +894,11 @@ final class AppStore: ObservableObject {
         realizedGains = []
         watchAddresses = []
         watchHoldings = []
+        favoriteIDs = []
+        fearGreed = nil
+        globalMarket = nil
+        gasEstimates = []
+        extrasUpdated = nil
         newsItems = []
         newsLastUpdate = nil
         newsLastReadAt = nil
@@ -885,6 +922,7 @@ final class AppStore: ObservableObject {
             cashEntries: cashEntries,
             watchAddresses: watchAddresses,
             watchHoldings: watchHoldings,
+            favoriteIDs: favoriteIDs,
             faceIDEnabled: faceIDEnabled,
             hideBalances: hideBalances,
             currency: currency,
@@ -926,6 +964,7 @@ final class AppStore: ObservableObject {
         cashEntries = snapshot.cashEntries ?? []
         watchAddresses = snapshot.watchAddresses
         watchHoldings = snapshot.watchHoldings
+        favoriteIDs = snapshot.favoriteIDs ?? []
         faceIDEnabled = snapshot.faceIDEnabled
         hideBalances = snapshot.hideBalances
         currency = snapshot.currency
@@ -939,6 +978,7 @@ final class AppStore: ObservableObject {
         costMethod = snapshot.costMethod ?? .average
         goalUSD = snapshot.goalUSD ?? 0
         dailySummary = snapshot.dailySummary ?? false
+        favoriteIDs = favoriteIDs.filter { id in !id.isEmpty }
         newsItems = snapshot.newsItems ?? []
         newsLastUpdate = snapshot.newsLastUpdate
         newsLastReadAt = snapshot.newsLastReadAt

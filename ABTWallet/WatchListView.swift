@@ -7,6 +7,7 @@ struct WatchListView: View {
 
     @State private var showAdd = false
     @State private var pendingDelete: WatchAddress?
+    @State private var qrWatch: WatchAddress?
 
     var body: some View {
         SheetShell(title: "Indirizzi collegati", subtitle: "Sola lettura sui dati pubblici") {
@@ -55,6 +56,9 @@ struct WatchListView: View {
         .sheet(isPresented: $showAdd) {
             AddWatchView().environmentObject(store)
         }
+        .sheet(item: $qrWatch) { watch in
+            AddressQRView(watch: watch).environmentObject(store)
+        }
         .confirmationDialog(
             "Rimuovere questo indirizzo?",
             isPresented: Binding(
@@ -90,6 +94,15 @@ struct WatchListView: View {
                     .foregroundStyle(Palette.textTertiary)
             }
             Spacer()
+            Button {
+                qrWatch = watch
+                Haptics.tap()
+            } label: {
+                Image(systemName: "qrcode")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Palette.accentBright)
+            }
+            .buttonStyle(ABTPressableStyle())
             Button {
                 UIPasteboard.general.string = watch.address
                 Haptics.tap()
