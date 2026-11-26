@@ -257,7 +257,7 @@ enum Chain: String, Codable, CaseIterable, Identifiable {
 
     var rpcURL: String? {
         switch self {
-        case .polygon: return "https://polygon-rpc.com"
+        case .polygon: return "https://polygon-bor-rpc.publicnode.com"
         case .arbitrum: return "https://arb1.arbitrum.io/rpc"
         case .base: return "https://mainnet.base.org"
         case .optimism: return "https://mainnet.optimism.io"
