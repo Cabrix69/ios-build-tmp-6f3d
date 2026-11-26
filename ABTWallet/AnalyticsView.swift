@@ -42,21 +42,32 @@ struct AnalyticsView: View {
         store.history.map { $0.valueUSD }
     }
 
+    private var btcDaily: [Double] {
+        guard btcSeries.count > 2 else { return [] }
+        let target = min(30, btcSeries.count)
+        let step = max(1, btcSeries.count / target)
+        var sampled: [Double] = []
+        var index = 0
+        while index < btcSeries.count {
+            sampled.append(btcSeries[index])
+            index += step
+        }
+        return Array(sampled.suffix(30))
+    }
+
     private var historyPoints: [HistoryPoint] {
         let values = historyValues
-        guard values.count > 1, let base = values.first, base > 0 else { return [] }
-        var points = values.enumerated().map {
+        let source = compareBTC ? Array(values.suffix(30)) : values
+        guard source.count > 1, let base = source.first, base > 0 else { return [] }
+        var points = source.enumerated().map {
             HistoryPoint(index: $0.offset, series: "Portafoglio", change: ($0.element / base - 1) * 100)
         }
-        if compareBTC, btcSeries.count > 1, let btcBase = btcSeries.first, btcBase > 0 {
-            for (index, value) in btcSeries.enumerated() {
-                points.append(
-                    HistoryPoint(
-                        index: index,
-                        series: "Bitcoin",
-                        change: (value / btcBase - 1) * 100
-                    )
-                )
+        if compareBTC {
+            let btc = btcDaily
+            if btc.count > 1, let btcBase = btc.first, btcBase > 0 {
+                points.append(contentsOf: btc.enumerated().map {
+                    HistoryPoint(index: $0.offset, series: "Bitcoin", change: ($0.element / btcBase - 1) * 100)
+                })
             }
         }
         return points
