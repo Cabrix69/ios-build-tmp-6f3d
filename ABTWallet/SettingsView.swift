@@ -24,7 +24,7 @@ struct SettingsView: View {
     @State private var biometricMessage: String?
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 1.0") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 1.4") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -34,6 +34,7 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity)
                     securityCard
                     appearanceCard
+                    AppIconCard()
                     preferencesCard
                     dataCard
                     aboutCard
@@ -282,7 +283,7 @@ struct SettingsView: View {
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Palette.text)
                 Spacer()
-                Text("1 s · mercati 60 s")
+                Text("60 s")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.textSecondary)
             }
@@ -374,7 +375,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 1.2 (9) · Carte e pass")
+                    Text("Versione 1.4 (10)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }
