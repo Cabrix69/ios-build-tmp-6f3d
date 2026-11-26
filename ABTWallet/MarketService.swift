@@ -229,6 +229,7 @@ struct ChainService {
     private struct BlockscoutTokenBalance: Decodable {
         struct Token: Decodable {
             let address: String?
+            let address_hash: String?
             let decimals: FlexibleNumber?
             let symbol: String?
             let name: String?
@@ -277,7 +278,7 @@ struct ChainService {
                let http = response as? HTTPURLResponse, http.statusCode == 200,
                let decoded = try? JSONDecoder().decode([BlockscoutTokenBalance].self, from: data) {
                 for item in decoded.prefix(30) {
-                    guard let contract = item.token.address,
+                    guard let contract = item.token.address ?? item.token.address_hash,
                           let decimals = item.token.decimals?.value,
                           let rawValue = item.value?.value else { continue }
                     let amount = rawValue / pow(10, decimals)
