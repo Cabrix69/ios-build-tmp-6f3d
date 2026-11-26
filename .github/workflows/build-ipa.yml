@@ -18,7 +18,7 @@ jobs:
 
       - name: Test news parser
         run: |
-          cat > /tmp/news_main.swift <<'SWIFT'
+          cat > /tmp/main.swift <<'SWIFT'
           import Foundation
           let sem = DispatchSemaphore(value: 0)
           Task {
@@ -36,7 +36,7 @@ jobs:
           }
           sem.wait()
           SWIFT
-          swiftc -O ABTWallet/NewsService.swift /tmp/news_main.swift -o /tmp/newstest
+          swiftc -O ABTWallet/NewsService.swift /tmp/main.swift -o /tmp/newstest
           /tmp/newstest
 
       - name: Build ABT Wallet
