@@ -32,8 +32,10 @@ struct MainTabView: View {
                         )
                     } else if tab == 1 {
                         CashTab()
-                    } else {
+                    } else if tab == 2 {
                         NewsTab()
+                    } else {
+                        WalletCardsView()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -109,7 +111,7 @@ struct MainTabView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
-                        Text(tab == 0 ? "Acquisti" : (tab == 1 ? "Liquidità" : "News live"))
+                        Text(tabSubtitle)
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
                     }
@@ -143,12 +145,23 @@ struct MainTabView: View {
         .padding(.bottom, 6)
     }
 
+    private var tabSubtitle: String {
+        switch tab {
+        case 0: return "Acquisti"
+        case 1: return "Liquidità"
+        case 2: return "News live"
+        default: return "Carte e pass"
+        }
+    }
+
     private var tabs: some View {
-        HStack(spacing: 6) {
-            tabButton("Home", index: 0)
-            tabButton("Liquidità", index: 1)
-            tabButton("News", index: 2, badge: store.unseenNewsCount)
-            Spacer()
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                tabButton("Home", index: 0)
+                tabButton("Liquidità", index: 1)
+                tabButton("News", index: 2, badge: store.unseenNewsCount)
+                tabButton("Carte", index: 3)
+            }
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 4)
