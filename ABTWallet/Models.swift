@@ -105,6 +105,13 @@ struct Position: Codable, Identifiable, Hashable {
     }
 }
 
+struct CashEntry: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var amount: Double
+    var date: Date = Date()
+    var note: String
+}
+
 enum Chain: String, Codable, CaseIterable, Identifiable {
     case bitcoin
     case ethereum
@@ -185,6 +192,7 @@ final class AppStore: ObservableObject {
     // Profilo e contenuti
     @Published var profile: Profile = .empty
     @Published var positions: [Position] = []
+    @Published var cashEntries: [CashEntry] = []
     @Published var watchAddresses: [WatchAddress] = []
     @Published var watchHoldings: [WatchedHolding] = []
     @Published var avatar: UIImage?
@@ -214,6 +222,7 @@ final class AppStore: ObservableObject {
     private struct Snapshot: Codable {
         var profile: Profile
         var positions: [Position]
+        var cashEntries: [CashEntry]?
         var watchAddresses: [WatchAddress]
         var watchHoldings: [WatchedHolding]
         var faceIDEnabled: Bool
@@ -249,6 +258,16 @@ final class AppStore: ObservableObject {
         var total = 0.0
         for position in positions { total += value(of: position) }
         return total
+    }
+
+    var cashBalance: Double {
+        var total = 0.0
+        for entry in cashEntries { total += entry.amount }
+        return total
+    }
+
+    var cashTotal: Double {
+        return cashBalance + (watchValue ?? 0)
     }
 
     var watchValue: Double? {
@@ -347,6 +366,17 @@ final class AppStore: ObservableObject {
 
     // MARK: Positions
 
+    func addCash(_ amount: Double, note: String) {
+        guard amount != 0 else { return }
+        cashEntries.insert(CashEntry(amount: amount, note: note), at: 0)
+        persist()
+    }
+
+    func removeCashEntry(_ id: UUID) {
+        cashEntries.removeAll { $0.id == id }
+        persist()
+    }
+
     func addPosition(coin: Coin, amount: Double, costBasis: Double, date: Date, note: String) {
         let position = Position(
             coinID: coin.id,
@@ -424,6 +454,7 @@ final class AppStore: ObservableObject {
 
     func resetAll() {
         positions = []
+        cashEntries = []
         watchAddresses = []
         watchHoldings = []
         profile = .empty
@@ -441,6 +472,7 @@ final class AppStore: ObservableObject {
         let snapshot = Snapshot(
             profile: profile,
             positions: positions,
+            cashEntries: cashEntries,
             watchAddresses: watchAddresses,
             watchHoldings: watchHoldings,
             faceIDEnabled: faceIDEnabled,
@@ -464,6 +496,7 @@ final class AppStore: ObservableObject {
         }
         profile = snapshot.profile
         positions = snapshot.positions
+        cashEntries = snapshot.cashEntries ?? []
         watchAddresses = snapshot.watchAddresses
         watchHoldings = snapshot.watchHoldings
         faceIDEnabled = snapshot.faceIDEnabled

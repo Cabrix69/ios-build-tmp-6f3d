@@ -13,11 +13,7 @@ struct MainTabView: View {
     @State private var showSettings = false
     @State private var showFunding = false
     @State private var showAddPosition = false
-    @State private var showWatch = false
-    @State private var query = ""
-    @State private var results: [CoinListItem] = []
-    @State private var isSearching = false
-    @State private var searchTask: Task<Void, Never>?
+    @State private var showMarkets = false
 
     var body: some View {
         NavigationStack {
@@ -26,13 +22,13 @@ struct MainTabView: View {
                 tabs
                 Group {
                     if tab == 0 {
-                        PortfolioTab(
-                            onAddFunds: { showFunding = true },
+                        HomeTab(
+                            onFunding: { showFunding = true },
                             onAddPosition: { showAddPosition = true },
-                            onWatch: { showWatch = true }
+                            onMarkets: { showMarkets = true }
                         )
                     } else {
-                        MarketsTab(query: $query, results: results, isSearching: isSearching)
+                        CashTab()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -55,24 +51,6 @@ struct MainTabView: View {
                 await store.refreshMarkets(force: true)
             }
         }
-        .onChange(of: query) { _, value in
-            searchTask?.cancel()
-            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else {
-                results = []
-                isSearching = false
-                return
-            }
-            isSearching = true
-            searchTask = Task {
-                try? await Task.sleep(nanoseconds: 320_000_000)
-                guard !Task.isCancelled else { return }
-                let found = await store.searchCatalog(trimmed)
-                guard !Task.isCancelled else { return }
-                results = found
-                isSearching = false
-            }
-        }
         .sheet(isPresented: $showSettings) {
             SettingsView().environmentObject(store)
         }
@@ -82,13 +60,13 @@ struct MainTabView: View {
         .sheet(isPresented: $showAddPosition) {
             AddPositionView().environmentObject(store)
         }
-        .sheet(isPresented: $showWatch) {
-            WatchListView().environmentObject(store)
+        .sheet(isPresented: $showMarkets) {
+            MarketsView().environmentObject(store)
         }
     }
 
     private var topBar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Button {
                 showSettings = true
             } label: {
@@ -99,7 +77,7 @@ struct MainTabView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
-                        Text("Portfolio")
+                        Text(tab == 0 ? "Acquisti" : "Liquidità")
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
                     }
@@ -108,7 +86,7 @@ struct MainTabView: View {
                         .foregroundStyle(Palette.textSecondary)
                 }
                 .padding(.leading, 4)
-                .padding(.trailing, 12)
+                .padding(.trailing, 11)
                 .padding(.vertical, 4)
                 .background(Palette.card, in: Capsule())
                 .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
@@ -117,6 +95,9 @@ struct MainTabView: View {
 
             Spacer()
 
+            RoundIconButton(systemName: "chart.bar.fill") {
+                showMarkets = true
+            }
             RoundIconButton(systemName: store.hideBalances ? "eye.slash" : "eye") {
                 store.toggleHidden()
                 Haptics.tap()
@@ -132,8 +113,8 @@ struct MainTabView: View {
 
     private var tabs: some View {
         HStack(spacing: 6) {
-            tabButton("Portfolio", index: 0)
-            tabButton("Mercati", index: 1)
+            tabButton("Home", index: 0)
+            tabButton("Liquidità", index: 1)
             Spacer()
         }
         .padding(.horizontal, 18)
@@ -156,15 +137,14 @@ struct MainTabView: View {
     }
 }
 
-// MARK: - Portfolio tab
+// MARK: - Home tab (solo acquisti)
 
-struct PortfolioTab: View {
+struct HomeTab: View {
     @EnvironmentObject private var store: AppStore
-    @State private var errorDismissed = false
 
-    var onAddFunds: () -> Void
+    var onFunding: () -> Void
     var onAddPosition: () -> Void
-    var onWatch: () -> Void
+    var onMarkets: () -> Void
 
     var body: some View {
         ScrollView {
@@ -172,14 +152,14 @@ struct PortfolioTab: View {
                 balance
 
                 HStack(spacing: 10) {
-                    actionButton(title: "Aggiungi fondi", icon: "plus.circle.fill", primary: true, action: onAddFunds)
+                    actionButton(title: "Aggiungi fondi", icon: "plus.circle.fill", primary: true, action: onFunding)
                     actionButton(title: "Posizione", icon: "chart.pie.fill", primary: false, action: onAddPosition)
-                    actionButton(title: "Indirizzi", icon: "link", primary: false, action: onWatch)
+                    actionButton(title: "Mercati", icon: "chart.bar.fill", primary: false, action: onMarkets)
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 18)
 
-                if let error = store.marketError, !errorDismissed {
+                if let error = store.marketError, !store.positions.isEmpty {
                     InlineBanner(kind: .error, message: error, actionTitle: "Riprova") {
                         Task { await store.refreshMarkets(force: true) }
                     }
@@ -188,36 +168,23 @@ struct PortfolioTab: View {
                 }
 
                 positionsSection
-                watchSection
                 disclaimer
             }
             .padding(.bottom, 26)
         }
         .refreshable {
-            await store.refreshAll()
+            await store.refreshMarkets(force: true)
         }
     }
 
     private var balance: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                Text(store.displayedTotal)
-                    .font(.system(size: 40, weight: .bold))
-                    .foregroundStyle(Palette.text)
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                Button {
-                    Task { await store.refreshAll() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Palette.textSecondary)
-                        .rotationEffect(.degrees(store.isLoadingMarkets ? 360 : 0))
-                        .animation(store.isLoadingMarkets ? .linear(duration: 1).repeatForever(autoreverses: false) : .default, value: store.isLoadingMarkets)
-                }
-                .buttonStyle(ABTPressableStyle())
-            }
+            Text(store.hideBalances ? "••••••" : Fmt.fiat(store.portfolioValue))
+                .font(.system(size: 40, weight: .bold))
+                .foregroundStyle(Palette.text)
+                .monospacedDigit()
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
 
             HStack(spacing: 8) {
                 if store.costBasis > 0 {
@@ -226,7 +193,7 @@ struct PortfolioTab: View {
                         .foregroundStyle(store.profit >= 0 ? Palette.positive : Palette.negative)
                     ChangePill(percent: store.profitPercent, compact: true)
                 } else {
-                    Text("Nessun investimento registrato")
+                    Text("Nessun acquisto registrato")
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -262,7 +229,7 @@ struct PortfolioTab: View {
 
     private var positionsSection: some View {
         VStack(alignment: .leading, spacing: 4) {
-            SectionHeader(title: "Posizioni")
+            SectionHeader(title: "I tuoi acquisti")
                 .padding(.horizontal, 18)
                 .padding(.top, 24)
                 .padding(.bottom, 6)
@@ -277,9 +244,9 @@ struct PortfolioTab: View {
             } else if store.positions.isEmpty {
                 EmptyStateView(
                     icon: "chart.pie",
-                    title: "Portafoglio vuoto",
-                    message: "Aggiungi le crypto che possiedi con il prezzo di acquisto, oppure collega un indirizzo pubblico per importarle.",
-                    actionTitle: "Aggiungi posizione",
+                    title: "Nessun acquisto",
+                    message: "Qui vedi solo le crypto che hai comprato e registrato. Aggiungi una posizione con quantità e prezzo di acquisto per calcolare il P&L reale.",
+                    actionTitle: "Registra un acquisto",
                     action: onAddPosition
                 )
             } else {
@@ -290,23 +257,11 @@ struct PortfolioTab: View {
                                 PositionRow(position: position)
                             }
                             .buttonStyle(ABTPressableStyle())
-                            .contextMenu {
-                                Button(role: .destructive) {
-                                    store.removePosition(position.id)
-                                } label: {
-                                    Label("Rimuovi", systemImage: "trash")
-                                }
-                            }
+                            .contextMenu { removeButton(position) }
                             .padding(.horizontal, 10)
                         } else {
                             PositionRow(position: position)
-                                .contextMenu {
-                                    Button(role: .destructive) {
-                                        store.removePosition(position.id)
-                                    } label: {
-                                        Label("Rimuovi", systemImage: "trash")
-                                    }
-                                }
+                                .contextMenu { removeButton(position) }
                                 .padding(.horizontal, 10)
                         }
                     }
@@ -316,105 +271,17 @@ struct PortfolioTab: View {
         }
     }
 
-    private var watchSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Indirizzi collegati", action: onWatch)
-                .padding(.horizontal, 18)
-                .padding(.top, 24)
-
-            if store.watchAddresses.isEmpty {
-                Button(action: onWatch) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "link.badge.plus")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Palette.accentBright)
-                            .frame(width: 38, height: 38)
-                            .background(Palette.accentDim, in: Circle())
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Collega un indirizzo")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(Palette.text)
-                            Text("Bitcoin, Ethereum o Solana in sola lettura")
-                                .font(.system(size: 11))
-                                .foregroundStyle(Palette.textTertiary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(Palette.textTertiary)
-                    }
-                    .padding(14)
-                    .abtCard(radius: 18)
-                }
-                .buttonStyle(ABTPressableStyle())
-                .padding(.horizontal, 18)
-            } else {
-                VStack(spacing: 8) {
-                    ForEach(store.watchAddresses) { watch in
-                        HStack(spacing: 12) {
-                            Image(systemName: watch.chain == .bitcoin ? "bitcoinsign.circle.fill" : (watch.chain == .ethereum ? "diamond.fill" : "sun.max.fill"))
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(Palette.accentBright)
-                                .frame(width: 36, height: 36)
-                                .background(Palette.accentDim, in: Circle())
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(watch.label.isEmpty ? watch.chain.label : watch.label)
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Palette.text)
-                                Text(Fmt.shortAddress(watch.address, keep: 6))
-                                    .font(.system(size: 10, design: .monospaced))
-                                    .foregroundStyle(Palette.textTertiary)
-                            }
-                            Spacer()
-                            if let value = watchValue(for: watch) {
-                                Text(store.hideBalances ? "••••" : Fmt.fiat(value))
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Palette.text)
-                            } else {
-                                Text("—")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(Palette.textTertiary)
-                            }
-                        }
-                        .padding(12)
-                        .abtCard(radius: 16)
-                    }
-                }
-                .padding(.horizontal, 18)
-            }
-
-            if store.isRefreshingWatch {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small).tint(Palette.accentBright)
-                    Text("Lettura degli indirizzi…")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Palette.textTertiary)
-                }
-                .padding(.horizontal, 20)
-            } else if let error = store.watchError {
-                Text(error)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Palette.textTertiary)
-                    .padding(.horizontal, 20)
-            }
+    @ViewBuilder
+    private func removeButton(_ position: Position) -> some View {
+        Button(role: .destructive) {
+            store.removePosition(position.id)
+        } label: {
+            Label("Rimuovi", systemImage: "trash")
         }
-        .padding(.bottom, 4)
-    }
-
-    private func watchValue(for watch: WatchAddress) -> Double? {
-        var total = 0.0
-        var known = false
-        for holding in store.watchHoldings where holding.sourceChain == watch.chain {
-            if let value = holding.value {
-                total += value
-                known = true
-            }
-        }
-        return known ? total : nil
     }
 
     private var disclaimer: some View {
-        Text("ABT Wallet mostra solo dati pubblici e posizioni inserite da te. Non custodisce fondi, non invia transazioni e non è collegata a una carta di credito.")
+        Text("La liquidità che hai nell'app è nel pannello “Liquidità”. ABT Wallet non custodisce fondi e non invia transazioni.")
             .font(.system(size: 10))
             .foregroundStyle(Palette.textTertiary)
             .multilineTextAlignment(.center)
@@ -474,31 +341,80 @@ struct PositionRow: View {
     }
 }
 
-// MARK: - Markets tab
+// MARK: - Markets sheet
 
-struct MarketsTab: View {
+struct MarketsView: View {
     @EnvironmentObject private var store: AppStore
-    @Binding var query: String
-    var results: [CoinListItem]
-    var isSearching: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var query = ""
+    @State private var results: [CoinListItem] = []
+    @State private var isSearching = false
+    @State private var searchTask: Task<Void, Never>?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+        NavigationStack {
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Mercati")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(Palette.text)
+                    Spacer()
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(Palette.textSecondary)
+                            .frame(width: 32, height: 32)
+                            .background(Palette.cardAlt, in: Circle())
+                    }
+                    .buttonStyle(ABTPressableStyle())
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 16)
+
                 SearchField(text: $query)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 8)
 
-                if !query.isEmpty {
-                    searchList
-                } else {
-                    marketList
+                ScrollView {
+                    if query.isEmpty {
+                        marketList
+                    } else {
+                        searchList
+                    }
+                }
+                .refreshable {
+                    await store.refreshMarkets(force: true)
                 }
             }
-            .padding(.bottom, 24)
+            .abtScreen()
+            .navigationDestination(for: Coin.self) { coin in
+                CoinDetailView(coin: coin, coinID: coin.id)
+            }
+            .navigationDestination(for: CoinRoute.self) { route in
+                CoinDetailView(coin: nil, coinID: route.id)
+            }
+            .toolbar(.hidden, for: .navigationBar)
         }
-        .refreshable {
-            await store.refreshMarkets(force: true)
+        .onChange(of: query) { _, value in
+            searchTask?.cancel()
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else {
+                results = []
+                isSearching = false
+                return
+            }
+            isSearching = true
+            searchTask = Task {
+                try? await Task.sleep(nanoseconds: 320_000_000)
+                guard !Task.isCancelled else { return }
+                let found = await store.searchCatalog(trimmed)
+                guard !Task.isCancelled else { return }
+                results = found
+                isSearching = false
+            }
         }
     }
 
@@ -530,7 +446,6 @@ struct MarketsTab: View {
                     SkeletonRow()
                     SkeletonRow()
                     SkeletonRow()
-                    SkeletonRow()
                 }
             } else {
                 ForEach(store.coins) { coin in
@@ -542,6 +457,7 @@ struct MarketsTab: View {
                 }
             }
         }
+        .padding(.bottom, 20)
     }
 
     private var searchList: some View {
@@ -555,7 +471,7 @@ struct MarketsTab: View {
                 }
                 .padding(18)
             } else if results.isEmpty {
-                Text("Nessun risultato per \u{201C}\(query)\u{201D}")
+                Text("Nessun risultato per “\(query)”")
                     .font(.system(size: 13))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(18)
@@ -586,6 +502,7 @@ struct MarketsTab: View {
                 }
             }
         }
+        .padding(.bottom, 20)
     }
 }
 

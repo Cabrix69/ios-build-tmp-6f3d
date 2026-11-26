@@ -1,0 +1,362 @@
+import SwiftUI
+import UIKit
+
+enum CashMode {
+    case add, remove
+}
+
+// MARK: - Cash form
+
+struct CashForm: View {
+    @EnvironmentObject private var store: AppStore
+
+    var mode: CashMode = .add
+    var onSaved: () -> Void = {}
+
+    @State private var amountText = ""
+    @State private var note = ""
+
+    private var amount: Double {
+        return Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
+    }
+
+    private var name: String {
+        return mode == .add ? "Aggiungi" : "Rimuovi"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            InlineBanner(
+                kind: .info,
+                message: "Importo dichiarato manualmente: serve solo a tenere traccia della liquidità che hai. Non è collegato a carte, conti o pagamenti reali."
+            )
+
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Importo (USD)")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.textSecondary)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("$")
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundStyle(Palette.textSecondary)
+                    TextField("0.00", text: $amountText)
+                        .keyboardType(.decimalPad)
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundStyle(Palette.text)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+            }
+
+            HStack(spacing: 8) {
+                ForEach([50, 100, 250, 500], id: \.self) { value in
+                    Button {
+                        amountText = String(value)
+                    } label: {
+                        Text("$\(value)")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Palette.text)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .background(Palette.cardAlt, in: Capsule())
+                    }
+                    .buttonStyle(ABTPressableStyle())
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Nota (opzionale)")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.textSecondary)
+                TextField("", text: $note, prompt: Text("es. contanti sul conto").foregroundStyle(Palette.textTertiary))
+                    .font(.system(size: 14))
+                    .foregroundStyle(Palette.text)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+            }
+
+            if mode == .remove && amount > store.cashBalance {
+                InlineBanner(kind: .error, message: "Non puoi rimuovere più di \(Fmt.fiat(store.cashBalance)).")
+            }
+
+            Button("\(name) al saldo") {
+                let delta = mode == .add ? amount : -amount
+                store.addCash(delta, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+                Haptics.success()
+                onSaved()
+            }
+            .buttonStyle(ABTPrimaryButtonStyle())
+            .disabled(amount <= 0 || (mode == .remove && amount > store.cashBalance))
+            .opacity(amount > 0 && !(mode == .remove && amount > store.cashBalance) ? 1 : 0.45)
+
+            Text("Saldo attuale: " + Fmt.fiat(store.cashBalance))
+                .font(.system(size: 11))
+                .foregroundStyle(Palette.textTertiary)
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+struct AddCashView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    var mode: CashMode = .add
+
+    var body: some View {
+        SheetShell(
+            title: mode == .add ? "Aggiungi contanti" : "Rimuovi contanti",
+            subtitle: "Saldo dichiarato da te"
+        ) {
+            ScrollView {
+                CashForm(mode: mode) {
+                    dismiss()
+                }
+                .environmentObject(store)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
+            }
+        }
+    }
+}
+
+// MARK: - Cash tab
+
+struct CashTab: View {
+    @EnvironmentObject private var store: AppStore
+
+    @State private var showAdd = false
+    @State private var showRemove = false
+    @State private var showWatch = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                actions
+                historySection
+                watchSection
+            }
+            .padding(.bottom, 26)
+        }
+        .refreshable {
+            await store.refreshWatch()
+        }
+        .sheet(isPresented: $showAdd) {
+            AddCashView(mode: .add).environmentObject(store)
+        }
+        .sheet(isPresented: $showRemove) {
+            AddCashView(mode: .remove).environmentObject(store)
+        }
+        .sheet(isPresented: $showWatch) {
+            WatchListView().environmentObject(store)
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Disponibilità")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Palette.textTertiary)
+            Text(store.hideBalances ? "••••••" : Fmt.fiat(store.cashTotal))
+                .font(.system(size: 40, weight: .bold))
+                .foregroundStyle(Palette.text)
+                .monospacedDigit()
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+            HStack(spacing: 6) {
+                Text("Contanti " + (store.hideBalances ? "••••" : Fmt.fiat(store.cashBalance)))
+                Text("·")
+                Text("Indirizzi " + (store.watchValue.map { store.hideBalances ? "••••" : Fmt.fiat($0) } ?? "—"))
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(Palette.textTertiary)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 8)
+    }
+
+    private var actions: some View {
+        HStack(spacing: 10) {
+            Button {
+                showAdd = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus")
+                    Text("Aggiungi contanti")
+                }
+            }
+            .buttonStyle(ABTPrimaryButtonStyle())
+
+            Button {
+                showRemove = true
+            } label: {
+                Text("Rimuovi")
+            }
+            .buttonStyle(ABTSecondaryButtonStyle())
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 18)
+    }
+
+    private var historySection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SectionHeader(title: "Movimenti")
+                .padding(.horizontal, 18)
+                .padding(.top, 24)
+                .padding(.bottom, 6)
+
+            if store.cashEntries.isEmpty {
+                Text("Nessun movimento di liquidità registrato.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.textSecondary)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
+            } else {
+                ForEach(store.cashEntries) { entry in
+                    HStack(spacing: 12) {
+                        Image(systemName: entry.amount >= 0 ? "arrow.down.left" : "arrow.up.right")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(Palette.text)
+                            .frame(width: 34, height: 34)
+                            .background(Palette.cardAlt, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.note.isEmpty ? (entry.amount >= 0 ? "Contanti aggiunti" : "Contanti rimossi") : entry.note)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Palette.text)
+                                .lineLimit(1)
+                            Text(Fmt.dateGroup(entry.date) + " · " + Fmt.time(entry.date))
+                                .font(.system(size: 10))
+                                .foregroundStyle(Palette.textTertiary)
+                        }
+                        Spacer()
+                        Text((entry.amount >= 0 ? "+" : "-") + Fmt.fiat(abs(entry.amount)))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(entry.amount >= 0 ? Palette.positive : Palette.text)
+                            .monospacedDigit()
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            store.removeCashEntry(entry.id)
+                        } label: {
+                            Label("Elimina movimento", systemImage: "trash")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var watchSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Indirizzi collegati", action: { showWatch = true })
+                .padding(.horizontal, 18)
+                .padding(.top, 26)
+
+            if store.watchAddresses.isEmpty {
+                Button {
+                    showWatch = true
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "link.badge.plus")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Palette.accentBright)
+                            .frame(width: 38, height: 38)
+                            .background(Palette.accentDim, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Collega un indirizzo")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Palette.text)
+                            Text("Bitcoin, Ethereum o Solana in sola lettura")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Palette.textTertiary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+                    .padding(14)
+                    .abtCard(radius: 18)
+                }
+                .buttonStyle(ABTPressableStyle())
+                .padding(.horizontal, 18)
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(store.watchAddresses) { watch in
+                        HStack(spacing: 12) {
+                            Image(systemName: icon(for: watch.chain))
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(Palette.accentBright)
+                                .frame(width: 36, height: 36)
+                                .background(Palette.accentDim, in: Circle())
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(watch.label.isEmpty ? watch.chain.label : watch.label)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Palette.text)
+                                Text(Fmt.shortAddress(watch.address, keep: 6))
+                                    .font(.system(size: 10, design: .monospaced))
+                                    .foregroundStyle(Palette.textTertiary)
+                            }
+                            Spacer()
+                            if let value = watchValue(for: watch) {
+                                Text(store.hideBalances ? "••••" : Fmt.fiat(value))
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Palette.text)
+                            } else {
+                                Text("—")
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Palette.textTertiary)
+                            }
+                        }
+                        .padding(12)
+                        .abtCard(radius: 16)
+                    }
+                }
+                .padding(.horizontal, 18)
+            }
+
+            if store.isRefreshingWatch {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small).tint(Palette.accentBright)
+                    Text("Lettura degli indirizzi…")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.textTertiary)
+                }
+                .padding(.horizontal, 20)
+            } else if let error = store.watchError {
+                Text(error)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Palette.textTertiary)
+                    .padding(.horizontal, 20)
+            }
+        }
+    }
+
+    private func watchValue(for watch: WatchAddress) -> Double? {
+        var total = 0.0
+        var known = false
+        for holding in store.watchHoldings where holding.sourceChain == watch.chain {
+            if let value = holding.value {
+                total += value
+                known = true
+            }
+        }
+        return known ? total : nil
+    }
+
+    private func icon(for chain: Chain) -> String {
+        switch chain {
+        case .bitcoin: return "bitcoinsign.circle.fill"
+        case .ethereum: return "diamond.fill"
+        case .solana: return "sun.max.fill"
+        }
+    }
+}

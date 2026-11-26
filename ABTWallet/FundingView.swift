@@ -1,64 +1,117 @@
 import SwiftUI
+import UIKit
 
 struct FundingView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
 
-    @State private var showCard = false
-    @State private var showBank = false
+    private enum Step {
+        case methods, card, cash
+    }
+
+    @State private var step: Step = .methods
+    @State private var showBankInfo = false
+
+    private var title: String {
+        switch step {
+        case .methods: return "Aggiungi fondi"
+        case .card: return "Carta di credito"
+        case .cash: return "Aggiungi soldi"
+        }
+    }
+
+    private var subtitle: String {
+        switch step {
+        case .methods: return "Scegli come vuoi procedere"
+        case .card: return "Anteprima, nessun addebito"
+        case .cash: return "Liquidità che vuoi tenere sotto controllo"
+        }
+    }
 
     var body: some View {
-        SheetShell(title: "Aggiungi fondi", subtitle: "Nessun pagamento reale") {
+        SheetShell(title: title, subtitle: subtitle) {
             ScrollView {
-                VStack(spacing: 12) {
-                    InlineBanner(
-                        kind: .info,
-                        message: "ABT Wallet non custodisce denaro e non può ricevere pagamenti. Questa sezione mostra solo come apparirebbe un flusso di ricarica: nessun importo viene accreditato e il totale del portafoglio resta invariato."
-                    )
-                    .padding(.horizontal, 20)
-
-                    Button {
-                        showCard = true
-                    } label: {
-                        methodRow(
-                            icon: "creditcard.fill",
-                            title: "Carta di credito o debito",
-                            subtitle: "Modulo di anteprima, non collegato a nessun circuito"
-                        )
+                switch step {
+                case .methods:
+                    methodsStep
+                case .card:
+                    CardConnectForm {
+                        withAnimation(.easeInOut(duration: 0.2)) { step = .cash }
                     }
-                    .buttonStyle(ABTPressableStyle())
-                    .padding(.horizontal, 20)
-
-                    Button {
-                        showBank = true
-                    } label: {
-                        methodRow(
-                            icon: "building.columns.fill",
-                            title: "Bonifico bancario",
-                            subtitle: "Nessun IBAN reale è associato a questo profilo"
-                        )
-                    }
-                    .buttonStyle(ABTPressableStyle())
-                    .padding(.horizontal, 20)
-
-                    Text("Per aggiungere una crypto al portafoglio usa \u{201C}Nuova posizione\u{201D}: registri quantità e prezzo di acquisto e l'app calcola il valore reale con i prezzi di mercato.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Palette.textTertiary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 28)
-                        .padding(.top, 8)
+                    .environmentObject(store)
+                case .cash:
+                    cashStep
                 }
-                .padding(.bottom, 26)
             }
         }
-        .sheet(isPresented: $showCard) {
-            CardMockView()
-        }
-        .alert("Bonifico non disponibile", isPresented: $showBank) {
+        .alert("Bonifico non disponibile", isPresented: $showBankInfo) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("ABT Wallet non ha un conto e non accetta bonifici. La funzione è solo descrittiva.")
+            Text("ABT Wallet non ha un conto e non accetta bonifici: la voce è solo descrittiva.")
         }
+    }
+
+    private var methodsStep: some View {
+        VStack(spacing: 12) {
+            InlineBanner(
+                kind: .info,
+                message: "ABT Wallet non custodisce denaro: qui non si ricevono pagamenti. Puoi collegare una carta come anteprima e poi registrare la liquidità che vuoi monitorare."
+            )
+
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { step = .card }
+            } label: {
+                methodRow(
+                    icon: "creditcard.fill",
+                    title: "Carta di credito o debito",
+                    subtitle: "Numero, intestatario, scadenza e CVV"
+                )
+            }
+            .buttonStyle(ABTPressableStyle())
+
+            Button {
+                showBankInfo = true
+            } label: {
+                methodRow(
+                    icon: "building.columns.fill",
+                    title: "Bonifico bancario",
+                    subtitle: "Nessun IBAN reale è associato al profilo"
+                )
+            }
+            .buttonStyle(ABTPressableStyle())
+
+            Text("Dopo la conferma della carta si apre il pannello per aggiungere la liquidità: l'importo che inserisci è una dichiarazione manuale, non un accredito.")
+                .font(.system(size: 11))
+                .foregroundStyle(Palette.textTertiary)
+                .multilineTextAlignment(.center)
+                .padding(.top, 6)
+                .padding(.horizontal, 6)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 26)
+    }
+
+    private var cashStep: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            InlineBanner(
+                kind: .success,
+                message: "Carta collegata (anteprima). Nessun addebito effettuato: ora aggiungi la liquidità che vuoi tenere sotto controllo."
+            )
+            CashForm(mode: .add) {
+                dismiss()
+            }
+            .environmentObject(store)
+
+            Button("Salta per ora") {
+                dismiss()
+            }
+            .font(.system(size: 13))
+            .foregroundStyle(Palette.textTertiary)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 4)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 26)
     }
 
     private func methodRow(icon: String, title: String, subtitle: String) -> some View {
@@ -88,16 +141,18 @@ struct FundingView: View {
     }
 }
 
-// MARK: - Card mock
+// MARK: - Card form
 
-struct CardMockView: View {
-    @Environment(\.dismiss) private var dismiss
+struct CardConnectForm: View {
+    @EnvironmentObject private var store: AppStore
+
+    var onConnected: () -> Void
 
     @State private var number = ""
     @State private var holder = ""
     @State private var expiry = ""
     @State private var cvv = ""
-    @State private var message: String?
+    @State private var showConnected = false
 
     private var digits: String {
         return number.filter { $0.isNumber }
@@ -107,86 +162,88 @@ struct CardMockView: View {
         if digits.isEmpty { return "•••• •••• •••• ••••" }
         var groups: [String] = []
         var remaining = digits
-        while remaining.count > 0 && groups.count < 4 {
-            let chunk = String(remaining.prefix(4))
-            groups.append(chunk)
+        while !remaining.isEmpty && groups.count < 4 {
+            groups.append(String(remaining.prefix(4)))
             remaining = String(remaining.dropFirst(4))
         }
         while groups.count < 4 { groups.append("••••") }
         return groups.joined(separator: " ")
     }
 
+    private var canSubmit: Bool {
+        return digits.count >= 12 && !holder.trimmingCharacters(in: .whitespaces).isEmpty && expiry.count >= 4 && cvv.count >= 3
+    }
+
     var body: some View {
-        SheetShell(title: "Carta di credito", subtitle: "Anteprima interfaccia") {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    InlineBanner(
-                        kind: .info,
-                        message: "Modulo dimostrativo: non inserire i dati di una carta reale. I campi non vengono inviati né salvati, non c'è alcun addebito e il saldo non cambia."
-                    )
+        VStack(alignment: .leading, spacing: 14) {
+            InlineBanner(
+                kind: .info,
+                message: "Anteprima di collegamento: non inserire i dati di una carta reale. Nessun dato viene inviato o salvato, nessun addebito viene eseguito."
+            )
 
-                    previewCard
+            previewCard
 
-                    field(title: "Numero carta", placeholder: "0000 0000 0000 0000", text: $number) {
-                        number = formatNumber(number)
-                    }
-                    .keyboardType(.numberPad)
-
-                    HStack(spacing: 10) {
-                        field(title: "Scadenza", placeholder: "MM/AA", text: $expiry) {
-                            expiry = formatExpiry(expiry)
-                        }
-                        .keyboardType(.numberPad)
-                        field(title: "CVV", placeholder: "123", text: $cvv) {
-                            cvv = String(cvv.filter { $0.isNumber }.prefix(4))
-                        }
-                        .keyboardType(.numberPad)
-                    }
-
-                    field(title: "Intestatario", placeholder: "Nome Cognome", text: $holder) {
-                        holder = holder.uppercased()
-                    }
-
-                    if let message = message {
-                        InlineBanner(kind: .info, message: message)
-                    }
-
-                    Button("Paga") {
-                        message = "Nessun addebito eseguito: il modulo è solo un'anteprima e non è collegato ad alcun sistema di pagamento."
-                        number = ""
-                        holder = ""
-                        expiry = ""
-                        cvv = ""
-                        Haptics.warning()
-                    }
-                    .buttonStyle(ABTPrimaryButtonStyle())
-
-                    Text("Questo pulsante non contatta nessun server, non salva la carta e non modifica il portafoglio.")
-                        .font(.system(size: 10))
-                        .foregroundStyle(Palette.textTertiary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 26)
+            field(title: "Numero carta", placeholder: "0000 0000 0000 0000", text: $number) {
+                number = formatNumber(number)
             }
+            .keyboardType(.numberPad)
+
+            HStack(spacing: 10) {
+                field(title: "Scadenza", placeholder: "MM/AA", text: $expiry) {
+                    expiry = formatExpiry(expiry)
+                }
+                .keyboardType(.numberPad)
+                field(title: "CVV", placeholder: "123", text: $cvv) {
+                    cvv = String(cvv.filter { $0.isNumber }.prefix(4))
+                }
+                .keyboardType(.numberPad)
+            }
+
+            field(title: "Intestatario", placeholder: "Nome Cognome", text: $holder) {
+                holder = holder.uppercased()
+            }
+
+            Button("Collega carta") {
+                showConnected = true
+                Haptics.success()
+            }
+            .buttonStyle(ABTPrimaryButtonStyle())
+            .disabled(!canSubmit)
+            .opacity(canSubmit ? 1 : 0.45)
+
+            Text("Il pulsante mostra solo la conferma e apre il pannello della liquidità: non contatta nessun server e non salva la carta.")
+                .font(.system(size: 10))
+                .foregroundStyle(Palette.textTertiary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 26)
+        .alert("Carta collegata", isPresented: $showConnected) {
+            Button("Aggiungi soldi") {
+                onConnected()
+            }
+            Button("Chiudi", role: .cancel) {
+                onConnected()
+            }
+        } message: {
+            Text("Promemoria: è un'anteprima, nessun addebito è stato effettuato. Ora puoi registrare la liquidità che vuoi monitorare.")
+        }
     }
 
     private var previewCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Image(systemName: "wave.3.right")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.9))
                 Spacer()
                 Text("ABT")
-                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .font(.system(size: 14, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
             }
             Text(maskedNumber)
-                .font(.system(size: 19, weight: .semibold, design: .monospaced))
+                .font(.system(size: 18, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.white)
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -194,7 +251,7 @@ struct CardMockView: View {
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(.white.opacity(0.6))
                     Text(holder.isEmpty ? "NOME COGNOME" : holder)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                 }
@@ -204,13 +261,13 @@ struct CardMockView: View {
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(.white.opacity(0.6))
                     Text(expiry.isEmpty ? "MM/AA" : expiry)
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.white)
                 }
             }
         }
-        .padding(18)
-        .frame(height: 190)
+        .padding(16)
+        .frame(height: 176)
         .frame(maxWidth: .infinity)
         .background(
             LinearGradient(
@@ -218,10 +275,10 @@ struct CardMockView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),
-            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(Color.white.opacity(0.12), lineWidth: 1)
         )
     }
@@ -242,7 +299,7 @@ struct CardMockView: View {
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
                 .padding(.horizontal, 14)
-                .padding(.vertical, 13)
+                .padding(.vertical, 12)
                 .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
                 .onChange(of: text.wrappedValue) { _, _ in
@@ -264,8 +321,6 @@ struct CardMockView: View {
     private func formatExpiry(_ value: String) -> String {
         let digits = value.filter { $0.isNumber }.prefix(4)
         guard digits.count > 2 else { return String(digits) }
-        let month = digits.prefix(2)
-        let year = digits.suffix(digits.count - 2)
-        return "\(month)/\(year)"
+        return String(digits.prefix(2)) + "/" + String(digits.dropFirst(2))
     }
 }
