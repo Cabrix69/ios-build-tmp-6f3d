@@ -17,6 +17,9 @@ struct AssetCard: Identifiable, Hashable {
     let number: String
     let ownerTag: String?
     let ownerTagColor: UInt32
+    let nickname: String
+    let colorOverride: UInt32?
+    let isFrozen: Bool
 
     var addressLabel: String {
         address.isEmpty ? "Nessun indirizzo" : Fmt.shortAddress(address, keep: 6)
@@ -56,7 +59,10 @@ struct WalletCardsView: View {
                 imageURL: position.image,
                 number: AssetCardNumber.number(for: position.id),
                 ownerTag: store.displayOwnerTag,
-                ownerTagColor: store.ownerTagColorHex
+                ownerTagColor: store.ownerTagColorHex,
+                nickname: store.nickname(for: position.id),
+                colorOverride: store.cardColor(position.id),
+                isFrozen: store.isCardFrozen(position.id)
             )
         }
     }
@@ -270,7 +276,9 @@ struct AssetCardFace: View {
 
     private var theme: AssetCardTheme {
         AssetCardTheme(
-            base: logos.color(for: card.imageURL) ?? BrandColor.fallback(for: card.symbol),
+            base: card.colorOverride.map { Color(hex: $0) }
+                ?? logos.color(for: card.imageURL)
+                ?? BrandColor.fallback(for: card.symbol),
             seed: card.symbol
         )
     }
@@ -398,12 +406,19 @@ struct AssetCardFace: View {
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(2.2)
                         .foregroundStyle(ink)
-                    Text(card.chainLabel.uppercased())
+                    Text((card.nickname.isEmpty ? card.chainLabel : card.nickname).uppercased())
                         .font(.system(size: 9, weight: .semibold))
                         .tracking(1.1)
                         .foregroundStyle(ink.opacity(0.66))
                 }
                 Spacer()
+                if card.isFrozen {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(ink.opacity(0.8))
+                        .padding(5)
+                        .background(ink.opacity(0.14), in: Circle())
+                }
                 Text(card.symbol)
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(ink)
@@ -493,6 +508,7 @@ struct ExpandedAssetCard: View {
     @State private var showPayment = false
     @State private var shareImage: UIImage?
     @State private var showShareCard = false
+    @State private var showCardSettings = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -512,7 +528,29 @@ struct ExpandedAssetCard: View {
                 divider
                 detailRow("Titolare", card.username)
                 divider
+                detailRow("Soprannome", card.nickname.isEmpty ? "—" : card.nickname)
+                divider
+                detailRow("Stato", card.isFrozen ? "Bloccata" : "Attiva")
+                divider
                 addressRow
+                divider
+                Button {
+                    UIPasteboard.general.string = card.number
+                    Haptics.success()
+                } label: {
+                    HStack {
+                        Text("Numero carta")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                        Spacer()
+                        Text(card.number)
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Palette.text)
+                    }
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(ABTPressableStyle())
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 2)
@@ -541,6 +579,18 @@ struct ExpandedAssetCard: View {
                 .buttonStyle(ABTPrimaryButtonStyle())
 
                 Button {
+                    showCardSettings = true
+                    Haptics.tap()
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Palette.text)
+                        .frame(width: 48, height: 50)
+                        .abtGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+                }
+                .buttonStyle(ABTPressableStyle())
+
+                Button {
                     onClose()
                 } label: {
                     Text("Chiudi")
@@ -567,6 +617,9 @@ struct ExpandedAssetCard: View {
             if let image = shareImage {
                 ShareSheet(items: [image]).ignoresSafeArea()
             }
+        }
+        .sheet(isPresented: $showCardSettings) {
+            CardSettingsView(card: card).environmentObject(store)
         }
     }
 

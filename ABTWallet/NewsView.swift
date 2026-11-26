@@ -5,11 +5,33 @@ struct NewsTab: View {
     @EnvironmentObject private var store: AppStore
 
     @State private var article: NewsItem?
+    @State private var query = ""
+    @State private var savedOnly = false
+
+    private var visibleNews: [NewsItem] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return store.newsItems.filter { item in
+            if savedOnly && !store.isNewsSaved(item.id) { return false }
+            guard !needle.isEmpty else { return true }
+            return item.title.lowercased().contains(needle)
+                || item.summary.lowercased().contains(needle)
+                || item.source.lowercased().contains(needle)
+        }
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 header
+                if !store.newsItems.isEmpty {
+                    SearchField(text: $query, placeholder: "Cerca nelle news")
+                        .padding(.horizontal, 18)
+                    HStack(spacing: 8) {
+                        filterChip("Tutte", active: !savedOnly) { savedOnly = false }
+                        filterChip("Salvate", active: savedOnly) { savedOnly = true }
+                    }
+                    .padding(.horizontal, 18)
+                }
                 if let error = store.newsError, store.newsItems.isEmpty {
                     InlineBanner(kind: .error, message: error, actionTitle: "Riprova") {
                         Task { await store.refreshNews(force: true, notify: false) }
@@ -131,21 +153,57 @@ struct NewsTab: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 30)
             .padding(.vertical, 42)
+        } else if visibleNews.isEmpty {
+            VStack(spacing: 8) {
+                Image(systemName: savedOnly ? "bookmark" : "magnifyingglass")
+                    .font(.system(size: 24, weight: .light))
+                    .foregroundStyle(Palette.textTertiary)
+                Text(savedOnly ? "Nessun articolo salvato" : "Nessun risultato per “\(query)”")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 34)
         } else {
             VStack(spacing: 8) {
-                ForEach(store.newsItems) { item in
-                    Button {
-                        article = item
-                        store.markNewsSeen()
-                        Haptics.tap()
-                    } label: {
-                        NewsRow(item: item)
+                ForEach(visibleNews) { item in
+                    HStack(alignment: .top, spacing: 6) {
+                        Button {
+                            article = item
+                            store.markNewsSeen()
+                            Haptics.tap()
+                        } label: {
+                            NewsRow(item: item)
+                        }
+                        .buttonStyle(ABTPressableStyle())
+
+                        Button {
+                            store.toggleSavedNews(item.id)
+                            Haptics.tap()
+                        } label: {
+                            Image(systemName: store.isNewsSaved(item.id) ? "bookmark.fill" : "bookmark")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(store.isNewsSaved(item.id) ? Palette.accentBright : Palette.textTertiary)
+                                .frame(width: 32, height: 40)
+                        }
+                        .buttonStyle(ABTPressableStyle())
                     }
-                    .buttonStyle(ABTPressableStyle())
                     .padding(.horizontal, 18)
                 }
             }
         }
+    }
+
+    private func filterChip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(active ? Palette.bg : Palette.textSecondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(active ? Palette.accentBright : Palette.card, in: Capsule())
+        }
+        .buttonStyle(ABTPressableStyle())
     }
 
     private var footer: some View {

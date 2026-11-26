@@ -10,6 +10,13 @@ struct PaymentsView: View {
         return store.payments.reduce(0) { $0 + $1.amount }
     }
 
+    private var monthTotal: Double {
+        let calendar = Calendar.current
+        return store.payments
+            .filter { calendar.isDate($0.date, equalTo: Date(), toGranularity: .month) }
+            .reduce(0) { $0 + $1.amount }
+    }
+
     var body: some View {
         SheetShell(title: "Pagamenti", subtitle: "Storico contactless") {
             ScrollView {
@@ -31,6 +38,9 @@ struct PaymentsView: View {
                                 .font(.system(size: 28, weight: .bold))
                                 .foregroundStyle(Palette.text)
                                 .monospacedDigit()
+                            Text("Questo mese: " + Fmt.currency(monthTotal, code: Fmt.code, decimals: 2) + " · " + "\(store.payments.count) pagamenti")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Palette.textTertiary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)

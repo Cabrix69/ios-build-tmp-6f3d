@@ -102,7 +102,9 @@ enum BackupService {
     @MainActor
     static func makeFile(store: AppStore, password: String) throws -> URL {
         let data = try makeData(store: store, password: password)
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ABTWallet-backup.abtb")
+        let stamp = DateFormatter()
+        stamp.dateFormat = "yyyy-MM-dd"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ABTWallet-backup-\(stamp.string(from: Date())).abtb")
         try data.write(to: url, options: .atomic)
         return url
     }

@@ -218,6 +218,8 @@ struct PaymentRecord: Codable, Identifiable, Hashable {
     var currency: String
     var last4: String
     var date: Date = Date()
+    var merchant: String? = nil
+    var assetID: String? = nil
 
     var formatted: String {
         return Fmt.currency(amount, code: currency, decimals: 2)
@@ -428,6 +430,12 @@ final class AppStore: ObservableObject {
     @Published var moveAlerts: [MoveAlert] = []
     @Published var language = "system"
     @Published var screenshotNotice = true
+    @Published var cardNicknames: [String: String] = [:]
+    @Published var cardColors: [String: UInt32] = [:]
+    @Published var frozenCardIDs: [String] = []
+    @Published var cardLimits: [String: Double] = [:]
+    @Published var defaultCardID = ""
+    @Published var savedNewsIDs: [String] = []
     @Published var faceIDEnabled = false
     @Published var hideBalances = false
     @Published var currency = "usd"
@@ -498,6 +506,12 @@ final class AppStore: ObservableObject {
         var moveAlerts: [MoveAlert]?
         var language: String?
         var screenshotNotice: Bool?
+        var cardNicknames: [String: String]?
+        var cardColors: [String: UInt32]?
+        var frozenCardIDs: [String]?
+        var cardLimits: [String: Double]?
+        var defaultCardID: String?
+        var savedNewsIDs: [String]?
     }
 
     init() {
@@ -928,9 +942,96 @@ final class AppStore: ObservableObject {
         persist()
     }
 
-    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String) {
+    func nickname(for id: UUID) -> String {
+        return cardNicknames[id.uuidString] ?? ""
+    }
+
+    func setCardNickname(_ id: UUID, _ name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            cardNicknames.removeValue(forKey: id.uuidString)
+        } else {
+            cardNicknames[id.uuidString] = String(trimmed.prefix(18))
+        }
+        persist()
+    }
+
+    func cardColor(_ id: UUID) -> UInt32? {
+        return cardColors[id.uuidString]
+    }
+
+    func setCardColor(_ id: UUID, _ hex: UInt32?) {
+        if let hex {
+            cardColors[id.uuidString] = hex
+        } else {
+            cardColors.removeValue(forKey: id.uuidString)
+        }
+        persist()
+    }
+
+    func isCardFrozen(_ id: UUID) -> Bool {
+        return frozenCardIDs.contains(id.uuidString)
+    }
+
+    func toggleCardFreeze(_ id: UUID) {
+        if let index = frozenCardIDs.firstIndex(of: id.uuidString) {
+            frozenCardIDs.remove(at: index)
+        } else {
+            frozenCardIDs.append(id.uuidString)
+        }
+        persist()
+    }
+
+    func cardLimit(_ id: UUID) -> Double {
+        return cardLimits[id.uuidString] ?? 0
+    }
+
+    func setCardLimit(_ id: UUID, _ limit: Double) {
+        if limit <= 0 {
+            cardLimits.removeValue(forKey: id.uuidString)
+        } else {
+            cardLimits[id.uuidString] = limit
+        }
+        persist()
+    }
+
+    func paidToday(for id: UUID) -> Double {
+        let calendar = Calendar.current
+        return payments
+            .filter { $0.assetID == id.uuidString && calendar.isDateInToday($0.date) }
+            .reduce(0) { $0 + $1.amount }
+    }
+
+    func setDefaultCard(_ id: UUID?) {
+        defaultCardID = id?.uuidString ?? ""
+        persist()
+    }
+
+    func toggleSavedNews(_ id: String) {
+        if let index = savedNewsIDs.firstIndex(of: id) {
+            savedNewsIDs.remove(at: index)
+        } else {
+            savedNewsIDs.append(id)
+        }
+        persist()
+    }
+
+    func isNewsSaved(_ id: String) -> Bool {
+        return savedNewsIDs.contains(id)
+    }
+
+    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String, merchant: String = "", assetID: UUID? = nil) {
+        let cleanMerchant = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
         payments.insert(
-            PaymentRecord(symbol: symbol, image: image, amount: amount, currency: currency, last4: last4),
+            PaymentRecord(
+                symbol: symbol,
+                image: image,
+                amount: amount,
+                currency: currency,
+                last4: last4,
+                merchant: cleanMerchant.isEmpty ? nil : cleanMerchant,
+                assetID: assetID?.uuidString
+            ),
             at: 0
         )
         if payments.count > 100 { payments.removeLast(payments.count - 100) }
@@ -1335,7 +1436,13 @@ final class AppStore: ObservableObject {
             allocationTargets: allocationTargets,
             moveAlerts: moveAlerts,
             language: language,
-            screenshotNotice: screenshotNotice
+            screenshotNotice: screenshotNotice,
+            cardNicknames: cardNicknames,
+            cardColors: cardColors,
+            frozenCardIDs: frozenCardIDs,
+            cardLimits: cardLimits,
+            defaultCardID: defaultCardID,
+            savedNewsIDs: savedNewsIDs
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -1374,6 +1481,12 @@ final class AppStore: ObservableObject {
         moveAlerts = snapshot.moveAlerts ?? []
         language = snapshot.language ?? "system"
         screenshotNotice = snapshot.screenshotNotice ?? true
+        cardNicknames = snapshot.cardNicknames ?? [:]
+        cardColors = snapshot.cardColors ?? [:]
+        frozenCardIDs = snapshot.frozenCardIDs ?? []
+        cardLimits = snapshot.cardLimits ?? [:]
+        defaultCardID = snapshot.defaultCardID ?? ""
+        savedNewsIDs = snapshot.savedNewsIDs ?? []
         L10n.apply(language)
         currency = snapshot.currency
         accentHex = snapshot.accentHex ?? ThemeConfig.defaultAccent

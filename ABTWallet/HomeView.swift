@@ -129,6 +129,14 @@ struct MainTabView: View {
                 .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
             }
             .buttonStyle(ABTPressableStyle())
+            .contextMenu {
+                Button {
+                    store.lock()
+                    Haptics.warning()
+                } label: {
+                    Label("Blocca app", systemImage: "lock")
+                }
+            }
 
             Text(appVersionPill)
                 .font(.system(size: 9, weight: .bold))
@@ -271,6 +279,12 @@ struct HomeTab: View {
                     .padding(.horizontal, 18)
                     .padding(.top, 14)
 
+                if store.goalUSD > 0 {
+                    goalCard
+                        .padding(.horizontal, 18)
+                        .padding(.top, 12)
+                }
+
                 if let error = store.marketError, !store.positions.isEmpty {
                     InlineBanner(kind: .error, message: error, actionTitle: "Riprova") {
                         Task { await store.refreshMarkets(force: true) }
@@ -397,6 +411,29 @@ struct HomeTab: View {
                 }
             }
         }
+    }
+
+    private var goalCard: some View {
+        let progress = min(1, store.portfolioValue / max(store.goalUSD, 1))
+        let remaining = max(0, store.goalUSD - store.portfolioValue)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label("Obiettivo", systemImage: "target")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+                Spacer()
+                Text("\(Int(progress * 100))%")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Palette.accentBright)
+            }
+            ProgressView(value: progress)
+                .tint(Palette.accent)
+            Text((remaining > 0 ? "Mancano " : "Obiettivo raggiunto · ") + Fmt.fiat(remaining > 0 ? remaining : store.goalUSD))
+                .font(.system(size: 10))
+                .foregroundStyle(Palette.textTertiary)
+        }
+        .padding(14)
+        .abtCard(radius: 16)
     }
 
     private var positionsSection: some View {

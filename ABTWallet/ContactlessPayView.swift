@@ -11,6 +11,7 @@ struct ContactlessPayView: View {
     @State private var phase: Phase = .ready
     @State private var stage: Stage = .amount
     @State private var amountInput = ""
+    @State private var merchant = ""
     @State private var enteredAmount: Double?
     @State private var errorMessage: String?
     @State private var appeared = false
@@ -112,6 +113,9 @@ struct ContactlessPayView: View {
         .onAppear {
             withAnimation(.spring(response: 0.62, dampingFraction: 0.78)) { appeared = true }
             pulsing = true
+            if let preferred = cards.first(where: { $0.id.uuidString == AppStore.shared.defaultCardID }) {
+                selectedCard = preferred
+            }
             amountFocused = true
         }
     }
@@ -209,7 +213,7 @@ struct ContactlessPayView: View {
                                 withAnimation(.easeInOut(duration: 0.18)) { selectedCard = item }
                             } label: {
                                 HStack(spacing: 6) {
-                                    Image(systemName: "creditcard.fill")
+                                    Image(systemName: item.isFrozen ? "lock.fill" : "creditcard.fill")
                                         .font(.system(size: 10, weight: .semibold))
                                     Text(item.symbol)
                                         .font(.system(size: 11, weight: .bold))
@@ -252,6 +256,16 @@ struct ContactlessPayView: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.55))
 
+            TextField("", text: $merchant, prompt: Text(L10n.t("Esercente (opzionale)", "Merchant (optional)")).foregroundStyle(.white.opacity(0.3)))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(Color.white.opacity(0.08), in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 1))
+                .frame(maxWidth: 260)
+
             if let errorMessage {
                 Text(errorMessage)
                     .font(.system(size: 12, weight: .medium))
@@ -289,7 +303,7 @@ struct ContactlessPayView: View {
                 .minimumScaleFactor(0.55)
                 .lineLimit(1)
 
-            Text("\(selectedCard.symbol) · \(L10n.t("Pagamento contactless", "Contactless payment"))")
+                            Text(selectedCard.symbol + " · " + (merchant.isEmpty ? L10n.t("Pagamento contactless", "Contactless payment") : merchant))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.6))
 
@@ -364,6 +378,10 @@ struct ContactlessPayView: View {
 
                 VStack(spacing: 0) {
                     receiptRow(L10n.t("Carta", "Card"), selectedCard.symbol + " · •••• " + cardLast4)
+                    if !merchant.isEmpty {
+                        divider
+                        receiptRow(L10n.t("Esercente", "Merchant"), merchant)
+                    }
                     divider
                     receiptRow(L10n.t("Data", "Date"), Fmt.dateGroup(Date()) + " · " + Fmt.time(Date()))
                     divider
@@ -425,13 +443,16 @@ struct ContactlessPayView: View {
     }
 
     private var receiptText: String {
-        """
-        ABT Wallet · \(L10n.t("Ricevuta di pagamento", "Payment receipt"))
-        \(L10n.t("Importo", "Amount")): \(amountText)
-        \(selectedCard.symbol) •••• \(cardLast4)
-        \(Fmt.dateGroup(Date())) · \(Fmt.time(Date()))
-        \(L10n.t("Titolare", "Holder")): \(selectedCard.username)
-        """
+        var lines: [String] = []
+        lines.append("ABT Wallet · " + L10n.t("Ricevuta di pagamento", "Payment receipt"))
+        lines.append(L10n.t("Importo", "Amount") + ": " + amountText)
+        lines.append(selectedCard.symbol + " •••• " + cardLast4)
+        if !merchant.isEmpty {
+            lines.append(L10n.t("Esercente", "Merchant") + ": " + merchant)
+        }
+        lines.append(Fmt.dateGroup(Date()) + " · " + Fmt.time(Date()))
+        lines.append(L10n.t("Titolare", "Holder") + ": " + selectedCard.username)
+        return lines.joined(separator: "\n")
     }
 
     private func confirmAmount() {
@@ -443,6 +464,17 @@ struct ContactlessPayView: View {
         }
         if value > selectedCard.fiatValue * Fmt.rate + 0.01 {
             errorMessage = L10n.t("Importo superiore al disponibile della carta.", "Amount exceeds the card balance.")
+            Haptics.warning()
+            return
+        }
+        if AppStore.shared.isCardFrozen(selectedCard.id) {
+            errorMessage = L10n.t("Questa carta è bloccata: sbloccala da Gestisci carta.", "This card is frozen: unlock it in Manage card.")
+            Haptics.warning()
+            return
+        }
+        let limit = AppStore.shared.cardLimit(selectedCard.id)
+        if limit > 0, AppStore.shared.paidToday(for: selectedCard.id) + value > limit {
+            errorMessage = L10n.t("Superi il limite giornaliero della carta.", "This exceeds the card daily limit.")
             Haptics.warning()
             return
         }
@@ -485,7 +517,9 @@ struct ContactlessPayView: View {
                         image: selectedCard.imageURL,
                         amount: amount,
                         currency: Fmt.code.uppercased(),
-                        last4: cardLast4
+                        last4: cardLast4,
+                        merchant: merchant,
+                        assetID: selectedCard.id
                     )
                 }
                 try? await Task.sleep(nanoseconds: 900_000_000)

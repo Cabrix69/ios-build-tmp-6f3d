@@ -137,6 +137,13 @@ struct CashTab: View {
     @State private var showAdd = false
     @State private var showRemove = false
     @State private var showWatch = false
+    @State private var query = ""
+
+    private var visibleEntries: [CashEntry] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return store.cashEntries }
+        return store.cashEntries.filter { $0.note.lowercased().contains(needle) }
+    }
 
     var body: some View {
         ScrollView {
@@ -215,14 +222,26 @@ struct CashTab: View {
                 .padding(.top, 24)
                 .padding(.bottom, 6)
 
+            if store.cashEntries.count > 2 {
+                SearchField(text: $query, placeholder: "Cerca nei movimenti")
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 4)
+            }
+
             if store.cashEntries.isEmpty {
                 Text("Nessun movimento di liquidità registrato.")
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
+            } else if visibleEntries.isEmpty {
+                Text("Nessun movimento per “\(query)”.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.textSecondary)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
             } else {
-                ForEach(store.cashEntries) { entry in
+                ForEach(visibleEntries) { entry in
                     HStack(spacing: 12) {
                         Image(systemName: entry.amount >= 0 ? "arrow.down.left" : "arrow.up.right")
                             .font(.system(size: 12, weight: .bold))

@@ -28,7 +28,7 @@ struct SettingsView: View {
     @State private var biometricMessage: String?
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 1.9") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.0") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -368,6 +368,23 @@ struct SettingsView: View {
             .padding(.vertical, 8)
             divider
             Toggle(isOn: Binding(
+                get: { Haptics.enabled },
+                set: { Haptics.enabled = $0 }
+            )) {
+                HStack(spacing: 12) {
+                    Image(systemName: "hand.tap")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Palette.accentBright)
+                        .frame(width: 24)
+                    Text("Feedback aptico")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Palette.text)
+                }
+            }
+            .tint(Palette.accent)
+            .padding(.vertical, 8)
+            divider
+            Toggle(isOn: Binding(
                 get: { store.newsNotificationsEnabled },
                 set: { store.setNewsNotifications($0) }
             )) {
@@ -447,7 +464,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 1.9 (15)")
+                    Text("Versione 2.0 (16)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }

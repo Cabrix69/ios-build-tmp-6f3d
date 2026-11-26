@@ -19,6 +19,13 @@ enum ExportService {
         for alert in store.priceAlerts {
             lines.append("avviso,\(formatter.string(from: alert.createdAt)),\(alert.symbol),,\(alert.targetUSD),\"\(alert.above ? "sopra" : "sotto")\"")
         }
+        for payment in store.payments {
+            let merchant = (payment.merchant ?? "").replacingOccurrences(of: "\"", with: "'")
+            lines.append("pagamento,\(formatter.string(from: payment.date)),\(payment.symbol),\(payment.amount),,\"\(merchant) · •••• \(payment.last4)\"")
+        }
+        for record in store.conversions {
+            lines.append("conversione,\(formatter.string(from: record.date)),\(record.fromLabel),\(record.amount),,\"→ \(record.toLabel) · fee \(record.feeUSD)\"")
+        }
         return lines.joined(separator: "\n")
     }
 
@@ -81,6 +88,22 @@ enum ExportService {
                 y += 18
             }
 
+            if !store.payments.isEmpty {
+                y += 18
+                ("Pagamenti contactless" as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: titleAttributes)
+                y += 24
+                for payment in store.payments.prefix(20) {
+                    if y > 790 {
+                        context.beginPage()
+                        y = 44
+                    }
+                    let merchant = payment.merchant.map { " · " + $0 } ?? ""
+                    let line = "\(Fmt.dateGroup(payment.date))   \(Fmt.currency(payment.amount, code: payment.currency, decimals: 2))   \(payment.symbol) •••• \(payment.last4)\(merchant)"
+                    (line as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: bodyAttributes)
+                    y += 16
+                }
+            }
+
             y += 18
             ("Movimenti di liquidità" as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: titleAttributes)
             y += 26
@@ -99,7 +122,9 @@ enum ExportService {
             (footer as NSString).draw(at: CGPoint(x: 40, y: 800), withAttributes: bodyAttributes)
         }
 
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ABTWallet-report.pdf")
+        let stamp = DateFormatter()
+        stamp.dateFormat = "yyyy-MM-dd"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ABTWallet-report-\(stamp.string(from: Date())).pdf")
         do {
             try data.write(to: url, options: .atomic)
             return url

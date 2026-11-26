@@ -589,15 +589,23 @@ struct SettingsRow: View {
 // MARK: - Haptics
 
 enum Haptics {
+    static var enabled: Bool {
+        get { UserDefaults.standard.object(forKey: "abt.haptics") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "abt.haptics") }
+    }
+
     static func tap() {
+        guard enabled else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     static func success() {
+        guard enabled else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     static func warning() {
+        guard enabled else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
     }
 }

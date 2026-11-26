@@ -291,6 +291,12 @@ struct AddWatchView: View {
                 Haptics.warning()
                 return
             }
+            if store.watchAddresses.contains(where: { $0.chain == chain && $0.address.lowercased() == target.lowercased() }) {
+                isSaving = false
+                error = "Questo indirizzo è già collegato."
+                Haptics.warning()
+                return
+            }
             await store.addAndRefreshWatch(chain: chain, address: target, label: label.trimmingCharacters(in: .whitespacesAndNewlines))
             isSaving = false
             if let message = store.watchError {

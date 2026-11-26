@@ -83,6 +83,26 @@ struct AlertsView: View {
             .padding(.vertical, 10)
             .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
+            if let coin = selected, coin.currentPrice > 0 {
+                HStack(spacing: 8) {
+                    ForEach([-0.10, -0.05, 0.05, 0.10], id: \.self) { delta in
+                        Button {
+                            targetText = String(format: "%.2f", coin.currentPrice * store.displayRate * (1 + delta))
+                            above = delta > 0
+                            Haptics.tap()
+                        } label: {
+                            Text((delta > 0 ? "+" : "") + "\(Int(delta * 100))%")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(Palette.textSecondary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
+                                .background(Palette.cardAlt, in: Capsule())
+                        }
+                        .buttonStyle(ABTPressableStyle())
+                    }
+                }
+            }
+
             Picker("Direzione", selection: $above) {
                 Text("Sopra").tag(true)
                 Text("Sotto").tag(false)

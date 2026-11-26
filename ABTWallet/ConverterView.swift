@@ -39,11 +39,13 @@ struct ConverterView: View {
 
     private var outputValue: Double {
         guard usdValue > 0 else { return 0 }
+        let fee = min(max(store.conversionFeePercent, 0), 5) / 100
+        let net = usdValue * (1 - fee)
         if toKey.hasPrefix("coin:") {
             guard let price = priceUSD(for: toKey), price > 0 else { return 0 }
-            return usdValue / price
+            return net / price
         }
-        return usdValue * CurrencyService.shared.rate(for: fiatCode(toKey))
+        return net * CurrencyService.shared.rate(for: fiatCode(toKey))
     }
 
     private var outputText: String {
@@ -89,6 +91,33 @@ struct ConverterView: View {
                             .padding(.vertical, 13)
                             .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+                    }
+
+                    HStack(spacing: 8) {
+                        ForEach([10, 50, 100], id: \.self) { value in
+                            Button {
+                                amountText = String(value)
+                            } label: {
+                                Text(String(value))
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(Palette.text)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 8)
+                                    .background(Palette.cardAlt, in: Capsule())
+                            }
+                            .buttonStyle(ABTPressableStyle())
+                        }
+                        Button {
+                            setMax()
+                        } label: {
+                            Text("Max")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(Palette.accentBright)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(Palette.accentDim, in: Capsule())
+                        }
+                        .buttonStyle(ABTPressableStyle())
                     }
 
                     pickerRow(title: "Da", selection: $fromKey)
@@ -201,6 +230,21 @@ struct ConverterView: View {
         } message: {
             Text("\(amountText) \(label(for: fromKey)) → \(outputText)\n\nLa posizione o la liquidità di partenza verrà ridotta di questo importo.")
         }
+    }
+
+    private func setMax() {
+        let available = store.availableBalance(for: fromKey)
+        guard available > 0 else { return }
+        if fromKey.hasPrefix("coin:") {
+            var text = String(format: "%.8f", available)
+            while text.contains(".") && (text.hasSuffix("0") || text.hasSuffix(".")) {
+                text.removeLast()
+            }
+            amountText = text
+        } else {
+            amountText = String(format: "%.2f", available)
+        }
+        Haptics.tap()
     }
 
     private func applyConversion() {
