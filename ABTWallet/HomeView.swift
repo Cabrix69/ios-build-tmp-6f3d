@@ -47,6 +47,11 @@ struct MainTabView: View {
         }
         .tint(Palette.accentBright)
         .task {
+            if UserDefaults.standard.bool(forKey: NotificationService.pendingNewsKey) {
+                UserDefaults.standard.set(false, forKey: NotificationService.pendingNewsKey)
+                tab = 2
+                store.markNewsSeen()
+            }
             await store.refreshRates()
             await store.refreshMarkets()
             await store.refreshNews()
@@ -79,6 +84,7 @@ struct MainTabView: View {
             AnalyticsView().environmentObject(store)
         }
         .onReceive(NotificationCenter.default.publisher(for: .abtOpenNews)) { _ in
+            UserDefaults.standard.set(false, forKey: NotificationService.pendingNewsKey)
             tab = 2
             store.markNewsSeen()
         }

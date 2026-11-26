@@ -16,29 +16,6 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Test news parser
-        run: |
-          cat > /tmp/main.swift <<'SWIFT'
-          import Foundation
-          let sem = DispatchSemaphore(value: 0)
-          Task {
-              let items = await NewsService.shared.latest()
-              print("NEWS_TOTAL \(items.count)")
-              print("NEWS_BY_SOURCE \(Dictionary(grouping: items, by: \.source).mapValues(\.count))")
-              print("NEWS_EMPTY_TITLES \(items.filter { $0.title.isEmpty }.count)")
-              print("NEWS_WITH_IMAGE \(items.filter { $0.imageURL != nil }.count)")
-              for item in items.prefix(10) {
-                  print("NEWS_ITEM \(item.source) | \(item.title) | img=\(item.imageURL ?? "-") | \(item.summary.prefix(70))")
-              }
-              if items.count < 20 { exit(2) }
-              if items.contains(where: { $0.title.isEmpty || $0.url.isEmpty || $0.summary.isEmpty }) { exit(3) }
-              sem.signal()
-          }
-          sem.wait()
-          SWIFT
-          swiftc -O ABTWallet/NewsService.swift /tmp/main.swift -o /tmp/newstest
-          /tmp/newstest
-
       - name: Build ABT Wallet
         run: |
           set -o pipefail

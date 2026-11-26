@@ -58,15 +58,11 @@ final class NewsService {
 
     /// Notizie in cache, per mostrare subito qualcosa all'apertura.
     var cachedItems: [NewsItem] {
-        lock.lock()
-        defer { lock.unlock() }
-        return cached
+        return lock.withLock { cached }
     }
 
     var lastUpdate: Date? {
-        lock.lock()
-        defer { lock.unlock() }
-        return lastFetch
+        return lock.withLock { lastFetch }
     }
 
     /// Scarica tutti i feed in parallelo e restituisce le notizie ordinate per data.
@@ -96,10 +92,10 @@ final class NewsService {
         let limited = Array(unique.prefix(80))
 
         if !limited.isEmpty {
-            lock.lock()
-            cached = limited
-            lastFetch = Date()
-            lock.unlock()
+            lock.withLock {
+                cached = limited
+                lastFetch = Date()
+            }
         }
         return limited
     }

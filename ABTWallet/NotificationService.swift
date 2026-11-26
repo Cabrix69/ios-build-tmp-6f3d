@@ -3,6 +3,7 @@ import UserNotifications
 
 final class NotificationService: NSObject {
     static let shared = NotificationService()
+    static let pendingNewsKey = "abt.pending.news"
 
     private var requested = false
 
@@ -74,6 +75,7 @@ extension NotificationService: UNUserNotificationCenterDelegate {
                                withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
         if info["kind"] as? String == "news" {
+            UserDefaults.standard.set(true, forKey: NotificationService.pendingNewsKey)
             NotificationCenter.default.post(name: .abtOpenNews, object: nil)
         }
         completionHandler()
