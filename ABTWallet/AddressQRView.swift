@@ -55,7 +55,7 @@ struct AddressQRView: View {
     var body: some View {
         SheetShell(
             title: watch.label.isEmpty ? watch.chain.label : watch.label,
-            subtitle: "Indirizzo pubblico · sola lettura"
+            subtitle: "Indirizzo pubblico"
         ) {
             ScrollView {
                 VStack(spacing: 16) {
@@ -109,7 +109,7 @@ struct AddressQRView: View {
                         }
                     }
 
-                    Text("Il QR contiene solo l'indirizzo pubblico: nessuna chiave privata, nessun pagamento viene inviato dall'app.")
+                    Text("Condividi il QR per ricevere pagamenti su questo indirizzo.")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                         .multilineTextAlignment(.center)

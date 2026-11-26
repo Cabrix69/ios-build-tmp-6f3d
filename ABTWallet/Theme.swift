@@ -126,6 +126,8 @@ extension Color {
 
 enum Fmt {
     static var code: String = "usd"
+    /// Quando la privacy è attiva ogni importo esce mascherato, ovunque compaia.
+    static var maskBalances = false
 
     static var rate: Double {
         return CurrencyService.shared.rate(for: code)
@@ -164,6 +166,7 @@ enum Fmt {
 
     /// Converte da USD (valuta interna) alla valuta scelta e formatta.
     static func fiat(_ value: Double, decimals: Int = 2) -> String {
+        if maskBalances { return "••••" }
         return currency(value * rate, code: code, decimals: decimals)
     }
 
@@ -177,6 +180,7 @@ enum Fmt {
     }
 
     static func amount(_ value: Double, decimals: Int = 6) -> String {
+        if maskBalances { return "••••" }
         if value == 0 { return "0" }
         let f = NumberFormatter()
         f.numberStyle = .decimal

@@ -54,6 +54,7 @@ struct ConverterView: View {
     }
 
     private var availableText: String {
+        if store.hideBalances { return "Disponibile: ••••" }
         let available = store.availableBalance(for: fromKey)
         let label = store.conversionLabel(for: fromKey)
         let formatted = fromKey.hasPrefix("coin:")

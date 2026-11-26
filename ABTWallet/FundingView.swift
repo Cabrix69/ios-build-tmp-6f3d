@@ -23,7 +23,7 @@ struct FundingView: View {
     private var subtitle: String {
         switch step {
         case .methods: return "Scegli come vuoi procedere"
-        case .card: return "Anteprima, nessun addebito"
+        case .card: return "Dati della carta"
         case .cash: return "Liquidità che vuoi tenere sotto controllo"
         }
     }
@@ -59,7 +59,7 @@ struct FundingView: View {
         .alert("Bonifico non disponibile", isPresented: $showBankInfo) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("ABT Wallet non ha un conto e non accetta bonifici: la voce è solo descrittiva.")
+            Text("Il bonifico bancario non è disponibile in questa versione.")
         }
     }
 
@@ -67,7 +67,7 @@ struct FundingView: View {
         VStack(alignment: .leading, spacing: 14) {
             InlineBanner(
                 kind: .info,
-                message: "Prima di aggiungere fondi chiediamo i dati della carta. Sono salvati solo sul dispositivo come ultime 4 cifre, intestatario e scadenza: nessun addebito, nessun invio a server."
+                message: "Prima di aggiungere fondi chiediamo i dati della carta: restano salvati sul dispositivo come ultime 4 cifre, intestatario e scadenza."
             )
 
             VStack(alignment: .leading, spacing: 16) {
@@ -137,11 +137,6 @@ struct FundingView: View {
 
     private var methodsStep: some View {
         VStack(spacing: 12) {
-            InlineBanner(
-                kind: .info,
-                message: "ABT Wallet non custodisce denaro: qui non si ricevono pagamenti. Puoi collegare una carta come anteprima e poi registrare la liquidità che vuoi monitorare."
-            )
-
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) { step = .card }
             } label: {
@@ -159,12 +154,12 @@ struct FundingView: View {
                 methodRow(
                     icon: "building.columns.fill",
                     title: "Bonifico bancario",
-                    subtitle: "Nessun IBAN reale è associato al profilo"
+                    subtitle: "Nessun IBAN associato al profilo"
                 )
             }
             .buttonStyle(ABTPressableStyle())
 
-            Text("Dopo la conferma della carta si apre il pannello per aggiungere la liquidità: l'importo che inserisci è una dichiarazione manuale, non un accredito.")
+            Text("Dopo la conferma della carta si apre il pannello per aggiungere la liquidità.")
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.textTertiary)
                 .multilineTextAlignment(.center)
@@ -179,7 +174,7 @@ struct FundingView: View {
         VStack(alignment: .leading, spacing: 12) {
             InlineBanner(
                 kind: .success,
-                message: "Carta collegata (anteprima). Nessun addebito effettuato: ora aggiungi la liquidità che vuoi tenere sotto controllo."
+                message: "Carta collegata. Ora aggiungi la liquidità che vuoi tenere sotto controllo."
             )
             CashForm(mode: .add) {
                 dismiss()
@@ -263,7 +258,7 @@ struct CardConnectForm: View {
         VStack(alignment: .leading, spacing: 14) {
             InlineBanner(
                 kind: .info,
-                message: "Anteprima di collegamento: non inserire i dati di una carta reale. Nessun dato viene inviato o salvato, nessun addebito viene eseguito."
+                message: "Inserisci i dati della carta: numero completo e CVV non vengono conservati, restano solo ultime 4 cifre, intestatario e scadenza."
             )
 
             previewCard
@@ -297,11 +292,6 @@ struct CardConnectForm: View {
             .disabled(!canSubmit)
             .opacity(canSubmit ? 1 : 0.45)
 
-            Text("Il pulsante mostra solo la conferma e apre il pannello della liquidità: non contatta nessun server e non salva la carta.")
-                .font(.system(size: 10))
-                .foregroundStyle(Palette.textTertiary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 26)
@@ -313,7 +303,7 @@ struct CardConnectForm: View {
                 onClose()
             }
         } message: {
-            Text("Promemoria: è un'anteprima, nessun addebito è stato effettuato. Ora puoi registrare la liquidità che vuoi monitorare.")
+            Text("Ora puoi registrare la liquidità che vuoi tenere sotto controllo.")
         }
     }
 

@@ -13,6 +13,7 @@ struct OnboardingView: View {
 
     @State private var step: Step = .welcome
     @State private var username = ""
+    @State private var email = ""
     @State private var password = ""
     @State private var confirm = ""
     @State private var error: String?
@@ -54,6 +55,15 @@ struct OnboardingView: View {
                 field(title: "Nome utente") {
                     TextField("", text: $username, prompt: Text("il tuo nome").foregroundStyle(Palette.textTertiary))
                         .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Palette.text)
+                }
+
+                field(title: "Email") {
+                    TextField("", text: $email, prompt: Text("nome@icloud.com").foregroundStyle(Palette.textTertiary))
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(Palette.text)
@@ -107,7 +117,7 @@ struct OnboardingView: View {
             Text("Come vuoi essere chiamato?")
                 .font(.system(size: 26, weight: .bold))
                 .foregroundStyle(Palette.text)
-            Text("Servono solo un nome e una password: nessuna frase di recupero, nessun wallet.")
+            Text("Servono nome, email e password: nessuna frase di recupero, nessun wallet.")
                 .font(.system(size: 14))
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -166,6 +176,11 @@ struct OnboardingView: View {
             Haptics.warning()
             return
         }
+        if !email.isEmpty && !email.contains("@") {
+            error = "Inserisci un indirizzo email valido."
+            Haptics.warning()
+            return
+        }
         if password.count < 6 {
             error = "La password deve avere almeno 6 caratteri."
             Haptics.warning()
@@ -218,7 +233,8 @@ struct OnboardingView: View {
 
     private func finish(withBiometrics: Bool) {
         let name = username.trimmingCharacters(in: .whitespacesAndNewlines)
-        store.createProfile(username: name, password: password, faceID: withBiometrics, avatar: avatarImage)
+        let mail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        store.createProfile(username: name, email: mail, password: password, faceID: withBiometrics, avatar: avatarImage)
         if withBiometrics {
             Task {
                 _ = await Biometrics.authenticate(reason: "Conferma l'attivazione di \(Biometrics.label)")
@@ -282,13 +298,7 @@ private struct WelcomeStep: View {
             Spacer(minLength: 24)
             Button("Inizia", action: onContinue)
                 .buttonStyle(ABTPrimaryButtonStyle())
-            Text("ABT Wallet legge solo dati pubblici: non custodisce fondi e non può spostare denaro.")
-                .font(.system(size: 11))
-                .foregroundStyle(Palette.textTertiary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 14)
-                .padding(.bottom, 10)
+                .padding(.bottom, 24)
         }
         .padding(.horizontal, 24)
     }
@@ -372,7 +382,7 @@ struct LockView: View {
             }
             Button("Annulla", role: .cancel) {}
         } message: {
-            Text("Verranno eliminati il profilo, la password salvata e i dati di questo portafoglio sul dispositivo, così potrai creare un nuovo account. Non ci sono cripto da perdere: l'app è solo in lettura.")
+            Text("Verranno eliminati il profilo, la password salvata e i dati di questo portafoglio sul dispositivo, così potrai creare un nuovo account.")
         }
         .abtScreen()
         .preferredColorScheme(.dark)

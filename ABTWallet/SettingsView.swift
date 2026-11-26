@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var showEducation = false
     @State private var showPrivacy = false
     @State private var showCredits = false
+    @State private var showUsers = false
     @State private var showShare = false
     @State private var exportURL: URL?
     @State private var backgroundItem: PhotosPickerItem?
@@ -24,7 +25,7 @@ struct SettingsView: View {
     @State private var biometricMessage: String?
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 1.7") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 1.8") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -66,6 +67,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showCredits) {
             InfoView(page: .credits)
+        }
+        .sheet(isPresented: $showUsers) {
+            UserDirectoryView().environmentObject(store)
         }
         .sheet(isPresented: $showShare) {
             if let url = exportURL {
@@ -120,9 +124,20 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 AvatarView(image: store.avatar, initials: store.initials, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(store.profile.username)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Palette.text)
+                    HStack(spacing: 6) {
+                        Text(store.profile.username)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(Palette.text)
+                        if let tag = store.displayOwnerTag {
+                            OwnerTagBadge(text: tag)
+                        }
+                    }
+                    if !store.profile.email.isEmpty {
+                        Text(store.profile.email)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.textSecondary)
+                            .lineLimit(1)
+                    }
                     Text("Profilo creato il " + Fmt.dateGroup(store.profile.createdAt))
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
@@ -337,6 +352,10 @@ struct SettingsView: View {
 
     private var dataCard: some View {
         SettingsCard(title: "Dati") {
+            SettingsRow(icon: "person.2.fill", title: "Cerca utenti") {
+                showUsers = true
+            }
+            divider
             SettingsRow(icon: "link", title: "Indirizzi collegati", trailing: "\(store.watchAddresses.count)") {
                 showWatch = true
             }
@@ -375,13 +394,13 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 1.7 (13)")
+                    Text("Versione 1.8 (14)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 Spacer()
             }
-            Text("Tracker di portafoglio crittografico. Prezzi e grafici: CoinGecko. Saldi degli indirizzi: Blockstream, Blockscout e RPC pubblico Solana. L'app non custodisce fondi, non firma transazioni e non elabora pagamenti.")
+            Text("Portafoglio crittografico. Prezzi e grafici: CoinGecko. Saldi degli indirizzi: Blockstream, Blockscout e RPC pubblico Solana.")
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -547,12 +566,18 @@ struct EditProfileView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var username = ""
+    @State private var email = ""
+    @State private var tag = ""
     @State private var pickerItem: PhotosPickerItem?
     @State private var image: UIImage?
     @State private var error: String?
 
+    private var isOwnerEmail: Bool {
+        return email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == Profile.ownerEmail
+    }
+
     var body: some View {
-        SheetShell(title: "Modifica profilo", subtitle: "Nome e foto") {
+        SheetShell(title: "Modifica profilo", subtitle: "Nome, email e tag") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
@@ -586,6 +611,45 @@ struct EditProfileView: View {
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
                     }
 
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("Email")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                        TextField("", text: $email, prompt: Text("nome@icloud.com").foregroundStyle(Palette.textTertiary))
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(Palette.text)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 13)
+                            .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+                    }
+
+                    if isOwnerEmail {
+                        VStack(alignment: .leading, spacing: 7) {
+                            HStack(spacing: 6) {
+                                Text("Tag del profilo")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(Palette.textSecondary)
+                                OwnerTagBadge(text: tag.isEmpty ? "OWNER" : tag)
+                            }
+                            TextField("", text: $tag, prompt: Text("OWNER").foregroundStyle(Palette.textTertiary))
+                                .textInputAutocapitalization(.characters)
+                                .autocorrectionDisabled()
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Palette.text)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 13)
+                                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(hex: 0xFF3B30), lineWidth: 1))
+                            Text("Il tag è visibile a tutti gli utenti del tuo profilo.")
+                                .font(.system(size: 10))
+                                .foregroundStyle(Palette.textTertiary)
+                        }
+                    }
+
                     if let error = error {
                         InlineBanner(kind: .error, message: error)
                     }
@@ -596,7 +660,16 @@ struct EditProfileView: View {
                             error = "Il nome deve avere almeno 2 caratteri."
                             return
                         }
+                        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                        if !cleanEmail.isEmpty && !cleanEmail.contains("@") {
+                            error = "Inserisci un indirizzo email valido."
+                            return
+                        }
                         store.updateUsername(name)
+                        store.updateEmail(cleanEmail)
+                        if isOwnerEmail {
+                            store.updateOwnerTag(tag)
+                        }
                         if let image = image {
                             store.saveAvatar(image)
                         }
@@ -611,6 +684,8 @@ struct EditProfileView: View {
         }
         .onAppear {
             username = store.profile.username
+            email = store.profile.email
+            tag = store.ownerTag
         }
         .onChange(of: pickerItem) { _, item in
             guard let item = item else { return }

@@ -1,10 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// Pagamento contactless in stile Apple Pay: la carta sale, i cerchi si propagano
-/// e il pulsante si attiva solo dopo il riconoscimento biometrico.
+/// Pagamento contactless in stile Apple Pay: prima si sceglie l'importo,
+/// poi la carta sale, i cerchi si propagano e il pulsante si attiva con la biometria.
 struct ContactlessPayView: View {
-    @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
     let card: AssetCard
 
@@ -12,15 +11,32 @@ struct ContactlessPayView: View {
         case ready, authenticating, authorized, failed
     }
 
+    private enum Stage {
+        case amount, pay
+    }
+
     @State private var phase: Phase = .ready
+    @State private var stage: Stage = .amount
+    @State private var amountInput = ""
+    @State private var enteredAmount: Double?
     @State private var errorMessage: String?
     @State private var appeared = false
     @State private var pulsing = false
+    @FocusState private var amountFocused: Bool
 
     private var biometryAvailable: Bool { Biometrics.available }
 
+    private var parsedAmount: Double {
+        return Double(amountInput.replacingOccurrences(of: ",", with: ".")) ?? 0
+    }
+
     private var amountText: String {
-        return store.hideBalances ? "••••" : Fmt.fiat(card.fiatValue)
+        guard let enteredAmount else { return "" }
+        return Fmt.currency(enteredAmount, code: Fmt.code, decimals: 2)
+    }
+
+    private var availableText: String {
+        return Fmt.fiat(card.fiatValue)
     }
 
     private var statusLine: String {
@@ -61,11 +77,15 @@ struct ContactlessPayView: View {
 
                 cardStage
 
-                amountBlock
+                if stage == .amount {
+                    amountEntry
+                } else {
+                    amountBlock
 
-                Spacer(minLength: 12)
+                    Spacer(minLength: 12)
 
-                actionArea
+                    actionArea
+                }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 28)
@@ -74,6 +94,7 @@ struct ContactlessPayView: View {
         .onAppear {
             withAnimation(.spring(response: 0.62, dampingFraction: 0.78)) { appeared = true }
             pulsing = true
+            amountFocused = true
         }
     }
 
@@ -159,6 +180,59 @@ struct ContactlessPayView: View {
         .frame(height: 286)
     }
 
+    private var amountEntry: some View {
+        VStack(spacing: 12) {
+            Text("QUANTO VUOI PAGARE?")
+                .font(.system(size: 10, weight: .bold))
+                .tracking(1.6)
+                .foregroundStyle(.white.opacity(0.55))
+
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(Fmt.symbol(for: Fmt.code))
+                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.7))
+                TextField("", text: $amountInput, prompt: Text("0,00").foregroundStyle(.white.opacity(0.3)))
+                    .keyboardType(.decimalPad)
+                    .focused($amountFocused)
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .monospacedDigit()
+                    .frame(maxWidth: 210)
+            }
+
+            Text("\(card.symbol) · Disponibile \(availableText)")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white.opacity(0.55))
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.negative)
+                    .multilineTextAlignment(.center)
+            }
+
+            Button {
+                confirmAmount()
+            } label: {
+                Text("Continua")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Capsule().fill(Color(hex: 0x0A84FF)))
+                    .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
+                    .shadow(color: Color(hex: 0x0A84FF).opacity(0.35), radius: 18, y: 8)
+            }
+            .buttonStyle(ABTPressableStyle())
+            .disabled(parsedAmount <= 0)
+            .opacity(parsedAmount > 0 ? 1 : 0.45)
+            .padding(.top, 6)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+    }
+
     private var amountBlock: some View {
         VStack(spacing: 6) {
             Text(amountText)
@@ -178,6 +252,16 @@ struct ContactlessPayView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
+
+            Button {
+                editAmount()
+            } label: {
+                Text("Modifica importo")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0x0A84FF))
+            }
+            .buttonStyle(ABTPressableStyle())
+            .padding(.top, 2)
         }
         .padding(.top, 6)
     }
@@ -210,13 +294,35 @@ struct ContactlessPayView: View {
             .buttonStyle(ABTPressableStyle())
             .disabled(phase == .authenticating || phase == .authorized || !biometryAvailable)
             .opacity(biometryAvailable ? 1 : 0.5)
-
-            Text("Anteprima di pagamento: nessun addebito reale, nessun dato inviato. Il pulsante si attiva solo dopo il riconoscimento biometrico.")
-                .font(.system(size: 10))
-                .foregroundStyle(.white.opacity(0.4))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func confirmAmount() {
+        let value = parsedAmount
+        guard value > 0 else {
+            errorMessage = "Inserisci un importo maggiore di zero."
+            Haptics.warning()
+            return
+        }
+        Haptics.tap()
+        errorMessage = nil
+        amountFocused = false
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.85)) {
+            enteredAmount = value
+            stage = .pay
+            amountInput = ""
+        }
+    }
+
+    private func editAmount() {
+        Haptics.tap()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            stage = .amount
+            enteredAmount = nil
+            phase = .ready
+            errorMessage = nil
+        }
+        amountFocused = true
     }
 
     private func startPayment() {

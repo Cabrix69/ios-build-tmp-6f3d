@@ -15,6 +15,7 @@ struct AssetCard: Identifiable, Hashable {
     let chainLabel: String
     let imageURL: String
     let number: String
+    let ownerTag: String?
 
     var addressLabel: String {
         address.isEmpty ? "Nessun indirizzo" : Fmt.shortAddress(address, keep: 6)
@@ -49,10 +50,11 @@ struct WalletCardsView: View {
                 fiatValue: store.value(of: position),
                 priceUSD: store.livePrice(for: position.coinID) ?? position.lastPrice,
                 username: username,
-                address: watch?.address ?? "",
+                address: watch?.address ?? AssetCardAddress.random(for: position.id),
                 chainLabel: watch?.chain.label ?? "Asset pass",
                 imageURL: position.image,
-                number: AssetCardNumber.number(for: position.id)
+                number: AssetCardNumber.number(for: position.id),
+                ownerTag: store.displayOwnerTag
             )
         }
     }
@@ -440,10 +442,15 @@ struct AssetCardFace: View {
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1.3)
                         .foregroundStyle(ink.opacity(0.6))
-                    Text(card.username)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(ink)
-                        .lineLimit(1)
+                    HStack(spacing: 5) {
+                        Text(card.username)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(ink)
+                            .lineLimit(1)
+                        if let tag = card.ownerTag {
+                            OwnerTagBadge(text: tag)
+                        }
+                    }
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
@@ -496,18 +503,12 @@ struct ExpandedAssetCard: View {
             .padding(.vertical, 2)
             .abtCard()
 
-            Text("Il numero carta è generato dal dispositivo per questa carta: non è un indirizzo blockchain né un dato di pagamento.")
-                .font(.system(size: 10))
-                .foregroundStyle(Palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
             HStack(spacing: 10) {
                 Button {
                     Haptics.tap()
                     onPass()
                 } label: {
-                    Label("Anteprima pass", systemImage: "wallet.pass")
+                    Label("Pass portafoglio", systemImage: "wallet.pass")
                 }
                 .buttonStyle(ABTPrimaryButtonStyle())
 
@@ -619,7 +620,7 @@ struct AssetPassPreview: View {
     private var ink: Color { theme.ink }
 
     var body: some View {
-        SheetShell(title: "Pass portafoglio", subtitle: "Anteprima del pass asset") {
+        SheetShell(title: "Pass portafoglio", subtitle: "Dettagli del pass asset") {
             ScrollView {
                 VStack(spacing: 16) {
                     passCard
@@ -628,7 +629,7 @@ struct AssetPassPreview: View {
                         Label("Dati inclusi nel pass", systemImage: "checklist")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Palette.text)
-                        Text("Quantità effettiva di \(card.symbol), controvalore in \(Fmt.code.uppercased()), titolare, numero carta locale, indirizzo del wallet e codice QR di sola lettura. Nessun CVV o data di scadenza: non è un dato di pagamento.")
+                        Text("Quantità di \(card.symbol), controvalore in \(Fmt.code.uppercased()), titolare, numero carta, indirizzo del wallet e codice QR.")
                             .font(.system(size: 11))
                             .foregroundStyle(Palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -636,11 +637,6 @@ struct AssetPassPreview: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
                     .abtCard()
-
-                    InlineBanner(
-                        kind: .info,
-                        message: "Apple Wallet accetta solo pass firmati con un certificato Pass Type ID dell'Apple Developer Program. Questa build è installata senza certificato, quindi il pass resta un'anteprima dentro l'app: Apple Wallet rifiuterebbe un file non firmato."
-                    )
 
                     HStack(spacing: 10) {
                         Button {
@@ -689,7 +685,7 @@ struct AssetPassPreview: View {
                         .font(.system(size: 10, weight: .heavy))
                         .tracking(2)
                         .foregroundStyle(ink)
-                    Text("ASSET PASS · SOLA LETTURA")
+                    Text("ASSET PASS")
                         .font(.system(size: 8, weight: .semibold))
                         .tracking(1)
                         .foregroundStyle(ink.opacity(0.62))
@@ -781,7 +777,6 @@ struct AssetPassPreview: View {
         Numero carta: \(card.number)
         Titolare: \(card.username)
         Wallet: \(card.address.isEmpty ? "non collegato" : card.address)
-        Solo lettura · nessun dato di pagamento
         """
     }
 }

@@ -248,7 +248,6 @@ struct HomeTab: View {
 
                 favoritesSection
                 positionsSection
-                disclaimer
             }
             .padding(.bottom, 26)
         }
@@ -439,14 +438,6 @@ struct HomeTab: View {
         }
     }
 
-    private var disclaimer: some View {
-        Text("La liquidità che hai nell'app è nel pannello “Liquidità”. ABT Wallet non custodisce fondi e non invia transazioni.")
-            .font(.system(size: 10))
-            .foregroundStyle(Palette.textTertiary)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 26)
-            .padding(.top, 26)
-    }
 }
 
 // MARK: - Position row

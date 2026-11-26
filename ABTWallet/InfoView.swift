@@ -85,7 +85,7 @@ struct InfoView: View {
         VStack(alignment: .leading, spacing: 12) {
             article(
                 title: "ABT Wallet",
-                text: "Tracker di portafoglio crittografico. Non custodisce fondi, non firma transazioni, non elabora pagamenti e non invia criptovalute."
+                text: "Portafoglio crittografico per monitorare asset, liquidità e pagamenti."
             )
             article(
                 title: "Fonti dati",

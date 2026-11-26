@@ -33,6 +33,10 @@ enum ExportService {
     }
 
     static func pdfFile(store: AppStore) -> URL? {
+        // Il report esportato riporta sempre gli importi reali, anche con i saldi nascosti.
+        let previousMask = Fmt.maskBalances
+        Fmt.maskBalances = false
+        defer { Fmt.maskBalances = previousMask }
         let page = CGRect(x: 0, y: 0, width: 595, height: 842)
         let renderer = UIGraphicsPDFRenderer(bounds: page)
         let titleAttributes: [NSAttributedString.Key: Any] = [

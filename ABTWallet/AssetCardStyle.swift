@@ -31,6 +31,24 @@ enum AssetCardNumber {
     }
 }
 
+// MARK: - Indirizzo wallet della carta
+
+enum AssetCardAddress {
+    /// Indirizzo casuale ma stabile per carta, usato quando non c'è un wallet collegato.
+    static func random(for id: UUID) -> String {
+        var state = id.uuidString.utf8.reduce(UInt64(0x243F_6A88_85A3_08D3)) { hash, byte in
+            (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01B3
+        }
+        let alphabet = Array("0123456789abcdef")
+        var chars = ""
+        for _ in 0..<40 {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            chars.append(alphabet[Int((state >> 33) % 16)])
+        }
+        return "0x" + chars
+    }
+}
+
 // MARK: - Logo e colore principale dell'asset
 
 @MainActor

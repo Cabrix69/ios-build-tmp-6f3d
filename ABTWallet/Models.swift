@@ -317,9 +317,29 @@ struct WatchedHolding: Identifiable, Codable, Hashable {
 
 struct Profile: Codable, Hashable {
     var username: String
+    var email: String
     var createdAt: Date
 
-    static let empty = Profile(username: "", createdAt: Date())
+    static let empty = Profile(username: "", email: "", createdAt: Date())
+    /// L'unico account che può mostrare il tag OWNER.
+    static let ownerEmail = "lucabrelle@icloud.com"
+
+    var isOwner: Bool {
+        return email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == Self.ownerEmail
+    }
+
+    init(username: String, email: String = "", createdAt: Date) {
+        self.username = username
+        self.email = email
+        self.createdAt = createdAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        username = try container.decode(String.self, forKey: .username)
+        email = try container.decodeIfPresent(String.self, forKey: .email) ?? ""
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+    }
 }
 
 // MARK: - Store
@@ -331,6 +351,7 @@ final class AppStore: ObservableObject {
 
     // Profilo e contenuti
     @Published var profile: Profile = .empty
+    @Published var ownerTag = "OWNER"
     @Published var positions: [Position] = []
     @Published var cashEntries: [CashEntry] = []
     @Published var history: [ValueSnapshot] = []
@@ -425,6 +446,7 @@ final class AppStore: ObservableObject {
         var savedCardLast4: String?
         var savedCardHolder: String?
         var savedCardExpiry: String?
+        var ownerTag: String?
     }
 
     init() {
@@ -533,8 +555,8 @@ final class AppStore: ObservableObject {
 
     // MARK: Profile lifecycle
 
-    func createProfile(username: String, password: String, faceID: Bool, avatar image: UIImage?) {
-        profile = Profile(username: username, createdAt: Date())
+    func createProfile(username: String, email: String = "", password: String, faceID: Bool, avatar image: UIImage?) {
+        profile = Profile(username: username, email: email, createdAt: Date())
         Keychain.savePassword(password, for: "primary")
         hasProfile = true
         faceIDEnabled = faceID && Biometrics.available
@@ -547,6 +569,25 @@ final class AppStore: ObservableObject {
 
     func updateUsername(_ name: String) {
         profile.username = name
+        persist()
+    }
+
+    func updateEmail(_ email: String) {
+        profile.email = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        persist()
+    }
+
+    /// Tag personalizzato visibile a tutti, riservato all'account del proprietario.
+    var displayOwnerTag: String? {
+        guard profile.isOwner else { return nil }
+        let trimmed = ownerTag.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "OWNER" : trimmed.uppercased()
+    }
+
+    func updateOwnerTag(_ tag: String) {
+        guard profile.isOwner else { return }
+        let trimmed = tag.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        ownerTag = trimmed.isEmpty ? "OWNER" : String(trimmed.prefix(14))
         persist()
     }
 
@@ -856,6 +897,7 @@ final class AppStore: ObservableObject {
 
     func toggleHidden() {
         hideBalances.toggle()
+        Fmt.maskBalances = hideBalances
         persist()
     }
 
@@ -1090,6 +1132,7 @@ final class AppStore: ObservableObject {
         newsSeenIDs = []
         newsError = nil
         profile = .empty
+        ownerTag = "OWNER"
         hasProfile = false
         isUnlocked = false
         savedCardLast4 = ""
@@ -1133,7 +1176,8 @@ final class AppStore: ObservableObject {
             newsSeenIDs: newsSeenIDs,
             savedCardLast4: savedCardLast4,
             savedCardHolder: savedCardHolder,
-            savedCardExpiry: savedCardExpiry
+            savedCardExpiry: savedCardExpiry,
+            ownerTag: ownerTag
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -1161,6 +1205,8 @@ final class AppStore: ObservableObject {
         favoriteIDs = snapshot.favoriteIDs ?? []
         faceIDEnabled = snapshot.faceIDEnabled
         hideBalances = snapshot.hideBalances
+        Fmt.maskBalances = hideBalances
+        ownerTag = snapshot.ownerTag ?? "OWNER"
         currency = snapshot.currency
         accentHex = snapshot.accentHex ?? ThemeConfig.defaultAccent
         pureBlack = snapshot.pureBlack ?? false
