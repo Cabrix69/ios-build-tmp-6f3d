@@ -227,6 +227,13 @@ struct SettingsView: View {
                 showCurrency = true
             }
             divider
+            SettingsRow(icon: "function", title: "Metodo costi", trailing: store.costMethod.label) {
+                let all = CostMethod.allCases
+                if let index = all.firstIndex(of: store.costMethod) {
+                    store.setCostMethod(all[(index + 1) % all.count])
+                }
+            }
+            divider
             HStack(spacing: 12) {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 15))

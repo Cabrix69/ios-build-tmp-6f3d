@@ -158,6 +158,7 @@ struct HomeTab: View {
     var onMarkets: () -> Void
 
     @State private var editing: Position?
+    @State private var selling: Position?
 
     var body: some View {
         ScrollView {
@@ -190,6 +191,9 @@ struct HomeTab: View {
         }
         .sheet(item: $editing) { position in
             AddPositionView(editing: position).environmentObject(store)
+        }
+        .sheet(item: $selling) { position in
+            SellView(coinID: position.coinID, symbol: position.symbol).environmentObject(store)
         }
     }
 
@@ -283,6 +287,11 @@ struct HomeTab: View {
                                     editing = position
                                 } label: {
                                     Label("Modifica", systemImage: "pencil")
+                                }
+                                Button {
+                                    selling = position
+                                } label: {
+                                    Label("Vendi", systemImage: "arrow.up.right")
                                 }
                                 removeButton(position)
                             }

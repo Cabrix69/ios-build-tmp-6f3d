@@ -15,6 +15,7 @@ struct CoinDetailView: View {
     @State private var chartError: String?
     @State private var showAdd = false
     @State private var showAlerts = false
+    @State private var showSell = false
 
     private var current: Coin? {
         return detail ?? coin ?? store.coins.first(where: { $0.id == coinID })
@@ -53,6 +54,12 @@ struct CoinDetailView: View {
                     Button("Aggiungi al portafoglio") { showAdd = true }
                         .buttonStyle(ABTPrimaryButtonStyle())
                         .padding(.top, 18)
+
+                    if owned > 0 {
+                        Button("Vendi \(current?.symbolUpper ?? "") ") { showSell = true }
+                            .buttonStyle(ABTSecondaryButtonStyle())
+                            .padding(.top, 10)
+                    }
                     Text("Prezzi spot aggiornati ogni secondo. Grafici e dati di mercato ogni minuto (CoinGecko).")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
@@ -80,6 +87,9 @@ struct CoinDetailView: View {
         }
         .sheet(isPresented: $showAlerts) {
             AlertsView(preset: current).environmentObject(store)
+        }
+        .sheet(isPresented: $showSell) {
+            SellView(coinID: coinID, symbol: current?.symbolUpper ?? "—").environmentObject(store)
         }
     }
 

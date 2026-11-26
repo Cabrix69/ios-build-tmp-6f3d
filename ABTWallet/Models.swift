@@ -136,6 +136,38 @@ struct ValueSnapshot: Codable, Identifiable, Hashable {
     var valueUSD: Double
 }
 
+enum CostMethod: String, Codable, CaseIterable, Identifiable {
+    case average, fifo, lifo
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .average: return "Costo medio"
+        case .fifo: return "FIFO"
+        case .lifo: return "LIFO"
+        }
+    }
+}
+
+struct RealizedGain: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var coinID: String
+    var symbol: String
+    var amount: Double
+    var proceedsUSD: Double
+    var costUSD: Double
+    var date: Date = Date()
+    var method: String
+
+    var gainUSD: Double { proceedsUSD - costUSD }
+
+    var gainPercent: Double {
+        guard costUSD > 0 else { return 0 }
+        return gainUSD / costUSD * 100
+    }
+}
+
 struct PriceAlert: Codable, Identifiable, Hashable {
     var id: UUID = UUID()
     var coinID: String
@@ -229,6 +261,8 @@ final class AppStore: ObservableObject {
     @Published var cashEntries: [CashEntry] = []
     @Published var history: [ValueSnapshot] = []
     @Published var priceAlerts: [PriceAlert] = []
+    @Published var realizedGains: [RealizedGain] = []
+    @Published var costMethod: CostMethod = .average
     @Published var watchAddresses: [WatchAddress] = []
     @Published var watchHoldings: [WatchedHolding] = []
     @Published var avatar: UIImage?
@@ -283,6 +317,8 @@ final class AppStore: ObservableObject {
         var priceAlerts: [PriceAlert]?
         var lockDelay: Int?
         var themeMode: Int?
+        var realizedGains: [RealizedGain]?
+        var costMethod: CostMethod?
     }
 
     init() {
@@ -602,6 +638,101 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    // MARK: Selling
+
+    var realizedProfit: Double {
+        return realizedGains.reduce(0) { $0 + $1.gainUSD }
+    }
+
+    func estimatedCost(coinID: String, amount: Double) -> Double {
+        let owned = positions.filter { $0.coinID == coinID }
+        let totalUnits = owned.reduce(0) { $0 + $1.amount }
+        guard amount > 0, totalUnits > 0 else { return 0 }
+        let capped = min(amount, totalUnits)
+        switch costMethod {
+        case .average:
+            let totalCost = owned.reduce(0) { $0 + $1.costBasis }
+            return totalCost / totalUnits * capped
+        case .fifo, .lifo:
+            var lots = owned
+            lots.sort { costMethod == .fifo ? $0.date < $1.date : $0.date > $1.date }
+            var remaining = capped
+            var cost = 0.0
+            for lot in lots {
+                guard remaining > 0 else { break }
+                let units = min(remaining, lot.amount)
+                let unitCost = lot.amount > 0 ? lot.costBasis / lot.amount : 0
+                cost += units * unitCost
+                remaining -= units
+            }
+            return cost
+        }
+    }
+
+    @discardableResult
+    func sell(coinID: String, symbol: String, amount: Double, priceUSD: Double, feeUSD: Double, date: Date) -> Bool {
+        let owned = positions.filter { $0.coinID == coinID }
+        let totalUnits = owned.reduce(0) { $0 + $1.amount }
+        guard amount > 0, priceUSD > 0, totalUnits + 1e-9 >= amount else { return false }
+
+        let proceeds = max(0, amount * priceUSD - feeUSD)
+        let costSold = estimatedCost(coinID: coinID, amount: amount)
+
+        if costMethod == .average {
+            var remaining = amount
+            for lot in owned.sorted(by: { $0.amount > $1.amount }) {
+                guard remaining > 1e-12 else { break }
+                guard let index = positions.firstIndex(where: { $0.id == lot.id }) else { continue }
+                let units = min(remaining, positions[index].amount)
+                guard positions[index].amount > 0 else { continue }
+                let share = units / positions[index].amount
+                positions[index].amount -= units
+                positions[index].costBasis -= positions[index].costBasis * share
+                remaining -= units
+                if positions[index].amount <= 1e-12 {
+                    positions.remove(at: index)
+                }
+            }
+        } else {
+            var lots = owned
+            lots.sort { costMethod == .fifo ? $0.date < $1.date : $0.date > $1.date }
+            var remaining = amount
+            for lot in lots {
+                guard remaining > 1e-12 else { break }
+                guard let index = positions.firstIndex(where: { $0.id == lot.id }) else { continue }
+                let units = min(remaining, positions[index].amount)
+                let unitCost = positions[index].amount > 0 ? positions[index].costBasis / positions[index].amount : 0
+                positions[index].amount -= units
+                positions[index].costBasis -= units * unitCost
+                remaining -= units
+                if positions[index].amount <= 1e-12 {
+                    positions.remove(at: index)
+                }
+            }
+        }
+
+        realizedGains.insert(
+            RealizedGain(
+                coinID: coinID,
+                symbol: symbol,
+                amount: amount,
+                proceedsUSD: proceeds,
+                costUSD: costSold,
+                date: date,
+                method: costMethod.label
+            ),
+            at: 0
+        )
+        cashEntries.insert(CashEntry(amount: proceeds, note: "Vendita \(symbol)"), at: 0)
+        persist()
+        return true
+    }
+
+    func setCostMethod(_ method: CostMethod) {
+        costMethod = method
+        persist()
+    }
+
     // MARK: History
 
     func recordSnapshot() {
@@ -627,6 +758,7 @@ final class AppStore: ObservableObject {
     func resetAll() {
         positions = []
         cashEntries = []
+        realizedGains = []
         watchAddresses = []
         watchHoldings = []
         profile = .empty
@@ -657,7 +789,9 @@ final class AppStore: ObservableObject {
             history: history,
             priceAlerts: priceAlerts,
             lockDelay: lockDelay,
-            themeMode: themeMode
+            themeMode: themeMode,
+            realizedGains: realizedGains,
+            costMethod: costMethod
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -688,6 +822,8 @@ final class AppStore: ObservableObject {
         lockDelay = snapshot.lockDelay ?? 0
         history = snapshot.history ?? []
         priceAlerts = snapshot.priceAlerts ?? []
+        realizedGains = snapshot.realizedGains ?? []
+        costMethod = snapshot.costMethod ?? .average
         if let rates = snapshot.rates, !rates.isEmpty {
             CurrencyService.shared.restore(rates: rates, date: snapshot.ratesDate)
         }

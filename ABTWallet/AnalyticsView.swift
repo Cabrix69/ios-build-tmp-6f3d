@@ -120,6 +120,9 @@ struct AnalyticsView: View {
                     }
                     historyCard
                     metricsCard
+                    if !store.realizedGains.isEmpty {
+                        realizedCard
+                    }
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 26)
@@ -269,6 +272,46 @@ struct AnalyticsView: View {
             metric("Drawdown massimo", value: store.history.count > 1 ? String(format: "%.1f%%", maxDrawdown) : "—")
             divider
             metric("P&L non realizzato", value: Fmt.fiat(store.profit))
+            divider
+            metric("P&L realizzato", value: Fmt.fiat(store.realizedProfit))
+            divider
+            metric("P&L totale", value: Fmt.fiat(store.profit + store.realizedProfit))
+        }
+        .padding(14)
+        .abtCard()
+    }
+
+    private var realizedCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Plusvalenze realizzate")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Palette.text)
+            ForEach(store.realizedGains.prefix(8)) { gain in
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(gain.symbol + " · " + gain.method)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.text)
+                        Text(Fmt.amount(gain.amount) + " · " + Fmt.dateGroup(gain.date))
+                            .font(.system(size: 10))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text((gain.gainUSD >= 0 ? "+" : "") + Fmt.fiat(gain.gainUSD))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(gain.gainUSD >= 0 ? Palette.positive : Palette.negative)
+                            .monospacedDigit()
+                        Text(Fmt.percent(gain.gainPercent))
+                            .font(.system(size: 10))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+                }
+                .padding(.vertical, 4)
+                if gain.id != store.realizedGains.prefix(8).last?.id {
+                    divider
+                }
+            }
         }
         .padding(14)
         .abtCard()
