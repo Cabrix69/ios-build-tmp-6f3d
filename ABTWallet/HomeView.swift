@@ -125,7 +125,7 @@ struct MainTabView: View {
             }
             .buttonStyle(ABTPressableStyle())
 
-            Text("1.2")
+            Text(appVersionPill)
                 .font(.system(size: 9, weight: .bold))
                 .foregroundStyle(Palette.accentBright)
                 .padding(.horizontal, 6)
@@ -148,6 +148,10 @@ struct MainTabView: View {
         .padding(.horizontal, 18)
         .padding(.top, 4)
         .padding(.bottom, 6)
+    }
+
+    private var appVersionPill: String {
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.4"
     }
 
     private var tabSubtitle: String {
