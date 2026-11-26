@@ -18,6 +18,7 @@ struct SettingsView: View {
                 VStack(spacing: 14) {
                     profileCard
                     securityCard
+                    appearanceCard
                     preferencesCard
                     dataCard
                     aboutCard
@@ -104,6 +105,46 @@ struct SettingsView: View {
         }
     }
 
+    private var appearanceCard: some View {
+        SettingsCard(title: "Aspetto") {
+            HStack(spacing: 12) {
+                Image(systemName: "paintpalette.fill")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Palette.accentBright)
+                    .frame(width: 24)
+                ColorPicker("Colore di accento e bordi", selection: Binding(
+                    get: { store.accentColorValue },
+                    set: { store.setAccentColor($0) }
+                ), supportsOpacity: false)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Palette.text)
+            }
+            .padding(.vertical, 10)
+            divider
+            Toggle(isOn: Binding(
+                get: { store.pureBlack },
+                set: { store.setPureBlack($0) }
+            )) {
+                HStack(spacing: 12) {
+                    Image(systemName: "circle.lefthalf.filled")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Palette.accentBright)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Sfondo nero")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Palette.text)
+                        Text(store.pureBlack ? "Nero pieno" : "Blu notte predefinito")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+                }
+            }
+            .tint(Palette.accent)
+            .padding(.vertical, 8)
+        }
+    }
+
     private var preferencesCard: some View {
         SettingsCard(title: "Preferenze") {
             HStack(spacing: 12) {
@@ -135,8 +176,8 @@ struct SettingsView: View {
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Palette.text)
                 Spacer()
-                Text("60 s")
-                    .font(.system(size: 13, weight: .semibold))
+                Text("1 s · mercati 60 s")
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.textSecondary)
             }
             .padding(.vertical, 12)

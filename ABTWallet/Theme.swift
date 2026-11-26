@@ -1,33 +1,63 @@
 import SwiftUI
+import UIKit
+
+// MARK: - Theme
+
+enum ThemeConfig {
+    static let defaultAccent: UInt32 = 0x2E7BFF
+    static var accentHex: UInt32 = defaultAccent
+    static var pureBlack = false
+
+    static func apply(accentHex: UInt32, pureBlack: Bool) {
+        self.accentHex = accentHex
+        self.pureBlack = pureBlack
+    }
+
+    static var accent: Color { Color(hex: accentHex) }
+    static var accentBright: Color { accent.lightened(0.42) }
+    static var accentDim: Color { accent.opacity(0.20) }
+    static var accentGradient: LinearGradient {
+        LinearGradient(
+            colors: [accent.darkened(0.10), accent.lightened(0.40)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+    static var screenGradient: LinearGradient {
+        if pureBlack {
+            return LinearGradient(
+                colors: [Color(hex: 0x0A0A0A), Color.black, Color.black],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        return LinearGradient(
+            colors: [Color(hex: 0x0A1226), Color(hex: 0x050810), Color(hex: 0x03060E)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+}
 
 // MARK: - Palette
 
 enum Palette {
-    static let bg = Color(hex: 0x050810)
-    static let bgDeep = Color(hex: 0x03050B)
+    static var bg: Color { ThemeConfig.pureBlack ? Color.black : Color(hex: 0x050810) }
+    static var bgDeep: Color { ThemeConfig.pureBlack ? Color.black : Color(hex: 0x03050B) }
     static let card = Color(hex: 0x0E1526)
     static let cardAlt = Color(hex: 0x141E36)
-    static let stroke = Color(hex: 0x1F2B45)
-    static let accent = Color(hex: 0x2E7BFF)
-    static let accentBright = Color(hex: 0x6BB6FF)
-    static let accentDim = Color(hex: 0x18305C)
+    static var stroke: Color { ThemeConfig.accent.opacity(0.28) }
+    static var accent: Color { ThemeConfig.accent }
+    static var accentBright: Color { ThemeConfig.accentBright }
+    static var accentDim: Color { ThemeConfig.accentDim }
     static let text = Color(hex: 0xF4F7FF)
     static let textSecondary = Color(hex: 0x8C9AB5)
     static let textTertiary = Color(hex: 0x5E6C86)
     static let positive = Color(hex: 0x35D07F)
     static let negative = Color(hex: 0xFF5E7A)
 
-    static let accentGradient = LinearGradient(
-        colors: [Color(hex: 0x1B5CFF), Color(hex: 0x4FA8FF)],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
-
-    static let screenGradient = LinearGradient(
-        colors: [Color(hex: 0x0A1226), Color(hex: 0x050810), Color(hex: 0x03060E)],
-        startPoint: .top,
-        endPoint: .bottom
-    )
+    static var accentGradient: LinearGradient { ThemeConfig.accentGradient }
+    static var screenGradient: LinearGradient { ThemeConfig.screenGradient }
 }
 
 extension Color {
@@ -36,6 +66,41 @@ extension Color {
         let g = Double((hex >> 8) & 0xFF) / 255.0
         let b = Double(hex & 0xFF) / 255.0
         self.init(.sRGB, red: r, green: g, blue: b, opacity: opacity)
+    }
+
+    func lightened(_ amount: Double) -> Color {
+        let ui = UIColor(self)
+        var h: CGFloat = 0
+        var s: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
+        guard ui.getHue(&h, saturation: &s, brightness: &b, alpha: &a) else { return self }
+        let newS = max(0, s * (1 - CGFloat(amount) * 0.35))
+        let newB = min(1, b + CGFloat(amount) * (1 - b))
+        return Color(hue: Double(h), saturation: Double(newS), brightness: Double(newB), opacity: Double(a))
+    }
+
+    func darkened(_ amount: Double) -> Color {
+        let ui = UIColor(self)
+        var h: CGFloat = 0
+        var s: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
+        guard ui.getHue(&h, saturation: &s, brightness: &b, alpha: &a) else { return self }
+        return Color(hue: Double(h), saturation: Double(s), brightness: Double(max(0, b - CGFloat(amount))), opacity: Double(a))
+    }
+
+    var hexRGB: UInt32 {
+        let ui = UIColor(self)
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
+        guard ui.getRed(&r, green: &g, blue: &b, alpha: &a) else { return ThemeConfig.defaultAccent }
+        let ri = UInt32(max(0, min(1, r)) * 255)
+        let gi = UInt32(max(0, min(1, g)) * 255)
+        let bi = UInt32(max(0, min(1, b)) * 255)
+        return (ri << 16) | (gi << 8) | bi
     }
 }
 

@@ -45,10 +45,15 @@ struct MainTabView: View {
         .tint(Palette.accentBright)
         .task {
             await store.refreshMarkets()
+            var seconds = 0
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
                 if Task.isCancelled { break }
-                await store.refreshMarkets(force: true)
+                seconds += 1
+                await store.refreshTicker()
+                if seconds % 60 == 0 {
+                    await store.refreshMarkets(force: true)
+                }
             }
         }
         .sheet(isPresented: $showSettings) {
@@ -203,6 +208,11 @@ struct HomeTab: View {
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.top, 6)
+
+            Text("Liquidità disponibile: " + (store.hideBalances ? "••••" : Fmt.fiat(store.cashBalance)))
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Palette.textTertiary)
+                .padding(.top, 8)
         }
         .padding(.horizontal, 18)
         .padding(.top, 8)

@@ -40,6 +40,24 @@ struct Coin: Codable, Identifiable, Hashable {
         return sparkline?.price ?? []
     }
 
+    func withPrice(_ price: Double) -> Coin {
+        return Coin(
+            id: id,
+            symbol: symbol,
+            name: name,
+            image: image,
+            currentPrice: price,
+            marketCap: marketCap,
+            marketCapRank: marketCapRank,
+            totalVolume: totalVolume,
+            high24h: high24h,
+            low24h: low24h,
+            priceChange24h: priceChange24h,
+            priceChange7d: priceChange7d,
+            sparkline: sparkline
+        )
+    }
+
     var symbolUpper: String {
         return symbol.uppercased()
     }
@@ -203,10 +221,13 @@ final class AppStore: ObservableObject {
     @Published var faceIDEnabled = false
     @Published var hideBalances = false
     @Published var currency = "usd"
+    @Published var accentHex: UInt32 = ThemeConfig.defaultAccent
+    @Published var pureBlack = false
 
     // Mercato
     @Published var coins: [Coin] = []
     @Published var isLoadingMarkets = false
+    @Published var isRefreshingTicker = false
     @Published var marketError: String?
     @Published var lastMarketUpdate: Date?
 
@@ -228,6 +249,8 @@ final class AppStore: ObservableObject {
         var faceIDEnabled: Bool
         var hideBalances: Bool
         var currency: String
+        var accentHex: UInt32?
+        var pureBlack: Bool?
     }
 
     init() {
@@ -235,6 +258,7 @@ final class AppStore: ObservableObject {
         dataURL = directory.appendingPathComponent("abt-tracker.json")
         avatarURL = directory.appendingPathComponent("abt-avatar.jpg")
         load()
+        ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack)
     }
 
     // MARK: Derived
@@ -352,6 +376,10 @@ final class AppStore: ObservableObject {
         isUnlocked = false
     }
 
+    var accentColorValue: Color {
+        return Color(hex: accentHex)
+    }
+
     var initials: String {
         let name = profile.username.trimmingCharacters(in: .whitespaces)
         guard let first = name.first else { return "AB" }
@@ -374,6 +402,28 @@ final class AppStore: ObservableObject {
 
     func removeCashEntry(_ id: UUID) {
         cashEntries.removeAll { $0.id == id }
+        persist()
+    }
+
+    /// Registra un acquisto e scala il costo dalla liquidità dichiarata.
+    func registerPurchase(coin: Coin, amount: Double, costBasis: Double, date: Date, note: String) {
+        let position = Position(
+            coinID: coin.id,
+            symbol: coin.symbolUpper,
+            name: coin.name,
+            image: coin.image,
+            amount: amount,
+            costBasis: costBasis,
+            lastPrice: coin.currentPrice,
+            date: date,
+            note: note
+        )
+        positions.append(position)
+        if costBasis > 0 {
+            let label = note.isEmpty ? "Acquisto \(coin.symbolUpper)" : "Acquisto \(coin.symbolUpper) · \(note)"
+            cashEntries.insert(CashEntry(amount: -costBasis, note: label), at: 0)
+        }
+        syncPositionPrices()
         persist()
     }
 
@@ -447,6 +497,18 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    func setAccentColor(_ color: Color) {
+        accentHex = color.hexRGB
+        ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack)
+        persist()
+    }
+
+    func setPureBlack(_ enabled: Bool) {
+        pureBlack = enabled
+        ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack)
+        persist()
+    }
+
     func setFaceIDEnabled(_ enabled: Bool) {
         faceIDEnabled = enabled
         persist()
@@ -477,7 +539,9 @@ final class AppStore: ObservableObject {
             watchHoldings: watchHoldings,
             faceIDEnabled: faceIDEnabled,
             hideBalances: hideBalances,
-            currency: currency
+            currency: currency,
+            accentHex: accentHex,
+            pureBlack: pureBlack
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -502,6 +566,8 @@ final class AppStore: ObservableObject {
         faceIDEnabled = snapshot.faceIDEnabled
         hideBalances = snapshot.hideBalances
         currency = snapshot.currency
+        accentHex = snapshot.accentHex ?? ThemeConfig.defaultAccent
+        pureBlack = snapshot.pureBlack ?? false
         Fmt.code = snapshot.currency
         hasProfile = Keychain.hasPassword(for: "primary")
         if let data = try? Data(contentsOf: avatarURL), let image = UIImage(data: data) {

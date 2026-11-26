@@ -52,7 +52,7 @@ struct CoinDetailView: View {
                     Button("Aggiungi al portafoglio") { showAdd = true }
                         .buttonStyle(ABTPrimaryButtonStyle())
                         .padding(.top, 18)
-                    Text("Prezzi e grafici forniti da CoinGecko. Aggiornamento automatico ogni minuto.")
+                    Text("Prezzi spot aggiornati ogni secondo. Grafici e dati di mercato ogni minuto (CoinGecko).")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                         .frame(maxWidth: .infinity)
@@ -272,6 +272,7 @@ struct AddPositionView: View {
     @State private var note = ""
     @State private var error: String?
     @State private var searchTask: Task<Void, Never>?
+    @State private var syncing = false
 
     init(coin: Coin? = nil) {
         self.coin = coin
@@ -284,6 +285,25 @@ struct AddPositionView: View {
 
     private var cost: Double {
         return Double(costText.replacingOccurrences(of: ",", with: ".")) ?? 0
+    }
+
+    private var marketPrice: Double {
+        guard let coin = selected else { return 0 }
+        return store.livePrice(for: coin.id) ?? coin.currentPrice
+    }
+
+    private var totalCost: Double {
+        return cost > 0 ? cost : amount * marketPrice
+    }
+
+    private var insufficient: Bool {
+        return totalCost > 0.005 && totalCost > store.cashBalance + 0.01
+    }
+
+    private static func coinString(_ value: Double) -> String {
+        if value >= 1000 { return String(format: "%.2f", value) }
+        if value >= 1 { return String(format: "%.4f", value) }
+        return String(format: "%.8f", value)
     }
 
     private var filteredCoins: [Coin] {
@@ -322,6 +342,26 @@ struct AddPositionView: View {
                 guard !Task.isCancelled else { return }
                 catalogResults = found
             }
+        }
+        .onChange(of: amountText) { _, _ in
+            guard !syncing else { return }
+            syncing = true
+            if amount > 0, marketPrice > 0 {
+                costText = String(format: "%.2f", amount * marketPrice)
+            } else if amountText.isEmpty {
+                costText = ""
+            }
+            syncing = false
+        }
+        .onChange(of: costText) { _, _ in
+            guard !syncing else { return }
+            syncing = true
+            if cost > 0, marketPrice > 0 {
+                amountText = Self.coinString(cost / marketPrice)
+            } else if costText.isEmpty {
+                amountText = ""
+            }
+            syncing = false
         }
     }
 
@@ -434,17 +474,24 @@ struct AddPositionView: View {
 
                 inputField(title: "Note (opzionale)", text: $note, keyboard: .default, placeholder: "es. acquisto su exchange")
 
-                if amount > 0 && cost > 0 {
-                    HStack {
-                        Text("Prezzo medio")
-                            .font(.system(size: 12))
-                            .foregroundStyle(Palette.textSecondary)
-                        Spacer()
-                        Text(Fmt.price(cost / amount))
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Palette.text)
+                VStack(spacing: 8) {
+                    summaryRow("Prezzo attuale", Fmt.price(marketPrice))
+                    if amount > 0 {
+                        summaryRow("Controvalore", Fmt.fiat(amount * marketPrice))
                     }
-                    .padding(.horizontal, 4)
+                    if amount > 0 && cost > 0 {
+                        summaryRow("Prezzo medio", Fmt.price(cost / amount))
+                    }
+                    summaryRow("Liquidità disponibile", Fmt.fiat(store.cashBalance))
+                }
+                .padding(12)
+                .abtCard(radius: 14)
+
+                if insufficient {
+                    InlineBanner(
+                        kind: .error,
+                        message: "Fondi insufficienti: servono \(Fmt.fiat(totalCost)), disponibili \(Fmt.fiat(store.cashBalance)). Aggiungi liquidità dal pannello “Liquidità”."
+                    )
                 }
 
                 if let error = error {
@@ -453,8 +500,8 @@ struct AddPositionView: View {
 
                 Button("Salva posizione") { save(coin) }
                     .buttonStyle(ABTPrimaryButtonStyle())
-                    .disabled(amount <= 0)
-                    .opacity(amount > 0 ? 1 : 0.45)
+                    .disabled(amount <= 0 || insufficient)
+                    .opacity(amount > 0 && !insufficient ? 1 : 0.45)
             }
         }
         .padding(.horizontal, 20)
@@ -477,12 +524,41 @@ struct AddPositionView: View {
         }
     }
 
+    private func summaryRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.textSecondary)
+            Spacer()
+            Text(value)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.text)
+                .monospacedDigit()
+        }
+    }
+
     private func save(_ coin: Coin) {
         guard amount > 0 else {
             error = "Inserisci una quantità maggiore di zero."
             return
         }
-        store.addPosition(coin: coin, amount: amount, costBasis: cost, date: date, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+        let total = totalCost
+        guard total > 0 else {
+            error = "Inserisci il costo totale dell'acquisto."
+            return
+        }
+        guard store.cashBalance + 0.01 >= total else {
+            error = "Fondi insufficienti: servono \(Fmt.fiat(total)), disponibili \(Fmt.fiat(store.cashBalance))."
+            Haptics.warning()
+            return
+        }
+        store.registerPurchase(
+            coin: coin,
+            amount: amount,
+            costBasis: total,
+            date: date,
+            note: note.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
         Haptics.success()
         dismiss()
     }

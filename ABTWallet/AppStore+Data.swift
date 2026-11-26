@@ -24,9 +24,44 @@ extension AppStore {
                 marketError = "Nessun dato ricevuto dal servizio prezzi."
             }
         } catch {
-            marketError = error.localizedDescription
+            if !error.isCancellation {
+                marketError = error.localizedDescription
+            }
         }
         isLoadingMarkets = false
+    }
+
+    /// Aggiorna i prezzi spot ogni secondo tramite il ticker pubblico.
+    func refreshTicker() async {
+        guard !coins.isEmpty, !isRefreshingTicker else { return }
+        isRefreshingTicker = true
+        let symbols = coins.map { $0.symbol }
+        let prices = await TickerService.shared.prices(forSymbols: symbols)
+        defer { isRefreshingTicker = false }
+        guard !prices.isEmpty else { return }
+
+        var updated = coins
+        var changed = false
+        for index in updated.indices {
+            let key = updated[index].symbol.lowercased()
+            if let price = prices[key], price > 0, price != updated[index].currentPrice {
+                updated[index] = updated[index].withPrice(price)
+                changed = true
+            }
+        }
+        if changed {
+            coins = updated
+            lastMarketUpdate = Date()
+            if marketError != nil {
+                marketError = nil
+            }
+            // Aggiornamento in memoria: niente scrittura su disco ogni secondo.
+            for index in positions.indices {
+                if let price = livePrice(for: positions[index].coinID) {
+                    positions[index].lastPrice = price
+                }
+            }
+        }
     }
 
     func loadCoin(id: String) async -> Coin? {
@@ -39,7 +74,9 @@ extension AppStore {
             coins.append(coin)
             return coin
         } catch {
-            marketError = error.localizedDescription
+            if !error.isCancellation {
+                marketError = error.localizedDescription
+            }
             return nil
         }
     }

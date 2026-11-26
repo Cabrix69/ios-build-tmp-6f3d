@@ -8,6 +8,7 @@ enum ServiceError: LocalizedError {
     case decoding
     case network(String)
     case invalidAddress
+    case cancelled
 
     var errorDescription: String? {
         switch self {
@@ -19,7 +20,18 @@ enum ServiceError: LocalizedError {
         case .decoding: return "Risposta del server non leggibile."
         case .network(let message): return message
         case .invalidAddress: return "Indirizzo non valido per questa rete."
+        case .cancelled: return "Richiesta annullata."
         }
+    }
+}
+
+extension Error {
+    /// Un annullamento (cambio schermata, refresh sovrapposto) non è un errore da mostrare.
+    var isCancellation: Bool {
+        if self is CancellationError { return true }
+        if let service = self as? ServiceError, case .cancelled = service { return true }
+        if let url = self as? URLError, url.code == .cancelled { return true }
+        return false
     }
 }
 
@@ -82,6 +94,10 @@ final class MarketService {
             } catch {
                 throw ServiceError.decoding
             }
+        } catch let urlError as URLError where urlError.code == .cancelled {
+            throw ServiceError.cancelled
+        } catch is CancellationError {
+            throw ServiceError.cancelled
         } catch let error as ServiceError {
             throw error
         } catch {
