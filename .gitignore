@@ -1,0 +1,5 @@
+build/
+*.ipa
+*.dSYM
+DerivedData/
+.DS_Store
