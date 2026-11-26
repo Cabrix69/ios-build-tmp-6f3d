@@ -679,19 +679,22 @@ final class AppStore: ObservableObject {
         let costSold = estimatedCost(coinID: coinID, amount: amount)
 
         if costMethod == .average {
+            let totalCost = owned.reduce(0) { $0 + $1.costBasis }
+            let averageUnitCost = totalUnits > 0 ? totalCost / totalUnits : 0
             var remaining = amount
             for lot in owned.sorted(by: { $0.amount > $1.amount }) {
                 guard remaining > 1e-12 else { break }
                 guard let index = positions.firstIndex(where: { $0.id == lot.id }) else { continue }
                 let units = min(remaining, positions[index].amount)
-                guard positions[index].amount > 0 else { continue }
-                let share = units / positions[index].amount
                 positions[index].amount -= units
-                positions[index].costBasis -= positions[index].costBasis * share
                 remaining -= units
                 if positions[index].amount <= 1e-12 {
                     positions.remove(at: index)
                 }
+            }
+            // Con il costo medio tutte le unità residue hanno lo stesso costo unitario.
+            for index in positions.indices where positions[index].coinID == coinID {
+                positions[index].costBasis = positions[index].amount * averageUnitCost
             }
         } else {
             var lots = owned
