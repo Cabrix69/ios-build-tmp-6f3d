@@ -32,7 +32,7 @@ extension AppStore {
         isLoadingMarkets = false
     }
 
-    /// Aggiorna i prezzi spot ogni secondo tramite il ticker pubblico.
+    /// Aggiorna i prezzi spot tramite il ticker pubblico (una volta al minuto).
     func refreshTicker() async {
         guard !coins.isEmpty, !isRefreshingTicker else { return }
         isRefreshingTicker = true

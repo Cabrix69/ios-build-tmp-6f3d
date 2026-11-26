@@ -22,7 +22,7 @@ struct AlertsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     addCard
                     listSection
-                    Text("Gli avvisi vengono controllati ogni secondo con l'app aperta e circa ogni 15 minuti in background, quando iOS concede il refresh. Per un avviso istantaneo h24 serve un server push.")
+                    Text("Gli avvisi vengono controllati ogni 60 secondi con l'app aperta e circa ogni 15 minuti in background, quando iOS concede il refresh. Per un avviso istantaneo h24 serve un server push.")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                 }

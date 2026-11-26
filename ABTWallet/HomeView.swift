@@ -60,18 +60,16 @@ struct MainTabView: View {
             await store.refreshMarkets()
             await store.refreshNews()
             await store.refreshExtras()
-            var seconds = 0
+            // Aggiornamento automatico ogni 60 secondi: un solo ciclo al minuto
+            // evita richieste e ridisegni continui che rendevano l'app laggosa.
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
                 if Task.isCancelled { break }
-                seconds += 1
                 await store.refreshTicker()
-                if seconds % 60 == 0 {
-                    await store.refreshMarkets(force: true)
-                    await store.refreshRates()
-                    await store.refreshNews()
-                    await store.refreshExtras(force: true)
-                }
+                await store.refreshRates()
+                await store.refreshNews()
+                await store.refreshExtras(force: true)
+                await store.refreshMarkets(force: true)
             }
         }
         .sheet(isPresented: $showSettings) {
