@@ -13,9 +13,15 @@ struct AssetCard: Identifiable, Hashable {
     let username: String
     let address: String
     let chainLabel: String
+    let imageURL: String
+    let number: String
 
     var addressLabel: String {
         address.isEmpty ? "Nessun indirizzo" : Fmt.shortAddress(address, keep: 6)
+    }
+
+    var maskedNumber: String {
+        AssetCardNumber.masked(number)
     }
 }
 
@@ -28,6 +34,7 @@ struct WalletCardsView: View {
     @State private var expandedID: UUID?
     @State private var dragOffset: CGFloat = 0
     @State private var passCard: AssetCard?
+    @State private var query = ""
 
     private var cards: [AssetCard] {
         let username = store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username
@@ -43,7 +50,9 @@ struct WalletCardsView: View {
                 priceUSD: store.livePrice(for: position.coinID) ?? position.lastPrice,
                 username: username,
                 address: watch?.address ?? "",
-                chainLabel: watch?.chain.label ?? "Asset pass"
+                chainLabel: watch?.chain.label ?? "Asset pass",
+                imageURL: position.image,
+                number: AssetCardNumber.number(for: position.id)
             )
         }
     }
@@ -55,6 +64,16 @@ struct WalletCardsView: View {
         return known + missing
     }
 
+    private var filteredCards: [AssetCard] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return orderedCards }
+        return orderedCards.filter {
+            $0.symbol.lowercased().contains(needle)
+                || $0.name.lowercased().contains(needle)
+                || $0.chainLabel.lowercased().contains(needle)
+        }
+    }
+
     private var totalValueUSD: Double {
         cards.reduce(0) { $0 + $1.fiatValue }
     }
@@ -64,6 +83,10 @@ struct WalletCardsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
 
+                if !cards.isEmpty {
+                    SearchField(text: $query, placeholder: "Cerca valuta o asset")
+                }
+
                 if cards.isEmpty {
                     EmptyStateView(
                         icon: "creditcard",
@@ -71,7 +94,7 @@ struct WalletCardsView: View {
                         message: "Aggiungi una posizione dalla Home: ogni asset diventa una carta con quantità, valore nella valuta scelta, titolare e indirizzo del wallet."
                     )
                     .padding(.top, 10)
-                } else if let expanded = orderedCards.first(where: { $0.id == expandedID }) {
+                } else if let expanded = filteredCards.first(where: { $0.id == expandedID }) {
                     ExpandedAssetCard(
                         card: expanded,
                         onClose: {
@@ -82,6 +105,8 @@ struct WalletCardsView: View {
                         onPass: { passCard = expanded }
                     )
                     .transition(.scale(scale: 0.94).combined(with: .opacity))
+                } else if filteredCards.isEmpty {
+                    noResults
                 } else {
                     cardStack
                     hint
@@ -93,6 +118,9 @@ struct WalletCardsView: View {
         }
         .onAppear { syncOrder() }
         .onChange(of: store.positions.map(\.id)) { _, _ in syncOrder() }
+        .onChange(of: query) { _, _ in
+            withAnimation(.easeInOut(duration: 0.2)) { expandedID = nil }
+        }
         .sheet(item: $passCard) { card in
             AssetPassPreview(card: card).environmentObject(store)
         }
@@ -105,9 +133,7 @@ struct WalletCardsView: View {
                     .font(.system(size: 22, weight: .heavy))
                     .tracking(1.6)
                     .foregroundStyle(Palette.text)
-                Text(cards.isEmpty
-                     ? "Pass portafoglio"
-                     : "\(cards.count) asset · trascina per riordinare")
+                Text(subtitle)
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.textTertiary)
             }
@@ -125,14 +151,36 @@ struct WalletCardsView: View {
         }
     }
 
+    private var subtitle: String {
+        guard !cards.isEmpty else { return "Pass portafoglio" }
+        if query.trimmingCharacters(in: .whitespaces).isEmpty {
+            return cards.count == 1 ? "1 asset · tocca per espandere" : "\(cards.count) asset · trascina per riordinare"
+        }
+        return "\(filteredCards.count) di \(cards.count) asset"
+    }
+
+    private var noResults: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(Palette.textTertiary)
+            Text("Nessuna carta per “\(query)”")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.textSecondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 44)
+    }
+
     private var cardStack: some View {
-        let visible = Array(orderedCards.prefix(5))
+        let visible = Array(filteredCards.prefix(5))
         return ZStack(alignment: .top) {
             ForEach(Array(visible.enumerated()).reversed(), id: \.element.id) { index, card in
                 AssetCardFace(card: card)
-                    .frame(height: 212)
+                    .frame(height: 230)
                     .scaleEffect(index == 0 ? 1 : 1 - CGFloat(index) * 0.045, anchor: .top)
-                    .offset(y: CGFloat(index) * 44 + (index == 0 ? dragOffset : 0))
+                    .offset(y: CGFloat(index) * 46 + (index == 0 ? dragOffset : 0))
                     .zIndex(Double(100 - index))
                     .shadow(color: Color.black.opacity(index == 0 ? 0.34 : 0.18), radius: 16, y: 10)
                     .onTapGesture {
@@ -152,14 +200,14 @@ struct WalletCardsView: View {
                     .gesture(dragGesture(for: card, isTop: index == 0), including: index == 0 ? .all : .none)
             }
         }
-        .frame(height: 212 + 44 * CGFloat(max(visible.count - 1, 0)) + 16)
+        .frame(height: 230 + 46 * CGFloat(max(visible.count - 1, 0)) + 16)
     }
 
     private var hint: some View {
         HStack(spacing: 7) {
             Image(systemName: "hand.draw")
                 .font(.system(size: 11, weight: .semibold))
-            Text(orderedCards.count > 1
+            Text(filteredCards.count > 1
                  ? "Trascina verso l'alto la carta in cima per girare. Tocca per espandere."
                  : "Tocca la carta per espanderla.")
                 .font(.system(size: 11))
@@ -204,18 +252,44 @@ struct WalletCardsView: View {
 
 struct AssetCardFace: View {
     let card: AssetCard
+    @ObservedObject private var logos = AssetLogoStore.shared
 
-    private let topColor = Color(hex: 0xFF8A00)
-    private let midColor = Color(hex: 0xFFB300)
-    private let bottomColor = Color(hex: 0xFFD84D)
-    private let ink = Color(hex: 0x2B1900)
+    private var theme: AssetCardTheme {
+        AssetCardTheme(
+            base: logos.color(for: card.imageURL) ?? BrandColor.fallback(for: card.symbol),
+            seed: card.symbol
+        )
+    }
 
     var body: some View {
+        let theme = self.theme
         ZStack {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(LinearGradient(colors: [topColor, midColor, bottomColor], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(theme.gradient)
 
-            // Trama diagonale discreta
+            pattern(theme)
+
+            logo(theme)
+
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(LinearGradient(colors: [Color.white.opacity(0.18), Color.clear], startPoint: .top, endPoint: .center))
+
+            content(theme)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .stroke(Color.white.opacity(0.24), lineWidth: 1)
+        )
+        .task { logos.load(card.imageURL) }
+    }
+
+    // MARK: Trama diversa per asset
+
+    @ViewBuilder
+    private func pattern(_ theme: AssetCardTheme) -> some View {
+        switch theme.pattern {
+        case .diagonal:
             GeometryReader { proxy in
                 Path { path in
                     var x: CGFloat = -proxy.size.height
@@ -225,97 +299,166 @@ struct AssetCardFace: View {
                         x += 34
                     }
                 }
-                .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                .stroke(theme.ink.opacity(0.10), lineWidth: 1)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(LinearGradient(colors: [Color.white.opacity(0.22), Color.clear], startPoint: .top, endPoint: .center))
-
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 9) {
-                    ZStack {
-                        Circle().fill(Color.white.opacity(0.95)).frame(width: 30, height: 30)
-                        Text("A")
-                            .font(.system(size: 16, weight: .black, design: .rounded))
-                            .foregroundStyle(Color(hex: 0xB35A00))
-                    }
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("ABT WALLET")
-                            .font(.system(size: 11, weight: .heavy))
-                            .tracking(2.2)
-                            .foregroundStyle(ink)
-                        Text(card.chainLabel.uppercased())
-                            .font(.system(size: 9, weight: .semibold))
-                            .tracking(1.1)
-                            .foregroundStyle(ink.opacity(0.62))
-                    }
-                    Spacer()
-                    Text(card.symbol)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(ink)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(ink.opacity(0.12), in: Capsule())
-                        .overlay(Capsule().stroke(ink.opacity(0.18), lineWidth: 1))
-                }
-
-                Spacer(minLength: 10)
-
-                Text("QUANTITÀ EFFETTIVA")
-                    .font(.system(size: 8, weight: .bold))
-                    .tracking(1.4)
-                    .foregroundStyle(ink.opacity(0.55))
-                    .padding(.bottom, 3)
-                Text(Fmt.amount(card.amount, decimals: card.amount < 1 ? 8 : 4) + " " + card.symbol)
-                    .font(.system(size: 32, weight: .heavy, design: .rounded))
-                    .foregroundStyle(ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.45)
-                Text(Fmt.fiat(card.fiatValue))
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(ink.opacity(0.8))
-                    .monospacedDigit()
-                    .padding(.top, 2)
-
-                Spacer(minLength: 10)
-
-                Rectangle()
-                    .fill(ink.opacity(0.16))
-                    .frame(height: 1)
-                    .padding(.bottom, 9)
-
-                HStack(alignment: .bottom, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("TITOLARE")
-                            .font(.system(size: 8, weight: .bold))
-                            .tracking(1.3)
-                            .foregroundStyle(ink.opacity(0.55))
-                        Text(card.username)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(ink)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("INDIRIZZO WALLET")
-                            .font(.system(size: 8, weight: .bold))
-                            .tracking(1.3)
-                            .foregroundStyle(ink.opacity(0.55))
-                        Text(card.addressLabel)
-                            .font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .foregroundStyle(ink)
-                            .lineLimit(1)
+        case .glow:
+            RadialGradient(
+                colors: [Color.white.opacity(0.26), Color.clear],
+                center: UnitPoint(x: 0.18, y: 0.12),
+                startRadius: 4,
+                endRadius: 250
+            )
+        case .arcs:
+            GeometryReader { proxy in
+                Path { path in
+                    let center = CGPoint(x: proxy.size.width * 0.92, y: proxy.size.height * 0.10)
+                    for step in 0..<6 {
+                        path.addArc(
+                            center: center,
+                            radius: CGFloat(26 + step * 30),
+                            startAngle: .degrees(25),
+                            endAngle: .degrees(255),
+                            clockwise: false
+                        )
                     }
                 }
+                .stroke(theme.ink.opacity(0.11), lineWidth: 1.2)
             }
-            .padding(18)
+        case .orbit:
+            GeometryReader { proxy in
+                ZStack {
+                    Circle()
+                        .fill(Color.white.opacity(0.09))
+                        .frame(width: proxy.size.width * 0.52)
+                    Circle()
+                        .stroke(theme.ink.opacity(0.13), lineWidth: 1)
+                        .frame(width: proxy.size.width * 0.74)
+                }
+                .position(x: proxy.size.width * 0.12, y: proxy.size.height * 0.14)
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(Color.white.opacity(0.28), lineWidth: 1)
-        )
+    }
+
+    // MARK: Logo dell'asset che si dissolve nel colore della carta
+
+    @ViewBuilder
+    private func logo(_ theme: AssetCardTheme) -> some View {
+        GeometryReader { proxy in
+            if let image = logos.image(for: card.imageURL) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: proxy.size.width * 0.80)
+                    .rotationEffect(.degrees(-8))
+                    .position(x: proxy.size.width * 0.94, y: proxy.size.height * 0.42)
+                    .opacity(0.62)
+                    .blur(radius: 0.4)
+                    .mask(
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0),
+                                .init(color: .white.opacity(0.55), location: 0.5),
+                                .init(color: .white, location: 1)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func content(_ theme: AssetCardTheme) -> some View {
+        let ink = theme.ink
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 9) {
+                ZStack {
+                    Circle().fill(ink.opacity(0.9)).frame(width: 30, height: 30)
+                    Text("A")
+                        .font(.system(size: 16, weight: .black, design: .rounded))
+                        .foregroundStyle(theme.base)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("ABT WALLET")
+                        .font(.system(size: 11, weight: .heavy))
+                        .tracking(2.2)
+                        .foregroundStyle(ink)
+                    Text(card.chainLabel.uppercased())
+                        .font(.system(size: 9, weight: .semibold))
+                        .tracking(1.1)
+                        .foregroundStyle(ink.opacity(0.66))
+                }
+                Spacer()
+                Text(card.symbol)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(ink)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(ink.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().stroke(ink.opacity(0.22), lineWidth: 1))
+            }
+
+            Spacer(minLength: 8)
+
+            Text("QUANTITÀ EFFETTIVA")
+                .font(.system(size: 8, weight: .bold))
+                .tracking(1.4)
+                .foregroundStyle(ink.opacity(0.6))
+                .padding(.bottom, 3)
+            Text(Fmt.amount(card.amount, decimals: card.amount < 1 ? 8 : 4) + " " + card.symbol)
+                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.45)
+            Text(Fmt.fiat(card.fiatValue))
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(ink.opacity(0.84))
+                .monospacedDigit()
+                .padding(.top, 1)
+
+            HStack(spacing: 6) {
+                Image(systemName: "creditcard")
+                    .font(.system(size: 9, weight: .semibold))
+                Text(card.maskedNumber)
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .tracking(1.2)
+            }
+            .foregroundStyle(ink.opacity(0.78))
+            .padding(.top, 7)
+
+            Spacer(minLength: 8)
+
+            Rectangle()
+                .fill(ink.opacity(0.18))
+                .frame(height: 1)
+                .padding(.bottom, 9)
+
+            HStack(alignment: .bottom, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("TITOLARE")
+                        .font(.system(size: 8, weight: .bold))
+                        .tracking(1.3)
+                        .foregroundStyle(ink.opacity(0.6))
+                    Text(card.username)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(ink)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("INDIRIZZO WALLET")
+                        .font(.system(size: 8, weight: .bold))
+                        .tracking(1.3)
+                        .foregroundStyle(ink.opacity(0.6))
+                    Text(card.addressLabel)
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundStyle(ink)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(18)
     }
 }
 
@@ -330,7 +473,7 @@ struct ExpandedAssetCard: View {
     var body: some View {
         VStack(spacing: 14) {
             AssetCardFace(card: card)
-                .frame(height: 212)
+                .frame(height: 230)
                 .shadow(color: Color.black.opacity(0.35), radius: 18, y: 12)
 
             VStack(spacing: 0) {
@@ -340,6 +483,8 @@ struct ExpandedAssetCard: View {
                 divider
                 detailRow("Prezzo", Fmt.price(card.priceUSD))
                 divider
+                detailRow("Numero carta", card.number)
+                divider
                 detailRow("Titolare", card.username)
                 divider
                 addressRow
@@ -347,6 +492,12 @@ struct ExpandedAssetCard: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 2)
             .abtCard()
+
+            Text("Il numero carta è generato dal dispositivo per questa carta: non è un indirizzo blockchain né un dato di pagamento.")
+                .font(.system(size: 10))
+                .foregroundStyle(Palette.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: 10) {
                 Button {
@@ -426,9 +577,17 @@ struct ExpandedAssetCard: View {
 struct AssetPassPreview: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var logos = AssetLogoStore.shared
     let card: AssetCard
 
-    private let ink = Color(hex: 0x2B1900)
+    private var theme: AssetCardTheme {
+        AssetCardTheme(
+            base: logos.color(for: card.imageURL) ?? BrandColor.fallback(for: card.symbol),
+            seed: card.symbol
+        )
+    }
+
+    private var ink: Color { theme.ink }
 
     var body: some View {
         SheetShell(title: "Pass portafoglio", subtitle: "Anteprima del pass asset") {
@@ -440,7 +599,7 @@ struct AssetPassPreview: View {
                         Label("Dati inclusi nel pass", systemImage: "checklist")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Palette.text)
-                        Text("Quantità effettiva di \(card.symbol), controvalore in \(Fmt.code.uppercased()), titolare, indirizzo del wallet e codice QR di sola lettura. Nessun numero di carta, CVV o data di scadenza.")
+                        Text("Quantità effettiva di \(card.symbol), controvalore in \(Fmt.code.uppercased()), titolare, numero carta locale, indirizzo del wallet e codice QR di sola lettura. Nessun CVV o data di scadenza: non è un dato di pagamento.")
                             .font(.system(size: 11))
                             .foregroundStyle(Palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -491,10 +650,10 @@ struct AssetPassPreview: View {
         VStack(spacing: 0) {
             HStack(spacing: 9) {
                 ZStack {
-                    Circle().fill(Color.white.opacity(0.95)).frame(width: 28, height: 28)
+                    Circle().fill(ink.opacity(0.9)).frame(width: 28, height: 28)
                     Text("A")
                         .font(.system(size: 15, weight: .black, design: .rounded))
-                        .foregroundStyle(Color(hex: 0xB35A00))
+                        .foregroundStyle(theme.base)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text("ABT WALLET")
@@ -504,7 +663,7 @@ struct AssetPassPreview: View {
                     Text("ASSET PASS · SOLA LETTURA")
                         .font(.system(size: 8, weight: .semibold))
                         .tracking(1)
-                        .foregroundStyle(ink.opacity(0.6))
+                        .foregroundStyle(ink.opacity(0.62))
                 }
                 Spacer()
                 Text(card.symbol)
@@ -512,17 +671,11 @@ struct AssetPassPreview: View {
                     .foregroundStyle(ink)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(ink.opacity(0.12), in: Capsule())
+                    .background(ink.opacity(0.14), in: Capsule())
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .background(
-                LinearGradient(
-                    colors: [Color(hex: 0xFF8A00), Color(hex: 0xFFC61A), Color(hex: 0xFFE066)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
+            .background(theme.gradient)
 
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -550,6 +703,18 @@ struct AssetPassPreview: View {
                             .foregroundStyle(Palette.text)
                     }
                     .padding(.top, 6)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("NUMERO CARTA")
+                            .font(.system(size: 8, weight: .bold))
+                            .tracking(1.3)
+                            .foregroundStyle(Palette.textTertiary)
+                        Text(card.number)
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Palette.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("WALLET")
@@ -584,6 +749,7 @@ struct AssetPassPreview: View {
         ABT Wallet · Pass \(card.symbol)
         Quantità: \(Fmt.amount(card.amount, decimals: 8)) \(card.symbol)
         Valore: \(Fmt.fiat(card.fiatValue))
+        Numero carta: \(card.number)
         Titolare: \(card.username)
         Wallet: \(card.address.isEmpty ? "non collegato" : card.address)
         Solo lettura · nessun dato di pagamento
