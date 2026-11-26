@@ -153,15 +153,13 @@ struct MainTabView: View {
     }
 
     private var tabs: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                tabButton("Home", index: 0)
-                tabButton("Liquidità", index: 1)
-                tabButton("News", index: 2, badge: store.unseenNewsCount)
-                tabButton("Carte", index: 3)
-            }
+        HStack(spacing: 6) {
+            tabButton("Home", index: 0)
+            tabButton("Liquidità", index: 1)
+            tabButton("News", index: 2, badge: store.unseenNewsCount)
+            tabButton("Carte", index: 3)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 14)
         .padding(.bottom, 4)
     }
 
@@ -173,9 +171,12 @@ struct MainTabView: View {
             }
         } label: {
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 12.5, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
                 .foregroundStyle(index == tab ? Palette.text : Palette.textSecondary)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 6)
                 .padding(.vertical, 8)
                 .background(index == tab ? Palette.cardAlt : Color.clear, in: Capsule())
                 .overlay(Capsule().stroke(index == tab ? Palette.stroke : Color.clear, lineWidth: 1))
