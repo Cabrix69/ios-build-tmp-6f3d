@@ -19,6 +19,8 @@ struct AnalyticsView: View {
 
     @State private var compareBTC = true
     @State private var btcSeries: [Double] = []
+    @State private var showGoalEditor = false
+    @State private var goalText = ""
 
     private var allocation: [AllocationSlice] {
         var map: [String: Double] = [:]
@@ -107,6 +109,7 @@ struct AnalyticsView: View {
         SheetShell(title: "Analisi", subtitle: "Allocazione, storico e metriche") {
             ScrollView {
                 VStack(spacing: 14) {
+                    goalCard
                     if allocation.isEmpty {
                         emptyAllocation
                     } else {
@@ -130,6 +133,54 @@ struct AnalyticsView: View {
         }
         .task {
             await loadBTC()
+        }
+    }
+
+    private var goalCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Obiettivo di portafoglio")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+                Spacer()
+                Button(store.goalUSD > 0 ? "Modifica" : "Imposta") {
+                    goalText = store.goalUSD > 0 ? String(format: "%.0f", store.goalUSD * store.displayRate) : ""
+                    showGoalEditor = true
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.accentBright)
+            }
+            if store.goalUSD > 0 {
+                ProgressView(value: min(1, store.portfolioValue / store.goalUSD))
+                    .tint(Palette.accent)
+                HStack {
+                    Text(Fmt.fiat(store.portfolioValue) + " di " + Fmt.fiat(store.goalUSD))
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.textSecondary)
+                    Spacer()
+                    Text(String(format: "%.0f%%", min(100, store.portfolioValue / store.goalUSD * 100)))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Palette.text)
+                }
+            } else {
+                Text("Imposta un obiettivo per vedere quanto manca.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Palette.textTertiary)
+            }
+        }
+        .padding(14)
+        .abtCard()
+        .alert("Obiettivo di portafoglio", isPresented: $showGoalEditor) {
+            TextField("Importo", text: $goalText)
+                .keyboardType(.decimalPad)
+            Button("Salva") {
+                if let value = Double(goalText.replacingOccurrences(of: ",", with: ".")) {
+                    store.setGoal(displayAmount: value)
+                }
+            }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("Importo in \(Fmt.code.uppercased()).")
         }
     }
 

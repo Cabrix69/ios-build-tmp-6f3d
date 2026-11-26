@@ -263,6 +263,8 @@ final class AppStore: ObservableObject {
     @Published var priceAlerts: [PriceAlert] = []
     @Published var realizedGains: [RealizedGain] = []
     @Published var costMethod: CostMethod = .average
+    @Published var goalUSD: Double = 0
+    @Published var dailySummary = false
     @Published var watchAddresses: [WatchAddress] = []
     @Published var watchHoldings: [WatchedHolding] = []
     @Published var avatar: UIImage?
@@ -319,6 +321,8 @@ final class AppStore: ObservableObject {
         var themeMode: Int?
         var realizedGains: [RealizedGain]?
         var costMethod: CostMethod?
+        var goalUSD: Double?
+        var dailySummary: Bool?
     }
 
     init() {
@@ -736,6 +740,17 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    func setGoal(displayAmount: Double) {
+        goalUSD = max(0, toUSD(displayAmount))
+        persist()
+    }
+
+    func setDailySummary(_ enabled: Bool) {
+        dailySummary = enabled
+        persist()
+        NotificationService.shared.scheduleDailySummary(enabled: enabled)
+    }
+
     // MARK: History
 
     func recordSnapshot() {
@@ -794,7 +809,9 @@ final class AppStore: ObservableObject {
             lockDelay: lockDelay,
             themeMode: themeMode,
             realizedGains: realizedGains,
-            costMethod: costMethod
+            costMethod: costMethod,
+            goalUSD: goalUSD,
+            dailySummary: dailySummary
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -827,6 +844,11 @@ final class AppStore: ObservableObject {
         priceAlerts = snapshot.priceAlerts ?? []
         realizedGains = snapshot.realizedGains ?? []
         costMethod = snapshot.costMethod ?? .average
+        goalUSD = snapshot.goalUSD ?? 0
+        dailySummary = snapshot.dailySummary ?? false
+        if dailySummary {
+            NotificationService.shared.scheduleDailySummary(enabled: true)
+        }
         if let rates = snapshot.rates, !rates.isEmpty {
             CurrencyService.shared.restore(rates: rates, date: snapshot.ratesDate)
         }

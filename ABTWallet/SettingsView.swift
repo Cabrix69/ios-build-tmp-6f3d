@@ -268,6 +268,28 @@ struct SettingsView: View {
                     .foregroundStyle(Palette.textSecondary)
             }
             .padding(.vertical, 12)
+            divider
+            Toggle(isOn: Binding(
+                get: { store.dailySummary },
+                set: { store.setDailySummary($0) }
+            )) {
+                HStack(spacing: 12) {
+                    Image(systemName: "bell.badge")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Palette.accentBright)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Riepilogo giornaliero")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Palette.text)
+                        Text("Notifica locale alle 21:00")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+                }
+            }
+            .tint(Palette.accent)
+            .padding(.vertical, 8)
         }
     }
 
