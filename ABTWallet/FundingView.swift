@@ -35,9 +35,12 @@ struct FundingView: View {
                 case .methods:
                     methodsStep
                 case .card:
-                    CardConnectForm {
-                        withAnimation(.easeInOut(duration: 0.2)) { step = .cash }
-                    }
+                    CardConnectForm(
+                        onConnected: {
+                            withAnimation(.easeInOut(duration: 0.2)) { step = .cash }
+                        },
+                        onClose: { dismiss() }
+                    )
                     .environmentObject(store)
                 case .cash:
                     cashStep
@@ -147,6 +150,7 @@ struct CardConnectForm: View {
     @EnvironmentObject private var store: AppStore
 
     var onConnected: () -> Void
+    var onClose: () -> Void = {}
 
     @State private var number = ""
     @State private var holder = ""
@@ -224,7 +228,7 @@ struct CardConnectForm: View {
                 onConnected()
             }
             Button("Chiudi", role: .cancel) {
-                onConnected()
+                onClose()
             }
         } message: {
             Text("Promemoria: è un'anteprima, nessun addebito è stato effettuato. Ora puoi registrare la liquidità che vuoi monitorare.")
