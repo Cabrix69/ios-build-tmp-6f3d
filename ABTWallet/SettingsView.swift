@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
@@ -18,6 +19,8 @@ struct SettingsView: View {
     @State private var showShare = false
     @State private var exportURL: URL?
     @State private var backgroundItem: PhotosPickerItem?
+    @State private var showImporter = false
+    @State private var importMessage: String?
     @State private var biometricMessage: String?
 
     var body: some View {
@@ -67,6 +70,22 @@ struct SettingsView: View {
             if let url = exportURL {
                 ShareSheet(items: [url]).ignoresSafeArea()
             }
+        }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+            switch result {
+            case .success(let url):
+                importCSV(url)
+            case .failure(let error):
+                importMessage = error.localizedDescription
+            }
+        }
+        .alert("Import CSV", isPresented: Binding(
+            get: { importMessage != nil },
+            set: { value in if !value { importMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { importMessage = nil }
+        } message: {
+            Text(importMessage ?? "")
         }
         .onChange(of: backgroundItem) { _, item in
             guard let item = item else { return }
@@ -315,6 +334,10 @@ struct SettingsView: View {
                 exportPDF()
             }
             divider
+            SettingsRow(icon: "square.and.arrow.down", title: "Importa CSV") {
+                showImporter = true
+            }
+            divider
             SettingsRow(icon: "trash", title: "Azzera tutti i dati") {
                 showReset = true
             }
@@ -398,6 +421,79 @@ struct SettingsView: View {
     private func exportPDF() {
         exportURL = ExportService.pdfFile(store: store)
         showShare = exportURL != nil
+    }
+
+    private func importCSV(_ url: URL) {
+        let secured = url.startAccessingSecurityScopedResource()
+        defer { if secured { url.stopAccessingSecurityScopedResource() } }
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            importMessage = "File non leggibile."
+            return
+        }
+        let iso = ISO8601DateFormatter()
+        var importedPositions = 0
+        var importedCash = 0
+        var skipped = 0
+        for (index, line) in text.split(separator: "\n").enumerated() {
+            if index == 0 { continue }
+            let fields = parseCSVLine(String(line))
+            guard fields.count >= 5 else {
+                skipped += 1
+                continue
+            }
+            let type = fields[0].trimmingCharacters(in: .whitespaces).lowercased()
+            let date = iso.date(from: fields[1].trimmingCharacters(in: .whitespaces)) ?? Date()
+            let symbol = fields[2].trimmingCharacters(in: .whitespaces).uppercased()
+            let amount = Double(fields[3].trimmingCharacters(in: .whitespaces)) ?? 0
+            let cost = Double(fields[4].trimmingCharacters(in: .whitespaces)) ?? 0
+            let note = fields.count > 5 ? fields[5] : ""
+
+            if type == "contanti" {
+                if amount != 0 {
+                    store.addCash(amount, note: note.isEmpty ? "Import CSV" : note)
+                    importedCash += 1
+                } else {
+                    skipped += 1
+                }
+            } else if type == "posizione" {
+                guard amount > 0, let coin = store.coins.first(where: { $0.symbolUpper == symbol }) else {
+                    skipped += 1
+                    continue
+                }
+                store.addPosition(
+                    coin: coin,
+                    amount: amount,
+                    costBasis: cost,
+                    date: date,
+                    note: note.isEmpty ? "Import CSV" : note
+                )
+                importedPositions += 1
+            } else {
+                skipped += 1
+            }
+        }
+        importMessage = "Importate \(importedPositions) posizioni e \(importedCash) voci di liquidità. Righe saltate: \(skipped)."
+        Haptics.success()
+    }
+
+    private func parseCSVLine(_ line: String) -> [String] {
+        var fields: [String] = []
+        var current = ""
+        var inQuotes = false
+        for character in line {
+            if character == "\"" {
+                inQuotes.toggle()
+                continue
+            }
+            if character == "," && !inQuotes {
+                fields.append(current)
+                current = ""
+                continue
+            }
+            current.append(character)
+        }
+        fields.append(current)
+        return fields
     }
 
     private func toggleBiometrics() {

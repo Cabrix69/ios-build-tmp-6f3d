@@ -162,6 +162,10 @@ struct WatchListView: View {
         switch chain {
         case .bitcoin: return "bitcoinsign.circle.fill"
         case .ethereum: return "diamond.fill"
+        case .polygon: return "hexagon.fill"
+        case .arbitrum: return "arrow.triangle.branch"
+        case .base: return "circle.hexagongrid.fill"
+        case .optimism: return "circle.dotted"
         case .solana: return "sun.max.fill"
         }
     }
@@ -188,7 +192,7 @@ struct AddWatchView: View {
                             Text(item.label).tag(item)
                         }
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
 
                     VStack(alignment: .leading, spacing: 7) {
                         Text("Indirizzo pubblico")
@@ -203,7 +207,7 @@ struct AddWatchView: View {
                             .padding(.vertical, 13)
                             .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
-                        Text("Incolla l'indirizzo da un explorer. Non serve altro: nessuna chiave privata viene richiesta.")
+                        Text("Incolla l'indirizzo da un explorer. Su Ethereum puoi usare anche un nome ENS (es. vitalik.eth). Nessuna chiave privata viene richiesta.")
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
                     }
@@ -237,7 +241,7 @@ struct AddWatchView: View {
                     .disabled(isSaving || address.trimmingCharacters(in: .whitespaces).isEmpty)
                     .opacity(isSaving || address.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
 
-                    Text("Il saldo è letto da Blockstream (Bitcoin), Blockscout (Ethereum) e dal RPC pubblico di Solana.")
+                    Text("Il saldo è letto da Blockstream (Bitcoin), Blockscout (Ethereum), RPC pubblici per Polygon, Arbitrum, Base, Optimism e Solana.")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                         .multilineTextAlignment(.center)
@@ -254,15 +258,27 @@ struct AddWatchView: View {
 
     private func save() {
         let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard isValid(trimmed, for: chain) else {
-            error = "Controlla l'indirizzo: non sembra valido per \(chain.label)."
-            Haptics.warning()
-            return
-        }
         error = nil
         isSaving = true
         Task {
-            await store.addAndRefreshWatch(chain: chain, address: trimmed, label: label.trimmingCharacters(in: .whitespacesAndNewlines))
+            var target = trimmed
+            if chain == .ethereum && target.lowercased().hasSuffix(".eth") {
+                if let resolved = await ChainService.shared.resolveENS(target) {
+                    target = resolved
+                } else {
+                    isSaving = false
+                    error = "Nome ENS non risolto. Controlla il nome o incolla l'indirizzo 0x."
+                    Haptics.warning()
+                    return
+                }
+            }
+            guard isValid(target, for: chain) else {
+                isSaving = false
+                error = "Controlla l'indirizzo: non sembra valido per \(chain.label)."
+                Haptics.warning()
+                return
+            }
+            await store.addAndRefreshWatch(chain: chain, address: target, label: label.trimmingCharacters(in: .whitespacesAndNewlines))
             isSaving = false
             if let message = store.watchError {
                 error = message
@@ -278,7 +294,7 @@ struct AddWatchView: View {
         case .bitcoin:
             let lower = value.lowercased()
             return (lower.hasPrefix("bc1") || lower.hasPrefix("1") || lower.hasPrefix("3")) && value.count >= 26
-        case .ethereum:
+        case .ethereum, .polygon, .arbitrum, .base, .optimism:
             return value.lowercased().hasPrefix("0x") && value.count == 42
         case .solana:
             return value.count >= 32 && value.count <= 44

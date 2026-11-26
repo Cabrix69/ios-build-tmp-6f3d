@@ -188,9 +188,103 @@ struct ChainService {
             return try await bitcoinHoldings(watch)
         case .ethereum:
             return try await ethereumHoldings(watch)
+        case .polygon, .arbitrum, .base, .optimism:
+            return try await evmNativeHoldings(watch)
         case .solana:
             return try await solanaHoldings(watch)
         }
+    }
+
+    // MARK: EVM L2 (solo saldo nativo via RPC pubblico)
+
+    private struct EVMRPCResponse: Decodable {
+        struct RPCError: Decodable {
+            let message: String?
+        }
+        let result: String?
+        let error: RPCError?
+    }
+
+    private func evmNativeHoldings(_ watch: WatchAddress) async throws -> [WatchedHolding] {
+        let address = watch.address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard address.lowercased().hasPrefix("0x"), address.count == 42 else {
+            throw ServiceError.invalidAddress
+        }
+        guard let rpc = watch.chain.rpcURL, let url = URL(string: rpc) else {
+            throw ServiceError.badURL
+        }
+        let payload: [String: Any] = [
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "eth_getBalance",
+            "params": [address, "latest"]
+        ]
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+
+        let (data, response) = try await session.data(for: request)
+        if let http = response as? HTTPURLResponse, http.statusCode != 200 {
+            throw ServiceError.http(http.statusCode)
+        }
+        guard let decoded = try? JSONDecoder().decode(EVMRPCResponse.self, from: data) else {
+            throw ServiceError.decoding
+        }
+        if let error = decoded.error {
+            throw ServiceError.network(error.message ?? "Errore RPC \(watch.chain.label).")
+        }
+        guard let hex = decoded.result else { throw ServiceError.decoding }
+        let amount = Self.hexDouble(hex) / 1_000_000_000_000_000_000
+        if amount <= 0 { return [] }
+        return [
+            WatchedHolding(
+                id: watch.chain.rawValue,
+                coinID: watch.chain.nativeCoinID,
+                symbol: watch.chain.nativeSymbol,
+                name: watch.chain.nativeName,
+                amount: amount,
+                price: nil,
+                sourceChain: watch.chain,
+                contract: nil
+            )
+        ]
+    }
+
+    static func hexDouble(_ hex: String) -> Double {
+        let clean = hex.lowercased().hasPrefix("0x") ? String(hex.dropFirst(2)) : hex
+        var value = 0.0
+        for character in clean {
+            guard let digit = character.hexDigitValue else { continue }
+            value = value * 16 + Double(digit)
+        }
+        return value
+    }
+
+    func resolveENS(_ name: String) async -> String? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard trimmed.hasSuffix(".eth") else { return nil }
+        guard let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let url = URL(string: "https://api.ensideas.com/ens/resolve/\(encoded)") else {
+            return nil
+        }
+        var request = URLRequest(url: url)
+        request.setValue("ABTWallet/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+        guard let (data, response) = try? await session.data(for: request),
+              let http = response as? HTTPURLResponse,
+              http.statusCode == 200 else {
+            return nil
+        }
+        struct ENSResponse: Decodable {
+            let address: String?
+        }
+        guard let decoded = try? JSONDecoder().decode(ENSResponse.self, from: data),
+              let address = decoded.address,
+              address.lowercased().hasPrefix("0x"),
+              address.count == 42 else {
+            return nil
+        }
+        return address
     }
 
     // MARK: Bitcoin

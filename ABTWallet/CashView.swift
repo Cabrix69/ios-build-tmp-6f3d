@@ -361,6 +361,10 @@ struct CashTab: View {
         switch chain {
         case .bitcoin: return "bitcoinsign.circle.fill"
         case .ethereum: return "diamond.fill"
+        case .polygon: return "hexagon.fill"
+        case .arbitrum: return "arrow.triangle.branch"
+        case .base: return "circle.hexagongrid.fill"
+        case .optimism: return "circle.dotted"
         case .solana: return "sun.max.fill"
         }
     }

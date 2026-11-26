@@ -181,14 +181,29 @@ struct PriceAlert: Codable, Identifiable, Hashable {
 enum Chain: String, Codable, CaseIterable, Identifiable {
     case bitcoin
     case ethereum
+    case polygon
+    case arbitrum
+    case base
+    case optimism
     case solana
 
     var id: String { rawValue }
+
+    var isEVM: Bool {
+        switch self {
+        case .ethereum, .polygon, .arbitrum, .base, .optimism: return true
+        case .bitcoin, .solana: return false
+        }
+    }
 
     var label: String {
         switch self {
         case .bitcoin: return "Bitcoin"
         case .ethereum: return "Ethereum"
+        case .polygon: return "Polygon"
+        case .arbitrum: return "Arbitrum"
+        case .base: return "Base"
+        case .optimism: return "Optimism"
         case .solana: return "Solana"
         }
     }
@@ -196,15 +211,34 @@ enum Chain: String, Codable, CaseIterable, Identifiable {
     var nativeCoinID: String {
         switch self {
         case .bitcoin: return "bitcoin"
-        case .ethereum: return "ethereum"
+        case .polygon: return "matic-network"
+        case .ethereum, .arbitrum, .base, .optimism: return "ethereum"
         case .solana: return "solana"
+        }
+    }
+
+    var nativeSymbol: String {
+        switch self {
+        case .bitcoin: return "BTC"
+        case .polygon: return "POL"
+        case .ethereum, .arbitrum, .base, .optimism: return "ETH"
+        case .solana: return "SOL"
+        }
+    }
+
+    var nativeName: String {
+        switch self {
+        case .bitcoin: return "Bitcoin"
+        case .polygon: return "Polygon"
+        case .ethereum, .arbitrum, .base, .optimism: return "Ethereum"
+        case .solana: return "Solana"
         }
     }
 
     var placeholder: String {
         switch self {
         case .bitcoin: return "bc1... oppure 1... / 3..."
-        case .ethereum: return "0x..."
+        case .ethereum, .polygon, .arbitrum, .base, .optimism: return "0x..."
         case .solana: return "Base58, 32-44 caratteri"
         }
     }
@@ -213,7 +247,21 @@ enum Chain: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .bitcoin: return "https://blockstream.info/address/"
         case .ethereum: return "https://eth.blockscout.com/address/"
+        case .polygon: return "https://polygonscan.com/address/"
+        case .arbitrum: return "https://arbiscan.io/address/"
+        case .base: return "https://basescan.org/address/"
+        case .optimism: return "https://optimistic.etherscan.io/address/"
         case .solana: return "https://solscan.io/account/"
+        }
+    }
+
+    var rpcURL: String? {
+        switch self {
+        case .polygon: return "https://polygon-rpc.com"
+        case .arbitrum: return "https://arb1.arbitrum.io/rpc"
+        case .base: return "https://mainnet.base.org"
+        case .optimism: return "https://mainnet.optimism.io"
+        default: return nil
         }
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import UIKit
 
 struct AllocationSlice: Identifiable {
     let id: String
@@ -21,6 +22,8 @@ struct AnalyticsView: View {
     @State private var btcSeries: [Double] = []
     @State private var showGoalEditor = false
     @State private var goalText = ""
+    @State private var shareURL: URL?
+    @State private var showShare = false
 
     private var allocation: [AllocationSlice] {
         var map: [String: Double] = [:]
@@ -110,6 +113,15 @@ struct AnalyticsView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     goalCard
+                    Button {
+                        renderShareCard()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "square.and.arrow.up")
+                            Text("Condividi card portafoglio")
+                        }
+                    }
+                    .buttonStyle(ABTSecondaryButtonStyle())
                     if allocation.isEmpty {
                         emptyAllocation
                     } else {
@@ -133,6 +145,32 @@ struct AnalyticsView: View {
         }
         .task {
             await loadBTC()
+        }
+        .sheet(isPresented: $showShare) {
+            if let url = shareURL {
+                ShareSheet(items: [url]).ignoresSafeArea()
+            }
+        }
+    }
+
+    private func renderShareCard() {
+        let view = PortfolioShareCard(
+            username: store.profile.username.isEmpty ? "ABT Wallet" : "@" + store.profile.username,
+            total: Fmt.fiat(store.portfolioValue),
+            change: (store.profit >= 0 ? "+" : "") + Fmt.fiat(store.profit) + " · " + Fmt.percent(store.profitPercent),
+            positive: store.profit >= 0,
+            date: DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .none)
+        )
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 3
+        guard let image = renderer.uiImage, let data = image.pngData() else { return }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ABTWallet-card.png")
+        do {
+            try data.write(to: url, options: .atomic)
+            shareURL = url
+            showShare = true
+        } catch {
+            shareURL = nil
         }
     }
 
@@ -395,5 +433,54 @@ struct AnalyticsView: View {
         if let values = try? await MarketService.shared.chart(coinID: "bitcoin", range: .month, currency: "usd") {
             btcSeries = values
         }
+    }
+}
+
+struct PortfolioShareCard: View {
+    let username: String
+    let total: String
+    let change: String
+    let positive: Bool
+    let date: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("ABT Wallet")
+                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                Spacer()
+                Text("PORTFOLIO")
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(2)
+            }
+            Spacer(minLength: 12)
+            Text(total)
+                .font(.system(size: 34, weight: .bold))
+                .monospacedDigit()
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+            Text(change)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(positive ? Color(hex: 0x35D07F) : Color(hex: 0xFF5E7A))
+            Spacer(minLength: 12)
+            HStack {
+                Text(username)
+                    .font(.system(size: 11, weight: .medium))
+                Spacer()
+                Text(date)
+                    .font(.system(size: 9))
+            }
+            .foregroundStyle(.white.opacity(0.75))
+        }
+        .foregroundStyle(.white)
+        .padding(24)
+        .frame(width: 420, height: 260, alignment: .leading)
+        .background(
+            LinearGradient(
+                colors: [Color(hex: 0x1B5CFF), Color(hex: 0x0B2E7A)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
     }
 }
