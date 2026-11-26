@@ -7,11 +7,16 @@ enum ThemeConfig {
     static let defaultAccent: UInt32 = 0x2E7BFF
     static var accentHex: UInt32 = defaultAccent
     static var pureBlack = false
+    static var mode = 0 // 0 scuro, 1 nero, 2 chiaro
+    static var backgroundImage: UIImage?
 
-    static func apply(accentHex: UInt32, pureBlack: Bool) {
+    static func apply(accentHex: UInt32, pureBlack: Bool, mode: Int = 0) {
         self.accentHex = accentHex
         self.pureBlack = pureBlack
+        self.mode = mode
     }
+
+    static var isLight: Bool { mode == 2 }
 
     static var accent: Color { Color(hex: accentHex) }
     static var accentBright: Color { accent.lightened(0.42) }
@@ -24,6 +29,13 @@ enum ThemeConfig {
         )
     }
     static var screenGradient: LinearGradient {
+        if mode == 2 {
+            return LinearGradient(
+                colors: [Color(hex: 0xFFFFFF), Color(hex: 0xF4F6FB), Color(hex: 0xE9EEF7)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
         if pureBlack {
             return LinearGradient(
                 colors: [Color(hex: 0x0A0A0A), Color.black, Color.black],
@@ -42,17 +54,23 @@ enum ThemeConfig {
 // MARK: - Palette
 
 enum Palette {
-    static var bg: Color { ThemeConfig.pureBlack ? Color.black : Color(hex: 0x050810) }
-    static var bgDeep: Color { ThemeConfig.pureBlack ? Color.black : Color(hex: 0x03050B) }
-    static let card = Color(hex: 0x0E1526)
-    static let cardAlt = Color(hex: 0x141E36)
-    static var stroke: Color { ThemeConfig.accent.opacity(0.28) }
+    static var bg: Color {
+        if ThemeConfig.isLight { return Color(hex: 0xF4F6FB) }
+        return ThemeConfig.pureBlack ? Color.black : Color(hex: 0x050810)
+    }
+    static var bgDeep: Color {
+        if ThemeConfig.isLight { return Color(hex: 0xE9EEF7) }
+        return ThemeConfig.pureBlack ? Color.black : Color(hex: 0x03050B)
+    }
+    static var card: Color { ThemeConfig.isLight ? Color.white : Color(hex: 0x0E1526) }
+    static var cardAlt: Color { ThemeConfig.isLight ? Color(hex: 0xEEF2F9) : Color(hex: 0x141E36) }
+    static var stroke: Color { ThemeConfig.accent.opacity(ThemeConfig.isLight ? 0.22 : 0.28) }
     static var accent: Color { ThemeConfig.accent }
     static var accentBright: Color { ThemeConfig.accentBright }
     static var accentDim: Color { ThemeConfig.accentDim }
-    static let text = Color(hex: 0xF4F7FF)
-    static let textSecondary = Color(hex: 0x8C9AB5)
-    static let textTertiary = Color(hex: 0x5E6C86)
+    static var text: Color { ThemeConfig.isLight ? Color(hex: 0x0B1324) : Color(hex: 0xF4F7FF) }
+    static var textSecondary: Color { ThemeConfig.isLight ? Color(hex: 0x55617A) : Color(hex: 0x8C9AB5) }
+    static var textTertiary: Color { ThemeConfig.isLight ? Color(hex: 0x8792A6) : Color(hex: 0x5E6C86) }
     static let positive = Color(hex: 0x35D07F)
     static let negative = Color(hex: 0xFF5E7A)
 
@@ -265,7 +283,22 @@ extension View {
     }
 
     func abtScreen() -> some View {
-        self.background(Palette.screenGradient.ignoresSafeArea())
+        self.background {
+            ZStack {
+                Palette.screenGradient
+                if let image = ThemeConfig.backgroundImage {
+                    GeometryReader { proxy in
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: proxy.size.width, height: proxy.size.height)
+                            .clipped()
+                    }
+                    .overlay(Color.black.opacity(ThemeConfig.isLight ? 0.30 : 0.55))
+                }
+            }
+            .ignoresSafeArea()
+        }
     }
 }
 

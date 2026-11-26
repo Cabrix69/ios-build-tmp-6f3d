@@ -17,6 +17,7 @@ extension AppStore {
                 lastMarketUpdate = Date()
                 marketError = nil
                 syncPositionPrices()
+                recordSnapshot()
                 if !watchAddresses.isEmpty {
                     await refreshWatch()
                 }
@@ -62,6 +63,31 @@ extension AppStore {
                 }
             }
         }
+        checkAlerts()
+    }
+
+    func checkAlerts() {
+        guard !priceAlerts.isEmpty else { return }
+        var fired: [PriceAlert] = []
+        for alert in priceAlerts where alert.enabled {
+            guard let price = livePrice(for: alert.coinID), price > 0 else { continue }
+            let hit = alert.above ? price >= alert.targetUSD : price <= alert.targetUSD
+            if hit {
+                fired.append(alert)
+            }
+        }
+        guard !fired.isEmpty else { return }
+        for alert in fired {
+            let current = livePrice(for: alert.coinID) ?? 0
+            NotificationService.shared.notify(
+                title: "\(alert.symbol) \(alert.above ? "sopra" : "sotto") \(Fmt.price(alert.targetUSD))",
+                body: "Prezzo attuale: \(Fmt.price(current))"
+            )
+            if let index = priceAlerts.firstIndex(where: { $0.id == alert.id }) {
+                priceAlerts[index].enabled = false
+            }
+        }
+        persist()
     }
 
     func refreshRates() async {

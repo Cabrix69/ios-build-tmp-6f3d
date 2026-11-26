@@ -14,6 +14,7 @@ struct MainTabView: View {
     @State private var showFunding = false
     @State private var showAddPosition = false
     @State private var showMarkets = false
+    @State private var showAnalytics = false
 
     var body: some View {
         NavigationStack {
@@ -70,6 +71,9 @@ struct MainTabView: View {
         .sheet(isPresented: $showMarkets) {
             MarketsView().environmentObject(store)
         }
+        .sheet(isPresented: $showAnalytics) {
+            AnalyticsView().environmentObject(store)
+        }
     }
 
     private var topBar: some View {
@@ -102,8 +106,8 @@ struct MainTabView: View {
 
             Spacer()
 
-            RoundIconButton(systemName: "chart.bar.fill") {
-                showMarkets = true
+            RoundIconButton(systemName: "chart.pie.fill") {
+                showAnalytics = true
             }
             RoundIconButton(systemName: store.hideBalances ? "eye.slash" : "eye") {
                 store.toggleHidden()
@@ -153,6 +157,8 @@ struct HomeTab: View {
     var onAddPosition: () -> Void
     var onMarkets: () -> Void
 
+    @State private var editing: Position?
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -181,6 +187,9 @@ struct HomeTab: View {
         }
         .refreshable {
             await store.refreshMarkets(force: true)
+        }
+        .sheet(item: $editing) { position in
+            AddPositionView(editing: position).environmentObject(store)
         }
     }
 
@@ -269,11 +278,25 @@ struct HomeTab: View {
                                 PositionRow(position: position)
                             }
                             .buttonStyle(ABTPressableStyle())
-                            .contextMenu { removeButton(position) }
+                            .contextMenu {
+                                Button {
+                                    editing = position
+                                } label: {
+                                    Label("Modifica", systemImage: "pencil")
+                                }
+                                removeButton(position)
+                            }
                             .padding(.horizontal, 10)
                         } else {
                             PositionRow(position: position)
-                                .contextMenu { removeButton(position) }
+                                .contextMenu {
+                                    Button {
+                                        editing = position
+                                    } label: {
+                                        Label("Modifica", systemImage: "pencil")
+                                    }
+                                    removeButton(position)
+                                }
                                 .padding(.horizontal, 10)
                         }
                     }

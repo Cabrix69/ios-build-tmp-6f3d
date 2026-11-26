@@ -130,6 +130,22 @@ struct CashEntry: Codable, Identifiable, Hashable {
     var note: String
 }
 
+struct ValueSnapshot: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var date: Date
+    var valueUSD: Double
+}
+
+struct PriceAlert: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var coinID: String
+    var symbol: String
+    var targetUSD: Double
+    var above: Bool
+    var enabled: Bool = true
+    var createdAt: Date = Date()
+}
+
 enum Chain: String, Codable, CaseIterable, Identifiable {
     case bitcoin
     case ethereum
@@ -211,6 +227,8 @@ final class AppStore: ObservableObject {
     @Published var profile: Profile = .empty
     @Published var positions: [Position] = []
     @Published var cashEntries: [CashEntry] = []
+    @Published var history: [ValueSnapshot] = []
+    @Published var priceAlerts: [PriceAlert] = []
     @Published var watchAddresses: [WatchAddress] = []
     @Published var watchHoldings: [WatchedHolding] = []
     @Published var avatar: UIImage?
@@ -223,6 +241,9 @@ final class AppStore: ObservableObject {
     @Published var currency = "usd"
     @Published var accentHex: UInt32 = ThemeConfig.defaultAccent
     @Published var pureBlack = false
+    @Published var themeMode = 0
+    @Published var lockDelay = 0
+    @Published var backgroundImage: UIImage?
 
     // Cambi
     @Published var fxRates: [String: Double] = ["USD": 1]
@@ -242,6 +263,7 @@ final class AppStore: ObservableObject {
 
     private let dataURL: URL
     private let avatarURL: URL
+    private let backgroundURL: URL
     private var refreshedAt: Date?
 
     private struct Snapshot: Codable {
@@ -257,16 +279,25 @@ final class AppStore: ObservableObject {
         var pureBlack: Bool?
         var rates: [String: Double]?
         var ratesDate: Date?
+        var history: [ValueSnapshot]?
+        var priceAlerts: [PriceAlert]?
+        var lockDelay: Int?
+        var themeMode: Int?
     }
 
     init() {
         let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         dataURL = directory.appendingPathComponent("abt-tracker.json")
         avatarURL = directory.appendingPathComponent("abt-avatar.jpg")
+        backgroundURL = directory.appendingPathComponent("abt-background.jpg")
         load()
         fxRates = CurrencyService.shared.rates
         fxUpdated = CurrencyService.shared.lastUpdate
-        ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack)
+        ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack, mode: themeMode)
+        if let data = try? Data(contentsOf: backgroundURL), let image = UIImage(data: data) {
+            backgroundImage = image
+            ThemeConfig.backgroundImage = image
+        }
     }
 
     // MARK: Derived
@@ -516,13 +547,75 @@ final class AppStore: ObservableObject {
 
     func setAccentColor(_ color: Color) {
         accentHex = color.hexRGB
-        ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack)
+        ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack, mode: themeMode)
         persist()
     }
 
     func setPureBlack(_ enabled: Bool) {
         pureBlack = enabled
-        ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack)
+        themeMode = enabled ? 1 : 0
+        ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack, mode: themeMode)
+        persist()
+    }
+
+    func setThemeMode(_ mode: Int) {
+        themeMode = mode
+        pureBlack = mode == 1
+        ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack, mode: themeMode)
+        persist()
+    }
+
+    func setLockDelay(_ seconds: Int) {
+        lockDelay = seconds
+        persist()
+    }
+
+    func setBackgroundImage(_ image: UIImage?) {
+        backgroundImage = image
+        ThemeConfig.backgroundImage = image
+        if let image = image, let data = image.jpegData(compressionQuality: 0.85) {
+            try? data.write(to: backgroundURL, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: backgroundURL)
+        }
+    }
+
+    // MARK: Alerts
+
+    func addAlert(coin: Coin, targetUSD: Double, above: Bool) {
+        priceAlerts.insert(
+            PriceAlert(coinID: coin.id, symbol: coin.symbolUpper, targetUSD: targetUSD, above: above),
+            at: 0
+        )
+        persist()
+        NotificationService.shared.requestPermission()
+    }
+
+    func removeAlert(_ id: UUID) {
+        priceAlerts.removeAll { $0.id == id }
+        persist()
+    }
+
+    func toggleAlert(_ id: UUID) {
+        guard let index = priceAlerts.firstIndex(where: { $0.id == id }) else { return }
+        priceAlerts[index].enabled.toggle()
+        persist()
+    }
+
+    // MARK: History
+
+    func recordSnapshot() {
+        guard portfolioValue > 0 else { return }
+        let calendar = Calendar.current
+        if let last = history.last, calendar.isDateInToday(last.date) {
+            history[history.count - 1].valueUSD = portfolioValue
+            history[history.count - 1].date = Date()
+        } else {
+            history.append(ValueSnapshot(date: Date(), valueUSD: portfolioValue))
+            if history.count > 400 {
+                history.removeFirst(history.count - 400)
+            }
+        }
         persist()
     }
 
@@ -560,7 +653,11 @@ final class AppStore: ObservableObject {
             accentHex: accentHex,
             pureBlack: pureBlack,
             rates: CurrencyService.shared.rates,
-            ratesDate: CurrencyService.shared.lastUpdate
+            ratesDate: CurrencyService.shared.lastUpdate,
+            history: history,
+            priceAlerts: priceAlerts,
+            lockDelay: lockDelay,
+            themeMode: themeMode
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -587,6 +684,10 @@ final class AppStore: ObservableObject {
         currency = snapshot.currency
         accentHex = snapshot.accentHex ?? ThemeConfig.defaultAccent
         pureBlack = snapshot.pureBlack ?? false
+        themeMode = snapshot.themeMode ?? (pureBlack ? 1 : 0)
+        lockDelay = snapshot.lockDelay ?? 0
+        history = snapshot.history ?? []
+        priceAlerts = snapshot.priceAlerts ?? []
         if let rates = snapshot.rates, !rates.isEmpty {
             CurrencyService.shared.restore(rates: rates, date: snapshot.ratesDate)
         }

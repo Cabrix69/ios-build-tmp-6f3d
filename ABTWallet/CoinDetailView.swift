@@ -14,6 +14,7 @@ struct CoinDetailView: View {
     @State private var isLoading = false
     @State private var chartError: String?
     @State private var showAdd = false
+    @State private var showAlerts = false
 
     private var current: Coin? {
         return detail ?? coin ?? store.coins.first(where: { $0.id == coinID })
@@ -77,6 +78,9 @@ struct CoinDetailView: View {
                 AddPositionView(coin: coin).environmentObject(store)
             }
         }
+        .sheet(isPresented: $showAlerts) {
+            AlertsView(preset: current).environmentObject(store)
+        }
     }
 
     private var header: some View {
@@ -111,6 +115,17 @@ struct CoinDetailView: View {
                 }
             }
             Spacer()
+            Button {
+                showAlerts = true
+            } label: {
+                Image(systemName: "bell")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+                    .frame(width: 34, height: 34)
+                    .background(Palette.card, in: Circle())
+                    .overlay(Circle().stroke(Palette.stroke, lineWidth: 1))
+            }
+            .buttonStyle(ABTPressableStyle())
             if let coin = current {
                 Text("#\(coin.marketCapRank ?? 0)")
                     .font(.system(size: 11, weight: .semibold))
@@ -264,6 +279,7 @@ struct AddPositionView: View {
     @Environment(\.dismiss) private var dismiss
 
     var coin: Coin?
+    var editing: Position?
 
     @State private var selected: Coin?
     @State private var query = ""
@@ -275,9 +291,24 @@ struct AddPositionView: View {
     @State private var error: String?
     @State private var searchTask: Task<Void, Never>?
 
-    init(coin: Coin? = nil) {
+    init(coin: Coin? = nil, editing: Position? = nil) {
         self.coin = coin
-        _selected = State(initialValue: coin)
+        self.editing = editing
+        let starting: Coin? = coin ?? editing.map {
+            Coin.placeholder(
+                id: $0.coinID,
+                symbol: $0.symbol.lowercased(),
+                name: $0.name,
+                price: $0.lastPrice
+            )
+        }
+        _selected = State(initialValue: starting)
+        if let editing = editing {
+            _amountText = State(initialValue: Self.coinString(editing.amount))
+            _costText = State(initialValue: String(format: "%.2f", editing.costBasis * CurrencyService.shared.rate(for: Fmt.code)))
+            _date = State(initialValue: editing.date)
+            _note = State(initialValue: editing.note)
+        }
     }
 
     private var amount: Double {
@@ -342,7 +373,7 @@ struct AddPositionView: View {
     }
 
     private var insufficient: Bool {
-        return totalCostUSD > 0.005 && totalCostUSD > store.cashBalance + 0.01
+        return editing == nil && totalCostUSD > 0.005 && totalCostUSD > store.cashBalance + 0.01
     }
 
     private static func coinString(_ value: Double) -> String {
@@ -361,7 +392,7 @@ struct AddPositionView: View {
 
     var body: some View {
         SheetShell(
-            title: selected == nil ? "Scegli una crypto" : "Nuova posizione",
+            title: selected == nil ? "Scegli una crypto" : (editing == nil ? "Nuova posizione" : "Modifica posizione"),
             subtitle: selected == nil ? "Cerca tra le prime 100 o nell'elenco completo" : nil
         ) {
             ScrollView {
@@ -475,7 +506,7 @@ struct AddPositionView: View {
                             .foregroundStyle(Palette.textTertiary)
                     }
                     Spacer()
-                    if self.coin == nil {
+                    if self.coin == nil && editing == nil {
                         Button("Cambia") { selected = nil }
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Palette.accentBright)
@@ -523,7 +554,7 @@ struct AddPositionView: View {
                     InlineBanner(kind: .error, message: error)
                 }
 
-                Button("Salva posizione") { save(coin) }
+                Button(editing == nil ? "Salva posizione" : "Salva modifiche") { save(coin) }
                     .buttonStyle(ABTPrimaryButtonStyle())
                     .disabled(amount <= 0 || insufficient)
                     .opacity(amount > 0 && !insufficient ? 1 : 0.45)
@@ -565,6 +596,21 @@ struct AddPositionView: View {
     private func save(_ coin: Coin) {
         guard amount > 0 else {
             error = "Inserisci una quantità maggiore di zero."
+            return
+        }
+        if var position = editing {
+            guard totalCostUSD > 0 else {
+                error = "Inserisci il costo totale dell'acquisto."
+                return
+            }
+            position.amount = amount
+            position.costBasis = totalCostUSD
+            position.date = date
+            position.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            position.lastPrice = marketPrice
+            store.updatePosition(position)
+            Haptics.success()
+            dismiss()
             return
         }
         let total = totalCostUSD

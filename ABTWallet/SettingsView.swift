@@ -11,6 +11,13 @@ struct SettingsView: View {
     @State private var showWatch = false
     @State private var showReset = false
     @State private var showCurrency = false
+    @State private var showAlerts = false
+    @State private var showEducation = false
+    @State private var showPrivacy = false
+    @State private var showCredits = false
+    @State private var showShare = false
+    @State private var exportURL: URL?
+    @State private var backgroundItem: PhotosPickerItem?
     @State private var biometricMessage: String?
 
     var body: some View {
@@ -18,6 +25,10 @@ struct SettingsView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
+                    Text("© 2026 ABT Wallet · Crediti riservati")
+                        .font(.system(size: 9))
+                        .foregroundStyle(Palette.textTertiary)
+                        .frame(maxWidth: .infinity)
                     securityCard
                     appearanceCard
                     preferencesCard
@@ -39,6 +50,31 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showCurrency) {
             CurrencyPickerView().environmentObject(store)
+        }
+        .sheet(isPresented: $showAlerts) {
+            AlertsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showEducation) {
+            InfoView(page: .education)
+        }
+        .sheet(isPresented: $showPrivacy) {
+            InfoView(page: .privacy)
+        }
+        .sheet(isPresented: $showCredits) {
+            InfoView(page: .credits)
+        }
+        .sheet(isPresented: $showShare) {
+            if let url = exportURL {
+                ShareSheet(items: [url]).ignoresSafeArea()
+            }
+        }
+        .onChange(of: backgroundItem) { _, item in
+            guard let item = item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    store.setBackgroundImage(image)
+                }
+            }
         }
         .alert("Azzerare tutti i dati?", isPresented: $showReset) {
             Button("Azzera", role: .destructive) {
@@ -103,6 +139,10 @@ struct SettingsView: View {
                 showChangePassword = true
             }
             divider
+            SettingsRow(icon: "lock.badge.clock", title: "Blocco automatico", trailing: lockLabel) {
+                store.setLockDelay(store.lockDelay == 0 ? 30 : (store.lockDelay == 30 ? 60 : (store.lockDelay == 60 ? 300 : 0)))
+            }
+            divider
             SettingsRow(icon: "eye.slash.fill", title: "Nascondi saldi", trailing: store.hideBalances ? "Sì" : "No") {
                 store.toggleHidden()
             }
@@ -125,27 +165,55 @@ struct SettingsView: View {
             }
             .padding(.vertical, 10)
             divider
-            Toggle(isOn: Binding(
-                get: { store.pureBlack },
-                set: { store.setPureBlack($0) }
-            )) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Tema")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.textSecondary)
+                Picker("Tema", selection: Binding(
+                    get: { store.themeMode },
+                    set: { store.setThemeMode($0) }
+                )) {
+                    Text("Scuro").tag(0)
+                    Text("Nero").tag(1)
+                    Text("Chiaro").tag(2)
+                }
+                .pickerStyle(.segmented)
+            }
+            .padding(.vertical, 10)
+            divider
+            PhotosPicker(selection: $backgroundItem, matching: .images) {
                 HStack(spacing: 12) {
-                    Image(systemName: "circle.lefthalf.filled")
+                    Image(systemName: "photo.on.rectangle.angled")
                         .font(.system(size: 15))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 24)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Sfondo nero")
+                        Text("Sfondo personalizzato")
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Palette.text)
-                        Text(store.pureBlack ? "Nero pieno" : "Blu notte predefinito")
+                        Text(store.backgroundImage == nil ? "Nessuna immagine" : "Immagine attiva")
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
                     }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Palette.textTertiary)
                 }
+                .padding(.vertical, 10)
             }
-            .tint(Palette.accent)
-            .padding(.vertical, 8)
+            if store.backgroundImage != nil {
+                divider
+                Button {
+                    store.setBackgroundImage(nil)
+                    backgroundItem = nil
+                } label: {
+                    Text("Rimuovi sfondo")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.negative)
+                }
+                .padding(.vertical, 10)
+            }
         }
     }
 
@@ -202,8 +270,20 @@ struct SettingsView: View {
                 showWatch = true
             }
             divider
+            SettingsRow(icon: "bell", title: "Avvisi di prezzo", trailing: "\(store.priceAlerts.count)") {
+                showAlerts = true
+            }
+            divider
             SettingsRow(icon: "chart.pie", title: "Posizioni", trailing: "\(store.positions.count)") {
                 dismiss()
+            }
+            divider
+            SettingsRow(icon: "square.and.arrow.up", title: "Esporta CSV") {
+                exportCSV()
+            }
+            divider
+            SettingsRow(icon: "doc.richtext", title: "Esporta report PDF") {
+                exportPDF()
             }
             divider
             SettingsRow(icon: "trash", title: "Azzera tutti i dati") {
@@ -230,6 +310,31 @@ struct SettingsView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
+            Divider().overlay(Palette.stroke)
+            Button {
+                showEducation = true
+            } label: {
+                Text("Guida, tasse e glossario")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.accentBright)
+            }
+            .buttonStyle(ABTPressableStyle())
+            Button {
+                showPrivacy = true
+            } label: {
+                Text("Privacy")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.accentBright)
+            }
+            .buttonStyle(ABTPressableStyle())
+            Button {
+                showCredits = true
+            } label: {
+                Text("Crediti riservati · © 2026 ABT Wallet")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.accentBright)
+            }
+            .buttonStyle(ABTPressableStyle())
         }
         .padding(16)
         .abtCard()
@@ -245,6 +350,25 @@ struct SettingsView: View {
 
     private var divider: some View {
         Rectangle().fill(Palette.stroke).frame(height: 1)
+    }
+
+    private var lockLabel: String {
+        switch store.lockDelay {
+        case 0: return "Immediato"
+        case 30: return "30 s"
+        case 60: return "1 min"
+        default: return "\(store.lockDelay / 60) min"
+        }
+    }
+
+    private func exportCSV() {
+        exportURL = ExportService.csvFile(store: store)
+        showShare = exportURL != nil
+    }
+
+    private func exportPDF() {
+        exportURL = ExportService.pdfFile(store: store)
+        showShare = exportURL != nil
     }
 
     private func toggleBiometrics() {
