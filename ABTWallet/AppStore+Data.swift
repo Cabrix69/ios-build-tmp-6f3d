@@ -84,29 +84,16 @@ extension AppStore {
         for holding in collected where holding.contract == nil {
             if !nativeIDs.contains(holding.coinID) { nativeIDs.append(holding.coinID) }
         }
-        var contracts: [String] = []
-        for holding in collected {
-            if let contract = holding.contract, !contracts.contains(contract) {
-                contracts.append(contract)
-            }
-        }
-
+        // I token ERC-20 arrivano già con il cambio in USD fornito da Blockscout.
+        // Per i nativi (BTC, ETH, SOL) usiamo il prezzo spot di CoinGecko.
         var prices: [String: Double] = [:]
         if !nativeIDs.isEmpty,
            let result = try? await MarketService.shared.simplePrices(ids: nativeIDs, currency: currency) {
             for (key, value) in result where value > 0 { prices[key] = value }
         }
-        if !contracts.isEmpty,
-           let result = try? await MarketService.shared.tokenPrices(contracts: Array(contracts.prefix(20)), currency: currency) {
-            for (key, value) in result where value > 0 { prices["eth:" + key] = value }
-        }
 
-        for index in collected.indices {
-            if let contract = collected[index].contract {
-                if let price = prices["eth:" + contract] {
-                    collected[index].price = price
-                }
-            } else if let price = prices[collected[index].coinID] {
+        for index in collected.indices where collected[index].contract == nil {
+            if let price = prices[collected[index].coinID] {
                 collected[index].price = price
             }
         }
