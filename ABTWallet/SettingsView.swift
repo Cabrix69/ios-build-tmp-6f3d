@@ -309,6 +309,28 @@ struct SettingsView: View {
             }
             .tint(Palette.accent)
             .padding(.vertical, 8)
+            divider
+            Toggle(isOn: Binding(
+                get: { store.newsNotificationsEnabled },
+                set: { store.setNewsNotifications($0) }
+            )) {
+                HStack(spacing: 12) {
+                    Image(systemName: "newspaper")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Palette.accentBright)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Notifiche news")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Palette.text)
+                        Text("Nuovi articoli dalle fonti RSS")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+                }
+            }
+            .tint(Palette.accent)
+            .padding(.vertical, 8)
         }
     }
 

@@ -17,12 +17,12 @@ struct AlertsView: View {
     }
 
     var body: some View {
-        SheetShell(title: "Avvisi di prezzo", subtitle: "Notifiche locali con l'app aperta") {
+        SheetShell(title: "Avvisi di prezzo", subtitle: "Controllo ogni secondo e in background") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     addCard
                     listSection
-                    Text("Le notifiche locali vengono controllate durante l'aggiornamento dei prezzi: per riceverle anche ad app chiusa serve un server push.")
+                    Text("Gli avvisi vengono controllati ogni secondo con l'app aperta e circa ogni 15 minuti in background, quando iOS concede il refresh. Per un avviso istantaneo h24 serve un server push.")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -103,7 +103,20 @@ struct AlertsView: View {
 
     private var listSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Attivi")
+            HStack {
+                SectionHeader(title: "Attivi")
+                Spacer()
+                Button("Prova notifica") {
+                    NotificationService.shared.requestPermission()
+                    NotificationService.shared.notify(
+                        title: "Notifica di prova",
+                        body: "Gli avvisi di ABT Wallet funzionano su questo dispositivo."
+                    )
+                    Haptics.success()
+                }
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Palette.accentBright)
+            }
             if store.priceAlerts.isEmpty {
                 Text("Nessun avviso impostato.")
                     .font(.system(size: 12))

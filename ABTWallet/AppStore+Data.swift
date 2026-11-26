@@ -66,27 +66,107 @@ extension AppStore {
         checkAlerts()
     }
 
-    func checkAlerts() {
+    func checkAlerts(prices: [String: Double]? = nil) {
         guard !priceAlerts.isEmpty else { return }
-        var fired: [PriceAlert] = []
+        var fired: [(PriceAlert, Double)] = []
         for alert in priceAlerts where alert.enabled {
-            guard let price = livePrice(for: alert.coinID), price > 0 else { continue }
+            let price = prices?[alert.coinID] ?? livePrice(for: alert.coinID)
+            guard let price = price, price > 0 else { continue }
             let hit = alert.above ? price >= alert.targetUSD : price <= alert.targetUSD
             if hit {
-                fired.append(alert)
+                fired.append((alert, price))
             }
         }
         guard !fired.isEmpty else { return }
-        for alert in fired {
-            let current = livePrice(for: alert.coinID) ?? 0
-            NotificationService.shared.notify(
-                title: "\(alert.symbol) \(alert.above ? "sopra" : "sotto") \(Fmt.price(alert.targetUSD))",
-                body: "Prezzo attuale: \(Fmt.price(current))"
-            )
+        for (alert, price) in fired {
+            NotificationService.shared.notifyAlert(alert: alert, currentUSD: price)
             if let index = priceAlerts.firstIndex(where: { $0.id == alert.id }) {
                 priceAlerts[index].enabled = false
             }
         }
+        persist()
+    }
+
+    // MARK: News
+
+    /// Scarica i feed RSS. Alla prima esecuzione salva il baseline senza notificare;
+    /// dalle successive notifica al massimo i 3 articoli nuovi più recenti.
+    func refreshNews(force: Bool = false, notify: Bool = true) async {
+        if isLoadingNews { return }
+        if !force, let last = newsLastUpdate, Date().timeIntervalSince(last) < 45, !newsItems.isEmpty {
+            return
+        }
+        isLoadingNews = newsItems.isEmpty
+        let fetched = await NewsService.shared.latest()
+        isLoadingNews = false
+        guard !fetched.isEmpty else {
+            if newsItems.isEmpty {
+                newsError = "Impossibile caricare le news. Controlla la connessione e riprova."
+            }
+            return
+        }
+
+        let baseline = newsItems.isEmpty && newsSeenIDs.isEmpty
+        let known = Set(newsSeenIDs)
+        let fresh = fetched.filter { !known.contains($0.id) }
+        newsItems = fetched
+        newsLastUpdate = Date()
+        newsError = nil
+        if newsLastReadAt == nil {
+            newsLastReadAt = Date()
+        }
+
+        var seenList = newsSeenIDs
+        var seenSet = known
+        for item in fetched where !seenSet.contains(item.id) {
+            seenList.append(item.id)
+            seenSet.insert(item.id)
+        }
+        if seenList.count > 800 {
+            seenList.removeFirst(seenList.count - 800)
+        }
+        newsSeenIDs = seenList
+
+        if notify, newsNotificationsEnabled {
+            NotificationService.shared.requestPermission()
+        }
+        if notify, !baseline, newsNotificationsEnabled {
+            let cutoff = Date().addingTimeInterval(-12 * 3600)
+            let recent = fresh
+                .filter { $0.publishedAt > cutoff }
+                .sorted { $0.publishedAt > $1.publishedAt }
+            for item in recent.prefix(3) {
+                NotificationService.shared.notifyNews(item)
+            }
+        }
+        persist()
+    }
+
+    /// Aggiornamento eseguito da BGTaskScheduler quando iOS concede tempo in background.
+    func performBackgroundRefresh() async {
+        let alertIDs = Array(Set(priceAlerts.filter { $0.enabled }.map { $0.coinID }))
+        if !alertIDs.isEmpty {
+            var checked = false
+            if let prices = try? await MarketService.shared.simplePrices(ids: alertIDs, currency: "usd"),
+               !prices.isEmpty {
+                checkAlerts(prices: prices)
+                checked = true
+            }
+            if !checked {
+                let symbols = priceAlerts.filter { $0.enabled }.map { $0.symbol }
+                let ticker = await TickerService.shared.prices(forSymbols: symbols)
+                var mapped: [String: Double] = [:]
+                for alert in priceAlerts where alert.enabled {
+                    if let price = ticker[alert.symbol.lowercased()], price > 0 {
+                        mapped[alert.coinID] = price
+                    }
+                }
+                if !mapped.isEmpty {
+                    checkAlerts(prices: mapped)
+                }
+            }
+        }
+        await refreshNews()
         persist()
     }
 
@@ -189,6 +269,7 @@ extension AppStore {
         if !watchAddresses.isEmpty {
             await refreshWatch()
         }
+        await refreshNews()
     }
 
     // MARK: Formatting helpers

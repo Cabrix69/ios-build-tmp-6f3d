@@ -38,4 +38,48 @@ final class NotificationService {
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
     }
+
+    func notifyAlert(alert: PriceAlert, currentUSD: Double) {
+        let content = UNMutableNotificationContent()
+        content.title = "\(alert.symbol) \(alert.above ? "sopra" : "sotto") \(Fmt.price(alert.targetUSD))"
+        content.body = "Prezzo attuale: \(Fmt.price(currentUSD))"
+        content.sound = .default
+        content.threadIdentifier = "abt.alerts"
+        content.userInfo = ["kind": "alert", "coinID": alert.coinID]
+        let request = UNNotificationRequest(identifier: "abt.alert.\(UUID().uuidString)", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
+    }
+
+    func notifyNews(_ item: NewsItem) {
+        let content = UNMutableNotificationContent()
+        content.title = "News · \(item.source)"
+        content.body = item.title
+        content.sound = .default
+        content.threadIdentifier = "abt.news"
+        content.userInfo = ["kind": "news", "url": item.url]
+        let request = UNNotificationRequest(identifier: "abt.news.\(UUID().uuidString)", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
+    }
+}
+
+extension NotificationService: UNUserNotificationCenterDelegate {
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                               willPresent notification: UNNotification,
+                               withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound, .list])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                               didReceive response: UNNotificationResponse,
+                               withCompletionHandler completionHandler: @escaping () -> Void) {
+        let info = response.notification.request.content.userInfo
+        if info["kind"] as? String == "news" {
+            NotificationCenter.default.post(name: .abtOpenNews, object: nil)
+        }
+        completionHandler()
+    }
+}
+
+extension Notification.Name {
+    static let abtOpenNews = Notification.Name("abt.openNews")
 }

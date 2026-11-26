@@ -3,7 +3,8 @@ import UIKit
 
 @main
 struct ABTWalletApp: App {
-    @StateObject private var store = AppStore()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var store = AppStore.shared
 
     var body: some Scene {
         WindowGroup {

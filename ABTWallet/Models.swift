@@ -301,7 +301,10 @@ struct Profile: Codable, Hashable {
 
 // MARK: - Store
 
+@MainActor
 final class AppStore: ObservableObject {
+
+    static let shared = AppStore()
 
     // Profilo e contenuti
     @Published var profile: Profile = .empty
@@ -309,6 +312,13 @@ final class AppStore: ObservableObject {
     @Published var cashEntries: [CashEntry] = []
     @Published var history: [ValueSnapshot] = []
     @Published var priceAlerts: [PriceAlert] = []
+    @Published var newsItems: [NewsItem] = []
+    @Published var newsLastUpdate: Date?
+    @Published var newsLastReadAt: Date?
+    @Published var newsError: String?
+    @Published var isLoadingNews = false
+    @Published var newsNotificationsEnabled = true
+    var newsSeenIDs: [String] = []
     @Published var realizedGains: [RealizedGain] = []
     @Published var costMethod: CostMethod = .average
     @Published var goalUSD: Double = 0
@@ -371,6 +381,11 @@ final class AppStore: ObservableObject {
         var costMethod: CostMethod?
         var goalUSD: Double?
         var dailySummary: Bool?
+        var newsItems: [NewsItem]?
+        var newsLastUpdate: Date?
+        var newsLastReadAt: Date?
+        var newsNotificationsEnabled: Bool?
+        var newsSeenIDs: [String]?
     }
 
     init() {
@@ -690,6 +705,26 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    // MARK: News
+
+    var unseenNewsCount: Int {
+        let readAt = newsLastReadAt ?? .distantPast
+        return newsItems.filter { $0.publishedAt > readAt }.count
+    }
+
+    func setNewsNotifications(_ enabled: Bool) {
+        newsNotificationsEnabled = enabled
+        persist()
+        if enabled {
+            NotificationService.shared.requestPermission()
+        }
+    }
+
+    func markNewsSeen() {
+        newsLastReadAt = Date()
+        persist()
+    }
+
     // MARK: Selling
 
     var realizedProfit: Double {
@@ -827,6 +862,11 @@ final class AppStore: ObservableObject {
         realizedGains = []
         watchAddresses = []
         watchHoldings = []
+        newsItems = []
+        newsLastUpdate = nil
+        newsLastReadAt = nil
+        newsSeenIDs = []
+        newsError = nil
         profile = .empty
         hasProfile = false
         isUnlocked = false
@@ -859,7 +899,12 @@ final class AppStore: ObservableObject {
             realizedGains: realizedGains,
             costMethod: costMethod,
             goalUSD: goalUSD,
-            dailySummary: dailySummary
+            dailySummary: dailySummary,
+            newsItems: newsItems,
+            newsLastUpdate: newsLastUpdate,
+            newsLastReadAt: newsLastReadAt,
+            newsNotificationsEnabled: newsNotificationsEnabled,
+            newsSeenIDs: newsSeenIDs
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -894,6 +939,11 @@ final class AppStore: ObservableObject {
         costMethod = snapshot.costMethod ?? .average
         goalUSD = snapshot.goalUSD ?? 0
         dailySummary = snapshot.dailySummary ?? false
+        newsItems = snapshot.newsItems ?? []
+        newsLastUpdate = snapshot.newsLastUpdate
+        newsLastReadAt = snapshot.newsLastReadAt
+        newsNotificationsEnabled = snapshot.newsNotificationsEnabled ?? true
+        newsSeenIDs = snapshot.newsSeenIDs ?? []
         if dailySummary {
             NotificationService.shared.scheduleDailySummary(enabled: true)
         }

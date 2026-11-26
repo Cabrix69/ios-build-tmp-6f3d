@@ -28,8 +28,10 @@ struct MainTabView: View {
                             onAddPosition: { showAddPosition = true },
                             onMarkets: { showMarkets = true }
                         )
-                    } else {
+                    } else if tab == 1 {
                         CashTab()
+                    } else {
+                        NewsTab()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -47,6 +49,7 @@ struct MainTabView: View {
         .task {
             await store.refreshRates()
             await store.refreshMarkets()
+            await store.refreshNews()
             var seconds = 0
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -56,6 +59,7 @@ struct MainTabView: View {
                 if seconds % 60 == 0 {
                     await store.refreshMarkets(force: true)
                     await store.refreshRates()
+                    await store.refreshNews()
                 }
             }
         }
@@ -74,6 +78,10 @@ struct MainTabView: View {
         .sheet(isPresented: $showAnalytics) {
             AnalyticsView().environmentObject(store)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .abtOpenNews)) { _ in
+            tab = 2
+            store.markNewsSeen()
+        }
     }
 
     private var topBar: some View {
@@ -88,7 +96,7 @@ struct MainTabView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
-                        Text(tab == 0 ? "Acquisti" : "Liquidità")
+                        Text(tab == 0 ? "Acquisti" : (tab == 1 ? "Liquidità" : "News live"))
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
                     }
@@ -126,15 +134,19 @@ struct MainTabView: View {
         HStack(spacing: 6) {
             tabButton("Home", index: 0)
             tabButton("Liquidità", index: 1)
+            tabButton("News", index: 2, badge: store.unseenNewsCount)
             Spacer()
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 4)
     }
 
-    private func tabButton(_ title: String, index: Int) -> some View {
+    private func tabButton(_ title: String, index: Int, badge: Int = 0) -> some View {
         Button {
             withAnimation(.easeInOut(duration: 0.16)) { tab = index }
+            if index == 2 {
+                store.markNewsSeen()
+            }
         } label: {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
@@ -143,6 +155,17 @@ struct MainTabView: View {
                 .padding(.vertical, 8)
                 .background(index == tab ? Palette.cardAlt : Color.clear, in: Capsule())
                 .overlay(Capsule().stroke(index == tab ? Palette.stroke : Color.clear, lineWidth: 1))
+                .overlay(alignment: .topTrailing) {
+                    if badge > 0 {
+                        Text(badge > 9 ? "9+" : "\(badge)")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 15, height: 15)
+                            .background(Palette.negative, in: Capsule())
+                            .offset(x: 5, y: -5)
+                    }
+                }
         }
         .buttonStyle(ABTPressableStyle())
     }
