@@ -559,10 +559,12 @@ struct ChainService {
             guard let (data, response) = try? await session.data(for: request),
                   let http = response as? HTTPURLResponse, http.statusCode == 200,
                   let tokens = try? JSONDecoder().decode([JupiterTokenInfo].self, from: data),
-                  let token = tokens.first else { continue }
+                  let token = tokens.first(where: { ($0.id ?? "").lowercased() == mint.lowercased() }) ?? tokens.first else { continue }
+            let resolvedSymbol = (token.symbol ?? "").trimmingCharacters(in: .whitespaces)
+            let resolvedName = (token.name ?? "").trimmingCharacters(in: .whitespaces)
             names[mint] = (
-                symbol: (token.symbol ?? Self.shortMint(mint)).uppercased(),
-                name: token.name ?? "Token SPL"
+                symbol: resolvedSymbol.isEmpty ? Self.shortMint(mint) : resolvedSymbol.uppercased(),
+                name: resolvedName.isEmpty ? "Token SPL" : resolvedName
             )
         }
 
