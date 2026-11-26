@@ -177,7 +177,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ABTWallet/Info.plist;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "ABT Wallet";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your ABT wallet with Face ID.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Choose a profile picture for ABT Wallet.";
@@ -211,7 +211,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ABTWallet/Info.plist;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "ABT Wallet";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your ABT wallet with Face ID.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Choose a profile picture for ABT Wallet.";
