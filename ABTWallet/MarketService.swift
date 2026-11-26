@@ -50,7 +50,7 @@ struct CoinListItem: Codable, Identifiable, Hashable {
     let name: String
 }
 
-struct MarketService {
+final class MarketService {
     static let shared = MarketService()
 
     private let session: URLSession
@@ -91,6 +91,12 @@ struct MarketService {
 
     func markets(currency: String, page: Int = 1, perPage: Int = 100) async throws -> [Coin] {
         let url = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=\(currency)&order=market_cap_desc&per_page=\(perPage)&page=\(page)&sparkline=true&price_change_percentage=24h,7d"
+        return try await fetch(url, as: [Coin].self)
+    }
+
+    func markets(ids: [String], currency: String) async throws -> [Coin] {
+        let joined = ids.joined(separator: ",")
+        let url = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=\(currency)&ids=\(joined)&sparkline=true&price_change_percentage=24h,7d"
         return try await fetch(url, as: [Coin].self)
     }
 
