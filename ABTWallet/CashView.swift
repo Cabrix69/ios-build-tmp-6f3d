@@ -20,6 +20,10 @@ struct CashForm: View {
         return Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
     }
 
+    private var availableDisplay: Double {
+        return store.cashBalance * store.displayRate
+    }
+
     private var name: String {
         return mode == .add ? "Aggiungi" : "Rimuovi"
     }
@@ -32,11 +36,11 @@ struct CashForm: View {
             )
 
             VStack(alignment: .leading, spacing: 7) {
-                Text("Importo (USD)")
+                Text("Importo (\(Fmt.code.uppercased()))")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Palette.textSecondary)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("$")
+                    Text(Fmt.symbol(for: Fmt.code))
                         .font(.system(size: 28, weight: .bold))
                         .foregroundStyle(Palette.textSecondary)
                     TextField("0.00", text: $amountText)
@@ -55,7 +59,7 @@ struct CashForm: View {
                     Button {
                         amountText = String(value)
                     } label: {
-                        Text("$\(value)")
+                        Text(Fmt.symbol(for: Fmt.code) + "\(value)")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Palette.text)
                             .frame(maxWidth: .infinity)
@@ -79,19 +83,20 @@ struct CashForm: View {
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
             }
 
-            if mode == .remove && amount > store.cashBalance {
+            if mode == .remove && amount > availableDisplay {
                 InlineBanner(kind: .error, message: "Non puoi rimuovere più di \(Fmt.fiat(store.cashBalance)).")
             }
 
             Button("\(name) al saldo") {
-                let delta = mode == .add ? amount : -amount
+                let rate = store.displayRate > 0 ? store.displayRate : 1
+                let delta = (mode == .add ? amount : -amount) / rate
                 store.addCash(delta, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
                 Haptics.success()
                 onSaved()
             }
             .buttonStyle(ABTPrimaryButtonStyle())
-            .disabled(amount <= 0 || (mode == .remove && amount > store.cashBalance))
-            .opacity(amount > 0 && !(mode == .remove && amount > store.cashBalance) ? 1 : 0.45)
+            .disabled(amount <= 0 || (mode == .remove && amount > availableDisplay))
+            .opacity(amount > 0 && !(mode == .remove && amount > availableDisplay) ? 1 : 0.45)
 
             Text("Saldo attuale: " + Fmt.fiat(store.cashBalance))
                 .font(.system(size: 11))

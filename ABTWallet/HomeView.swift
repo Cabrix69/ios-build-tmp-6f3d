@@ -44,6 +44,7 @@ struct MainTabView: View {
         }
         .tint(Palette.accentBright)
         .task {
+            await store.refreshRates()
             await store.refreshMarkets()
             var seconds = 0
             while !Task.isCancelled {
@@ -53,6 +54,7 @@ struct MainTabView: View {
                 await store.refreshTicker()
                 if seconds % 60 == 0 {
                     await store.refreshMarkets(force: true)
+                    await store.refreshRates()
                 }
             }
         }

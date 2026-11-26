@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var showChangePassword = false
     @State private var showWatch = false
     @State private var showReset = false
+    @State private var showCurrency = false
     @State private var biometricMessage: String?
 
     var body: some View {
@@ -35,6 +36,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showWatch) {
             WatchListView().environmentObject(store)
+        }
+        .sheet(isPresented: $showCurrency) {
+            CurrencyPickerView().environmentObject(store)
         }
         .alert("Azzerare tutti i dati?", isPresented: $showReset) {
             Button("Azzera", role: .destructive) {
@@ -147,22 +151,30 @@ struct SettingsView: View {
 
     private var preferencesCard: some View {
         SettingsCard(title: "Preferenze") {
+            SettingsRow(
+                icon: "dollarsign.circle.fill",
+                title: "Valuta",
+                trailing: Fmt.code.uppercased()
+            ) {
+                showCurrency = true
+            }
+            divider
             HStack(spacing: 12) {
-                Image(systemName: "dollarsign.circle.fill")
+                Image(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 15))
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Valuta")
+                    Text("Cambi")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(Palette.text)
-                    Text("Prezzi in dollari USA")
+                    Text(ratePreview)
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 Spacer()
-                Text("USD")
-                    .font(.system(size: 13, weight: .semibold))
+                Text(Fmt.refreshLabel(store.fxUpdated))
+                    .font(.system(size: 11))
                     .foregroundStyle(Palette.textSecondary)
             }
             .padding(.vertical, 12)
@@ -221,6 +233,14 @@ struct SettingsView: View {
         }
         .padding(16)
         .abtCard()
+    }
+
+    private var ratePreview: String {
+        if Fmt.code.lowercased() == "usd" {
+            return "1 USD = 1 USD"
+        }
+        let rate = CurrencyService.shared.rate(for: Fmt.code)
+        return "1 USD = " + Fmt.currency(rate, code: Fmt.code, decimals: rate >= 100 ? 2 : 4)
     }
 
     private var divider: some View {

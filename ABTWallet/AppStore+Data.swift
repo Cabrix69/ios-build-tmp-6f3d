@@ -11,7 +11,7 @@ extension AppStore {
         }
         isLoadingMarkets = coins.isEmpty
         do {
-            let page = try await MarketService.shared.markets(currency: currency, page: 1, perPage: 100)
+            let page = try await MarketService.shared.markets(currency: "usd", page: 1, perPage: 100)
             if !page.isEmpty {
                 coins = page
                 lastMarketUpdate = Date()
@@ -64,12 +64,21 @@ extension AppStore {
         }
     }
 
+    func refreshRates() async {
+        let changed = await CurrencyService.shared.refresh()
+        fxRates = CurrencyService.shared.rates
+        fxUpdated = CurrencyService.shared.lastUpdate
+        if changed {
+            persist()
+        }
+    }
+
     func loadCoin(id: String) async -> Coin? {
         if let existing = coins.first(where: { $0.id == id }) {
             return existing
         }
         do {
-            let result = try await MarketService.shared.markets(ids: [id], currency: currency)
+            let result = try await MarketService.shared.markets(ids: [id], currency: "usd")
             guard let coin = result.first else { return nil }
             coins.append(coin)
             return coin
@@ -125,7 +134,7 @@ extension AppStore {
         // Per i nativi (BTC, ETH, SOL) usiamo il prezzo spot di CoinGecko.
         var prices: [String: Double] = [:]
         if !nativeIDs.isEmpty,
-           let result = try? await MarketService.shared.simplePrices(ids: nativeIDs, currency: currency) {
+           let result = try? await MarketService.shared.simplePrices(ids: nativeIDs, currency: "usd") {
             for (key, value) in result where value > 0 { prices[key] = value }
         }
 

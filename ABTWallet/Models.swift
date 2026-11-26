@@ -224,6 +224,10 @@ final class AppStore: ObservableObject {
     @Published var accentHex: UInt32 = ThemeConfig.defaultAccent
     @Published var pureBlack = false
 
+    // Cambi
+    @Published var fxRates: [String: Double] = ["USD": 1]
+    @Published var fxUpdated: Date?
+
     // Mercato
     @Published var coins: [Coin] = []
     @Published var isLoadingMarkets = false
@@ -251,6 +255,8 @@ final class AppStore: ObservableObject {
         var currency: String
         var accentHex: UInt32?
         var pureBlack: Bool?
+        var rates: [String: Double]?
+        var ratesDate: Date?
     }
 
     init() {
@@ -258,6 +264,8 @@ final class AppStore: ObservableObject {
         dataURL = directory.appendingPathComponent("abt-tracker.json")
         avatarURL = directory.appendingPathComponent("abt-avatar.jpg")
         load()
+        fxRates = CurrencyService.shared.rates
+        fxUpdated = CurrencyService.shared.lastUpdate
         ThemeConfig.apply(accentHex: accentHex, pureBlack: pureBlack)
     }
 
@@ -271,6 +279,15 @@ final class AppStore: ObservableObject {
 
     func livePrice(for coinID: String) -> Double? {
         return coinMap[coinID]?.currentPrice
+    }
+
+    var displayRate: Double {
+        return CurrencyService.shared.rate(for: currency)
+    }
+
+    func toUSD(_ display: Double) -> Double {
+        let rate = displayRate
+        return rate > 0 ? display / rate : display
     }
 
     func value(of position: Position) -> Double {
@@ -492,8 +509,8 @@ final class AppStore: ObservableObject {
     }
 
     func setCurrency(_ code: String) {
-        currency = code
-        Fmt.code = code
+        currency = code.lowercased()
+        Fmt.code = currency
         persist()
     }
 
@@ -530,7 +547,7 @@ final class AppStore: ObservableObject {
 
     // MARK: Persistence
 
-    private func persist() {
+    func persist() {
         let snapshot = Snapshot(
             profile: profile,
             positions: positions,
@@ -541,7 +558,9 @@ final class AppStore: ObservableObject {
             hideBalances: hideBalances,
             currency: currency,
             accentHex: accentHex,
-            pureBlack: pureBlack
+            pureBlack: pureBlack,
+            rates: CurrencyService.shared.rates,
+            ratesDate: CurrencyService.shared.lastUpdate
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -568,6 +587,9 @@ final class AppStore: ObservableObject {
         currency = snapshot.currency
         accentHex = snapshot.accentHex ?? ThemeConfig.defaultAccent
         pureBlack = snapshot.pureBlack ?? false
+        if let rates = snapshot.rates, !rates.isEmpty {
+            CurrencyService.shared.restore(rates: rates, date: snapshot.ratesDate)
+        }
         Fmt.code = snapshot.currency
         hasProfile = Keychain.hasPassword(for: "primary")
         if let data = try? Data(contentsOf: avatarURL), let image = UIImage(data: data) {

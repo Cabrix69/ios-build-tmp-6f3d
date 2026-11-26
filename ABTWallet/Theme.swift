@@ -109,11 +109,27 @@ extension Color {
 enum Fmt {
     static var code: String = "usd"
 
+    static var rate: Double {
+        return CurrencyService.shared.rate(for: code)
+    }
+
     static func symbol(for currencyCode: String) -> String {
         switch currencyCode.lowercased() {
+        case "usd": return "$"
         case "eur": return "€"
         case "gbp": return "£"
-        default: return "$"
+        case "jpy", "cny": return "¥"
+        case "chf": return "CHF "
+        case "cad", "aud", "nzd", "sgd", "hkd", "mxn": return "$"
+        case "inr": return "₹"
+        case "krw": return "₩"
+        case "brl": return "R$"
+        case "rub": return "₽"
+        case "try": return "₺"
+        case "zar": return "R"
+        case "sek", "nok", "dkk": return "kr "
+        case "pln": return "zł "
+        default: return currencyCode.uppercased() + " "
         }
     }
 
@@ -128,16 +144,18 @@ enum Fmt {
         return f.string(from: NSNumber(value: value)) ?? "\(symbol(for: currencyCode))0.00"
     }
 
+    /// Converte da USD (valuta interna) alla valuta scelta e formatta.
     static func fiat(_ value: Double, decimals: Int = 2) -> String {
-        return currency(value, code: code, decimals: decimals)
+        return currency(value * rate, code: code, decimals: decimals)
     }
 
     static func price(_ value: Double) -> String {
-        let absValue = abs(value)
-        if absValue > 0 && absValue < 0.0001 { return fiat(value, decimals: 8) }
-        if absValue < 0.01 { return fiat(value, decimals: 6) }
-        if absValue < 1 { return fiat(value, decimals: 4) }
-        return fiat(value, decimals: 2)
+        let converted = value * rate
+        let absValue = abs(converted)
+        if absValue > 0 && absValue < 0.0001 { return currency(converted, code: code, decimals: 8) }
+        if absValue < 0.01 { return currency(converted, code: code, decimals: 6) }
+        if absValue < 1 { return currency(converted, code: code, decimals: 4) }
+        return currency(converted, code: code, decimals: 2)
     }
 
     static func amount(_ value: Double, decimals: Int = 6) -> String {
@@ -157,12 +175,14 @@ enum Fmt {
     }
 
     static func compact(_ value: Double) -> String {
+        let converted = value * rate
         let s = symbol(for: code)
-        let absValue = abs(value)
-        if absValue >= 1_000_000_000 { return String(format: "%@%.2fB", s, absValue / 1_000_000_000) }
-        if absValue >= 1_000_000 { return String(format: "%@%.2fM", s, absValue / 1_000_000) }
-        if absValue >= 10_000 { return String(format: "%@%.1fK", s, absValue / 1_000) }
-        return String(format: "%@%.2f", s, absValue)
+        let absValue = abs(converted)
+        let signed = converted < 0 ? -absValue : absValue
+        if absValue >= 1_000_000_000 { return String(format: "%@%.2fB", s, signed / 1_000_000_000) }
+        if absValue >= 1_000_000 { return String(format: "%@%.2fM", s, signed / 1_000_000) }
+        if absValue >= 10_000 { return String(format: "%@%.1fK", s, signed / 1_000) }
+        return String(format: "%@%.2f", s, signed)
     }
 
     static func shortAddress(_ address: String, keep: Int = 4) -> String {

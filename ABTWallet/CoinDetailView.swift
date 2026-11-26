@@ -246,7 +246,7 @@ struct CoinDetailView: View {
 
     private func loadChart() async {
         do {
-            let values = try await MarketService.shared.chart(coinID: coinID, range: range, currency: store.currency)
+            let values = try await MarketService.shared.chart(coinID: coinID, range: range, currency: "usd")
             prices = values
             chartError = values.count < 2 ? "Serie prezzi non disponibile." : nil
         } catch {
@@ -294,12 +294,20 @@ struct AddPositionView: View {
         return store.livePrice(for: coin.id) ?? coin.currentPrice
     }
 
+    private var displayPrice: Double {
+        return marketPrice * store.displayRate
+    }
+
     private var totalCost: Double {
-        return cost > 0 ? cost : amount * marketPrice
+        return cost > 0 ? cost : amount * displayPrice
+    }
+
+    private var totalCostUSD: Double {
+        return store.toUSD(totalCost)
     }
 
     private var insufficient: Bool {
-        return totalCost > 0.005 && totalCost > store.cashBalance + 0.01
+        return totalCostUSD > 0.005 && totalCostUSD > store.cashBalance + 0.01
     }
 
     private static func coinString(_ value: Double) -> String {
@@ -348,8 +356,8 @@ struct AddPositionView: View {
         .onChange(of: amountText) { _, _ in
             guard !syncing else { return }
             syncing = true
-            if amount > 0, marketPrice > 0 {
-                costText = String(format: "%.2f", amount * marketPrice)
+            if amount > 0, displayPrice > 0 {
+                costText = String(format: "%.2f", amount * displayPrice)
             } else if amountText.isEmpty {
                 costText = ""
             }
@@ -358,8 +366,8 @@ struct AddPositionView: View {
         .onChange(of: costText) { _, _ in
             guard !syncing else { return }
             syncing = true
-            if cost > 0, marketPrice > 0 {
-                amountText = Self.coinString(cost / marketPrice)
+            if cost > 0, displayPrice > 0 {
+                amountText = Self.coinString(cost / displayPrice)
             } else if costText.isEmpty {
                 amountText = ""
             }
@@ -482,7 +490,7 @@ struct AddPositionView: View {
                         summaryRow("Controvalore", Fmt.fiat(amount * marketPrice))
                     }
                     if amount > 0 && cost > 0 {
-                        summaryRow("Prezzo medio", Fmt.price(cost / amount))
+                        summaryRow("Prezzo medio", Fmt.price(totalCostUSD / amount))
                     }
                     summaryRow("Liquidità disponibile", Fmt.fiat(store.cashBalance))
                 }
@@ -492,7 +500,7 @@ struct AddPositionView: View {
                 if insufficient {
                     InlineBanner(
                         kind: .error,
-                        message: "Fondi insufficienti: servono \(Fmt.fiat(totalCost)), disponibili \(Fmt.fiat(store.cashBalance)). Aggiungi liquidità dal pannello “Liquidità”."
+                        message: "Fondi insufficienti: servono \(Fmt.fiat(totalCostUSD)), disponibili \(Fmt.fiat(store.cashBalance)). Aggiungi liquidità dal pannello “Liquidità”."
                     )
                 }
 
@@ -544,7 +552,7 @@ struct AddPositionView: View {
             error = "Inserisci una quantità maggiore di zero."
             return
         }
-        let total = totalCost
+        let total = totalCostUSD
         guard total > 0 else {
             error = "Inserisci il costo totale dell'acquisto."
             return
