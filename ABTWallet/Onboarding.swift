@@ -301,6 +301,7 @@ struct LockView: View {
     @State private var password = ""
     @State private var error: String?
     @State private var isAuthenticating = false
+    @State private var showReset = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -351,11 +352,27 @@ struct LockView: View {
                     .disabled(isAuthenticating)
                     .padding(.top, 4)
                 }
+
+                Button("Non ho la password") {
+                    showReset = true
+                }
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Palette.textSecondary)
+                .padding(.top, 14)
             }
             .padding(.horizontal, 24)
             .padding(.top, 30)
 
             Spacer()
+        }
+        .alert("Ripartire da zero?", isPresented: $showReset) {
+            Button("Elimina e ricomincia", role: .destructive) {
+                store.resetAll()
+                Haptics.success()
+            }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("Verranno eliminati il profilo, la password salvata e i dati di questo portafoglio sul dispositivo, così potrai creare un nuovo account. Non ci sono cripto da perdere: l'app è solo in lettura.")
         }
         .abtScreen()
         .preferredColorScheme(.dark)

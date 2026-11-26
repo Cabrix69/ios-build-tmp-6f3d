@@ -956,7 +956,10 @@ final class AppStore: ObservableObject {
         guard let data = try? Data(contentsOf: dataURL),
               let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) else {
             Fmt.code = currency
-            hasProfile = Keychain.hasPassword(for: "primary")
+            // iOS conserva il Portachiavi anche dopo la disinstallazione: senza dati salvati
+            // una password orfana bloccherebbe l'app chiedendone una che non esiste più.
+            Keychain.deletePassword(for: "primary")
+            hasProfile = false
             return
         }
         profile = snapshot.profile
