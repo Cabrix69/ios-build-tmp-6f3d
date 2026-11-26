@@ -374,7 +374,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 1.1 (7)")
+                    Text("Versione 1.2 (9) · Carte e pass")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }

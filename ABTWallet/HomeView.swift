@@ -125,6 +125,13 @@ struct MainTabView: View {
             }
             .buttonStyle(ABTPressableStyle())
 
+            Text("1.2")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Palette.accentBright)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(Palette.accentBright.opacity(0.16), in: Capsule())
+
             Spacer()
 
             RoundIconButton(systemName: "chart.pie.fill") {
