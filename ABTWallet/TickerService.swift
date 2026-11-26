@@ -9,6 +9,7 @@ final class TickerService {
     private let session: URLSession
     private var knownPairs: Set<String>?
     private var knownPairsDate: Date?
+    private var blockedUntil: Date?
 
     private struct Ticker: Decodable {
         let symbol: String
@@ -27,6 +28,7 @@ final class TickerService {
     func prices(forSymbols symbols: [String]) async -> [String: Double] {
         let unique = Array(Set(symbols.map { $0.uppercased() })).filter { !$0.isEmpty }
         guard !unique.isEmpty else { return [:] }
+        if let blockedUntil = blockedUntil, Date() < blockedUntil { return [:] }
 
         if knownPairs == nil || Date().timeIntervalSince(knownPairsDate ?? .distantPast) > 21_600 {
             do {
@@ -34,8 +36,10 @@ final class TickerService {
                 guard !all.isEmpty else { return [:] }
                 knownPairs = Set(all.map { $0.symbol })
                 knownPairsDate = Date()
+                blockedUntil = nil
                 return map(all)
             } catch {
+                blockedUntil = Date().addingTimeInterval(60)
                 return [:]
             }
         }
@@ -56,6 +60,7 @@ final class TickerService {
             return map(tickers)
         } catch {
             knownPairs = nil
+            blockedUntil = Date().addingTimeInterval(30)
             return [:]
         }
     }
