@@ -201,6 +201,39 @@ struct PriceAlert: Codable, Identifiable, Hashable {
     var createdAt: Date = Date()
 }
 
+struct MoveAlert: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var coinID: String
+    var symbol: String
+    var percent: Double
+    var enabled: Bool = true
+    var createdAt: Date = Date()
+}
+
+struct PaymentRecord: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var symbol: String
+    var image: String
+    var amount: Double
+    var currency: String
+    var last4: String
+    var date: Date = Date()
+
+    var formatted: String {
+        return Fmt.currency(amount, code: currency, decimals: 2)
+    }
+}
+
+struct ConversionRecord: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var fromLabel: String
+    var toLabel: String
+    var amount: Double
+    var received: Double
+    var feeUSD: Double
+    var date: Date = Date()
+}
+
 enum Chain: String, Codable, CaseIterable, Identifiable {
     case bitcoin
     case ethereum
@@ -386,6 +419,15 @@ final class AppStore: ObservableObject {
     @Published var savedCardLast4 = ""
     @Published var savedCardHolder = ""
     @Published var savedCardExpiry = ""
+    @Published var payments: [PaymentRecord] = []
+    @Published var conversions: [ConversionRecord] = []
+    @Published var cardOrder: [String] = []
+    @Published var conversionFeePercent: Double = 0
+    @Published var ownerTagColorHex: UInt32 = 0xFF3B30
+    @Published var allocationTargets: [String: Double] = [:]
+    @Published var moveAlerts: [MoveAlert] = []
+    @Published var language = "system"
+    @Published var screenshotNotice = true
     @Published var faceIDEnabled = false
     @Published var hideBalances = false
     @Published var currency = "usd"
@@ -447,6 +489,15 @@ final class AppStore: ObservableObject {
         var savedCardHolder: String?
         var savedCardExpiry: String?
         var ownerTag: String?
+        var ownerTagColorHex: UInt32?
+        var payments: [PaymentRecord]?
+        var conversions: [ConversionRecord]?
+        var cardOrder: [String]?
+        var conversionFeePercent: Double?
+        var allocationTargets: [String: Double]?
+        var moveAlerts: [MoveAlert]?
+        var language: String?
+        var screenshotNotice: Bool?
     }
 
     init() {
@@ -776,6 +827,10 @@ final class AppStore: ObservableObject {
         }
         guard usdValue > 0 else { throw ConversionError.invalidAmount }
 
+        let feePercent = min(max(conversionFeePercent, 0), 5)
+        let feeUSD = usdValue * feePercent / 100
+        let netUSD = usdValue - feeUSD
+
         var costOut = 0.0
         if sourceIsCoin {
             let coinID = String(from.dropFirst(5))
@@ -813,13 +868,15 @@ final class AppStore: ObservableObject {
         }
 
         let basis = sourceIsCoin ? costOut : usdValue
+        var receivedAmount = 0.0
         let message: String
         if targetIsCoin {
             let coinID = String(to.dropFirst(5))
             guard let price = marketPrice(for: coinID), price > 0 else {
                 throw ConversionError.priceUnavailable(targetLabel)
             }
-            let received = usdValue / price
+            let received = netUSD / price
+            receivedAmount = received
             if let index = positions.firstIndex(where: { $0.coinID == coinID }) {
                 positions[index].amount += received
                 positions[index].costBasis += basis
@@ -842,13 +899,78 @@ final class AppStore: ObservableObject {
         } else {
             let code = String(to.dropFirst(5)).uppercased()
             let rate = code == "USD" ? 1 : CurrencyService.shared.rate(for: code)
-            let received = usdValue * rate
-            cashEntries.insert(CashEntry(amount: usdValue, note: "Conversione da \(sourceLabel)"), at: 0)
+            let received = netUSD * rate
+            receivedAmount = received
+            cashEntries.insert(CashEntry(amount: netUSD, note: "Conversione da \(sourceLabel)"), at: 0)
             message = "\(Fmt.amount(amount, decimals: amount < 1 ? 8 : 4)) \(sourceLabel) → \(Fmt.currency(received, code: code, decimals: 2))"
         }
 
+        conversions.insert(
+            ConversionRecord(
+                fromLabel: sourceLabel,
+                toLabel: targetLabel,
+                amount: amount,
+                received: receivedAmount,
+                feeUSD: feeUSD
+            ),
+            at: 0
+        )
+        if conversions.count > 100 { conversions.removeLast(conversions.count - 100) }
+
         persist()
         return message
+    }
+
+    // MARK: Carte, pagamenti e conversioni
+
+    func setCardOrder(_ ids: [UUID]) {
+        cardOrder = ids.map { $0.uuidString }
+        persist()
+    }
+
+    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String) {
+        payments.insert(
+            PaymentRecord(symbol: symbol, image: image, amount: amount, currency: currency, last4: last4),
+            at: 0
+        )
+        if payments.count > 100 { payments.removeLast(payments.count - 100) }
+        persist()
+    }
+
+    func removePayment(_ id: UUID) {
+        payments.removeAll { $0.id == id }
+        persist()
+    }
+
+    func clearPayments() {
+        payments = []
+        persist()
+    }
+
+    func setConversionFee(_ percent: Double) {
+        conversionFeePercent = min(max(percent, 0), 5)
+        persist()
+    }
+
+    func setOwnerTagColor(_ hex: UInt32) {
+        ownerTagColorHex = hex
+        persist()
+    }
+
+    func setAllocationTarget(coinID: String, percent: Double) {
+        allocationTargets[coinID] = min(max(percent, 0), 100)
+        persist()
+    }
+
+    func setLanguage(_ code: String) {
+        language = code
+        L10n.apply(code)
+        persist()
+    }
+
+    func setScreenshotNotice(_ enabled: Bool) {
+        screenshotNotice = enabled
+        persist()
     }
 
     // MARK: Watch addresses
@@ -943,6 +1065,33 @@ final class AppStore: ObservableObject {
     }
 
     // MARK: Alerts
+
+    func checkMoveAlerts() {
+        guard !moveAlerts.isEmpty else { return }
+        var changed = false
+        for alert in moveAlerts where alert.enabled {
+            guard let coin = coins.first(where: { $0.id == alert.coinID }),
+                  let change = coin.priceChange24h,
+                  abs(change) >= alert.percent else { continue }
+            NotificationService.shared.notifyMove(alert: alert, change: change)
+            if let index = moveAlerts.firstIndex(where: { $0.id == alert.id }) {
+                moveAlerts[index].enabled = false
+                changed = true
+            }
+        }
+        if changed { persist() }
+    }
+
+    func addMoveAlert(coin: Coin, percent: Double) {
+        moveAlerts.insert(MoveAlert(coinID: coin.id, symbol: coin.symbolUpper, percent: percent), at: 0)
+        persist()
+        NotificationService.shared.requestPermission()
+    }
+
+    func removeMoveAlert(_ id: UUID) {
+        moveAlerts.removeAll { $0.id == id }
+        persist()
+    }
 
     func addAlert(coin: Coin, targetUSD: Double, above: Bool) {
         priceAlerts.insert(
@@ -1177,7 +1326,16 @@ final class AppStore: ObservableObject {
             savedCardLast4: savedCardLast4,
             savedCardHolder: savedCardHolder,
             savedCardExpiry: savedCardExpiry,
-            ownerTag: ownerTag
+            ownerTag: ownerTag,
+            ownerTagColorHex: ownerTagColorHex,
+            payments: payments,
+            conversions: conversions,
+            cardOrder: cardOrder,
+            conversionFeePercent: conversionFeePercent,
+            allocationTargets: allocationTargets,
+            moveAlerts: moveAlerts,
+            language: language,
+            screenshotNotice: screenshotNotice
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -1207,6 +1365,16 @@ final class AppStore: ObservableObject {
         hideBalances = snapshot.hideBalances
         Fmt.maskBalances = hideBalances
         ownerTag = snapshot.ownerTag ?? "OWNER"
+        ownerTagColorHex = snapshot.ownerTagColorHex ?? 0xFF3B30
+        payments = snapshot.payments ?? []
+        conversions = snapshot.conversions ?? []
+        cardOrder = snapshot.cardOrder ?? []
+        conversionFeePercent = snapshot.conversionFeePercent ?? 0
+        allocationTargets = snapshot.allocationTargets ?? [:]
+        moveAlerts = snapshot.moveAlerts ?? []
+        language = snapshot.language ?? "system"
+        screenshotNotice = snapshot.screenshotNotice ?? true
+        L10n.apply(language)
         currency = snapshot.currency
         accentHex = snapshot.accentHex ?? ThemeConfig.defaultAccent
         pureBlack = snapshot.pureBlack ?? false

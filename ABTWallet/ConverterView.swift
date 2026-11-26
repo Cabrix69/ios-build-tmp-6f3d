@@ -115,6 +115,16 @@ struct ConverterView: View {
                     .buttonStyle(ABTPressableStyle())
                     .frame(maxWidth: .infinity)
 
+                    HStack {
+                        Text("Costo conversione")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.textTertiary)
+                        Spacer()
+                        Text(String(format: "%.2f%%", store.conversionFeePercent) + (store.conversionFeePercent > 0 ? " · " + Fmt.currency(usdValue * store.conversionFeePercent / 100 * CurrencyService.shared.rate(for: Fmt.code), code: Fmt.code, decimals: 2) : ""))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Risultato")
                             .font(.system(size: 10, weight: .bold))
@@ -147,7 +157,35 @@ struct ConverterView: View {
                     .disabled(!canConvert)
                     .opacity(canConvert ? 1 : 0.45)
 
-                    Text("La conversione sposta davvero il controvalore nel portafoglio: scala la posizione o la liquidità di partenza e accredita la valuta scelta. I prezzi arrivano dal ticker spot, i cambi fiat dal servizio di cambio; nessun ordine viene inviato a un exchange.")
+                    if !store.conversions.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Conversioni recenti")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Palette.text)
+                            ForEach(store.conversions.prefix(5)) { record in
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(record.fromLabel + " → " + record.toLabel)
+                                            .font(.system(size: 12, weight: .medium))
+                                            .foregroundStyle(Palette.text)
+                                        Text(Fmt.dateGroup(record.date) + " · " + Fmt.time(record.date))
+                                            .font(.system(size: 10))
+                                            .foregroundStyle(Palette.textTertiary)
+                                    }
+                                    Spacer()
+                                    if record.feeUSD > 0 {
+                                        Text(Fmt.fiat(record.feeUSD))
+                                            .font(.system(size: 10))
+                                            .foregroundStyle(Palette.textTertiary)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(14)
+                        .abtCard()
+                    }
+
+                    Text("La conversione sposta il controvalore nel portafoglio: scala la posizione o la liquidità di partenza e accredita la valuta scelta. I prezzi arrivano dal ticker spot, i cambi fiat dal servizio di cambio.")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                         .multilineTextAlignment(.center)

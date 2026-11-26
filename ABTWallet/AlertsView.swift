@@ -10,6 +10,7 @@ struct AlertsView: View {
     @State private var targetText = ""
     @State private var above = true
     @State private var error: String?
+    @State private var movePercentText = "5"
 
     private var targetUSD: Double {
         let value = Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0
@@ -22,7 +23,9 @@ struct AlertsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     addCard
                     listSection
-                    Text("Gli avvisi vengono controllati ogni 60 secondi con l'app aperta e circa ogni 15 minuti in background, quando iOS concede il refresh. Per un avviso istantaneo h24 serve un server push.")
+                    moveAlertCard
+                    moveAlertList
+                    Text("Gli avvisi vengono controllati ogni 60 secondi con l'app aperta e circa ogni 15 minuti in background, quando iOS concede il refresh.")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -158,6 +161,112 @@ struct AlertsView: View {
                 }
             }
         }
+    }
+
+    private var moveAlertCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Avviso di movimento")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Palette.text)
+            Text("Notifica quando un asset si muove di una percentuale in 24 ore.")
+                .font(.system(size: 11))
+                .foregroundStyle(Palette.textTertiary)
+
+            Menu {
+                ForEach(store.coins.prefix(40)) { coin in
+                    Button {
+                        selected = coin
+                    } label: {
+                        Text("\(coin.symbolUpper) · \(coin.name)")
+                    }
+                }
+            } label: {
+                HStack {
+                    CoinBadge(symbol: selected?.symbol ?? "?", imageURL: selected?.image ?? "", size: 28)
+                    Text(selected?.symbolUpper ?? "Scegli coin")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Palette.text)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Palette.textTertiary)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+
+            HStack(spacing: 8) {
+                TextField("", text: $movePercentText, prompt: Text("5").foregroundStyle(Palette.textTertiary))
+                    .keyboardType(.decimalPad)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+                Text("% in 24h")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            Button("Aggiungi avviso di movimento") {
+                saveMove()
+            }
+            .buttonStyle(ABTPrimaryButtonStyle())
+            .disabled(selected == nil || movePercent <= 0)
+            .opacity(selected != nil && movePercent > 0 ? 1 : 0.45)
+        }
+        .padding(14)
+        .abtCard()
+    }
+
+    private var movePercent: Double {
+        return Double(movePercentText.replacingOccurrences(of: ",", with: ".")) ?? 0
+    }
+
+    private var moveAlertList: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Movimenti attivi")
+            if store.moveAlerts.isEmpty {
+                Text("Nessun avviso di movimento.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.textSecondary)
+            } else {
+                ForEach(store.moveAlerts) { alert in
+                    HStack(spacing: 10) {
+                        Image(systemName: "bolt.fill")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Palette.accentBright)
+                            .frame(width: 30, height: 30)
+                            .background(Palette.cardAlt, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(alert.symbol + " · " + String(format: "%.1f%%", alert.percent) + " in 24h")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Palette.text)
+                            Text(alert.enabled ? "Attivo" : "Scattato")
+                                .font(.system(size: 10))
+                                .foregroundStyle(Palette.textTertiary)
+                        }
+                        Spacer()
+                        Button {
+                            store.removeMoveAlert(alert.id)
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Palette.negative)
+                        }
+                    }
+                    .padding(10)
+                    .abtCard(radius: 14)
+                }
+            }
+        }
+    }
+
+    private func saveMove() {
+        guard let coin = selected, movePercent > 0 else { return }
+        store.addMoveAlert(coin: coin, percent: movePercent)
+        Haptics.success()
     }
 
     private func save() {

@@ -16,6 +16,7 @@ struct AssetCard: Identifiable, Hashable {
     let imageURL: String
     let number: String
     let ownerTag: String?
+    let ownerTagColor: UInt32
 
     var addressLabel: String {
         address.isEmpty ? "Nessun indirizzo" : Fmt.shortAddress(address, keep: 6)
@@ -54,7 +55,8 @@ struct WalletCardsView: View {
                 chainLabel: watch?.chain.label ?? "Asset pass",
                 imageURL: position.image,
                 number: AssetCardNumber.number(for: position.id),
-                ownerTag: store.displayOwnerTag
+                ownerTag: store.displayOwnerTag,
+                ownerTagColor: store.ownerTagColorHex
             )
         }
     }
@@ -99,6 +101,7 @@ struct WalletCardsView: View {
                 } else if let expanded = filteredCards.first(where: { $0.id == expandedID }) {
                     ExpandedAssetCard(
                         card: expanded,
+                        cards: filteredCards,
                         onClose: {
                             withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
                                 expandedID = nil
@@ -196,6 +199,7 @@ struct WalletCardsView: View {
                             withAnimation(.spring(response: 0.34, dampingFraction: 0.85)) {
                                 order.removeAll { $0 == card.id }
                                 order.insert(card.id, at: 0)
+                                persistOrder()
                             }
                         }
                     }
@@ -220,10 +224,17 @@ struct WalletCardsView: View {
 
     private func syncOrder() {
         let ids = store.positions.map(\.id)
+        if order.isEmpty {
+            order = store.cardOrder.compactMap { UUID(uuidString: $0) }.filter { ids.contains($0) }
+        }
         order = order.filter { ids.contains($0) }
         for id in ids where !order.contains(id) {
             order.append(id)
         }
+    }
+
+    private func persistOrder() {
+        store.setCardOrder(order)
     }
 
     private func dragGesture(for card: AssetCard, isTop: Bool) -> some Gesture {
@@ -240,6 +251,7 @@ struct WalletCardsView: View {
                         order.removeAll { $0 == card.id }
                         order.append(card.id)
                         dragOffset = 0
+                        persistOrder()
                     }
                 } else {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
@@ -448,7 +460,7 @@ struct AssetCardFace: View {
                             .foregroundStyle(ink)
                             .lineLimit(1)
                         if let tag = card.ownerTag {
-                            OwnerTagBadge(text: tag)
+                            OwnerTagBadge(text: tag, color: Color(hex: card.ownerTagColor))
                         }
                     }
                 }
@@ -474,10 +486,13 @@ struct AssetCardFace: View {
 struct ExpandedAssetCard: View {
     @EnvironmentObject private var store: AppStore
     let card: AssetCard
+    var cards: [AssetCard]
     var onClose: () -> Void
     var onPass: () -> Void
 
     @State private var showPayment = false
+    @State private var shareImage: UIImage?
+    @State private var showShareCard = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -503,12 +518,25 @@ struct ExpandedAssetCard: View {
             .padding(.vertical, 2)
             .abtCard()
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Button {
+                    shareImage = renderCardImage()
+                    showShareCard = shareImage != nil
+                    Haptics.tap()
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Palette.text)
+                        .frame(width: 48, height: 50)
+                        .abtGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+                }
+                .buttonStyle(ABTPressableStyle())
+
                 Button {
                     Haptics.tap()
                     onPass()
                 } label: {
-                    Label("Pass portafoglio", systemImage: "wallet.pass")
+                    Label(L10n.t("Pass", "Pass"), systemImage: "wallet.pass")
                 }
                 .buttonStyle(ABTPrimaryButtonStyle())
 
@@ -518,13 +546,34 @@ struct ExpandedAssetCard: View {
                     Text("Chiudi")
                 }
                 .buttonStyle(ABTSecondaryButtonStyle())
-                .frame(width: 96)
+                .frame(width: 84)
             }
+
+            Button {
+                showPayment = true
+            } label: {
+                Label(L10n.t("Paga contactless", "Pay contactless"), systemImage: "wave.3.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0x0A84FF))
+            }
+            .buttonStyle(ABTPressableStyle())
+            .frame(maxWidth: .infinity)
         }
         .fullScreenCover(isPresented: $showPayment) {
-            ContactlessPayView(card: card)
+            ContactlessPayView(card: card, cards: cards)
                 .environmentObject(store)
         }
+        .sheet(isPresented: $showShareCard) {
+            if let image = shareImage {
+                ShareSheet(items: [image]).ignoresSafeArea()
+            }
+        }
+    }
+
+    private func renderCardImage() -> UIImage? {
+        let renderer = ImageRenderer(content: AssetCardFace(card: card).frame(width: 380, height: 240))
+        renderer.scale = 3
+        return renderer.uiImage
     }
 
     private var contactlessButton: some View {
@@ -543,9 +592,11 @@ struct ExpandedAssetCard: View {
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(.white)
             }
+            .abtGlass(Circle(), tint: Color(hex: 0x0A84FF), interactive: true)
             .shadow(color: Color(hex: 0x0A84FF).opacity(0.5), radius: 14, y: 6)
         }
         .buttonStyle(ABTPressableStyle())
+        .accessibilityLabel(L10n.t("Paga contactless", "Pay contactless"))
         .padding(.trailing, 16)
     }
 

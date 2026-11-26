@@ -67,6 +67,7 @@ extension AppStore {
     }
 
     func checkAlerts(prices: [String: Double]? = nil) {
+        checkMoveAlerts()
         guard !priceAlerts.isEmpty else { return }
         var fired: [(PriceAlert, Double)] = []
         for alert in priceAlerts where alert.enabled {

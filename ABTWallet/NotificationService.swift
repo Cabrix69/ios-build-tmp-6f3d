@@ -51,6 +51,17 @@ final class NotificationService: NSObject {
         UNUserNotificationCenter.current().add(request)
     }
 
+    func notifyMove(alert: MoveAlert, change: Double) {
+        let content = UNMutableNotificationContent()
+        content.title = "\(alert.symbol) \(change >= 0 ? "+" : "") \(String(format: "%.1f", change))% in 24h"
+        content.body = "Movimento oltre la soglia del \(String(format: "%.1f", alert.percent))%."
+        content.sound = .default
+        content.threadIdentifier = "abt.alerts"
+        content.userInfo = ["kind": "alert", "coinID": alert.coinID]
+        let request = UNNotificationRequest(identifier: "abt.move.\(UUID().uuidString)", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
+    }
+
     func notifyNews(_ item: NewsItem) {
         let content = UNMutableNotificationContent()
         content.title = "News · \(item.source)"

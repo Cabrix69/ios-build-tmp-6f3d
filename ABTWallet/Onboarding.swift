@@ -61,7 +61,7 @@ struct OnboardingView: View {
                 }
 
                 field(title: "Email") {
-                    TextField("", text: $email, prompt: Text("nome@icloud.com").foregroundStyle(Palette.textTertiary))
+                    TextField("", text: $email, prompt: Text("La tua email").foregroundStyle(Palette.textTertiary))
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -312,6 +312,9 @@ struct LockView: View {
     @State private var error: String?
     @State private var isAuthenticating = false
     @State private var showReset = false
+    @State private var failedAttempts = UserDefaults.standard.integer(forKey: "abt.failed.unlocks")
+    @State private var lockedUntil: Date?
+    @State private var now = Date()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -340,6 +343,8 @@ struct LockView: View {
                     unlock()
                 }
                 .buttonStyle(ABTPrimaryButtonStyle())
+                .disabled(lockoutRemaining > 0)
+                .opacity(lockoutRemaining > 0 ? 0.5 : 1)
 
                 if let error = error {
                     Text(error)
@@ -373,7 +378,20 @@ struct LockView: View {
             .padding(.horizontal, 24)
             .padding(.top, 30)
 
+            if lockoutRemaining > 0 {
+                Text("Riprova tra \(lockoutRemaining) s")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.negative)
+            }
+
             Spacer()
+        }
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { date in
+            now = date
+            if let until = lockedUntil, until <= date {
+                lockedUntil = nil
+                error = nil
+            }
         }
         .alert("Ripartire da zero?", isPresented: $showReset) {
             Button("Elimina e ricomincia", role: .destructive) {
@@ -393,13 +411,29 @@ struct LockView: View {
         }
     }
 
+    private var lockoutRemaining: Int {
+        guard let lockedUntil else { return 0 }
+        return max(0, Int(lockedUntil.timeIntervalSince(now).rounded(.up)))
+    }
+
     private func unlock() {
+        guard lockoutRemaining == 0 else { return }
         if store.unlock(with: password) {
             Haptics.success()
             password = ""
             error = nil
+            failedAttempts = 0
+            UserDefaults.standard.set(0, forKey: "abt.failed.unlocks")
         } else {
-            error = "Password errata."
+            failedAttempts += 1
+            if failedAttempts >= 5 {
+                failedAttempts = 0
+                lockedUntil = Date().addingTimeInterval(60)
+                error = "Troppi tentativi: sblocco bloccato per 60 secondi."
+            } else {
+                error = "Password errata. Tentativi rimasti: \(5 - failedAttempts)."
+            }
+            UserDefaults.standard.set(failedAttempts, forKey: "abt.failed.unlocks")
             Haptics.warning()
         }
     }

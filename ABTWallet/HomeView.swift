@@ -39,6 +39,11 @@ struct MainTabView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                AssetSearchBar()
+                    .environmentObject(store)
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 6)
             }
             .abtScreen()
             .navigationDestination(for: Coin.self) { coin in
@@ -100,7 +105,7 @@ struct MainTabView: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             Button {
-                showSettings = true
+                openSettings()
             } label: {
                 HStack(spacing: 9) {
                     AvatarView(image: store.avatar, initials: store.initials, size: 32)
@@ -142,12 +147,28 @@ struct MainTabView: View {
                 Haptics.tap()
             }
             RoundIconButton(systemName: "gearshape") {
-                showSettings = true
+                openSettings()
             }
         }
         .padding(.horizontal, 18)
         .padding(.top, 4)
         .padding(.bottom, 6)
+    }
+
+    private func selectTab(_ index: Int) {
+        func open() {
+            withAnimation(.easeInOut(duration: 0.16)) { tab = index }
+            if index == 2 { store.markNewsSeen() }
+        }
+        if index == 3 && store.faceIDEnabled && Biometrics.available {
+            Task {
+                if await Biometrics.authenticate(reason: "Apri le carte") {
+                    open()
+                }
+            }
+        } else {
+            open()
+        }
     }
 
     private var appVersionPill: String {
@@ -165,21 +186,33 @@ struct MainTabView: View {
 
     private var tabs: some View {
         HStack(spacing: 6) {
-            tabButton("Home", index: 0)
-            tabButton("Liquidità", index: 1)
+            tabButton(L10n.t("Home", "Home"), index: 0)
+            tabButton(L10n.t("Liquidità", "Cash"), index: 1)
             tabButton("News", index: 2, badge: store.unseenNewsCount)
-            tabButton("Carte", index: 3)
+            tabButton(L10n.t("Carte", "Cards"), index: 3)
         }
+        .padding(4)
+        .abtGlass(Capsule())
+        .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
         .padding(.horizontal, 14)
-        .padding(.bottom, 4)
+        .padding(.bottom, 6)
+    }
+
+    private func openSettings() {
+        if store.faceIDEnabled && Biometrics.available {
+            Task {
+                if await Biometrics.authenticate(reason: "Apri le impostazioni") {
+                    showSettings = true
+                }
+            }
+        } else {
+            showSettings = true
+        }
     }
 
     private func tabButton(_ title: String, index: Int, badge: Int = 0) -> some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.16)) { tab = index }
-            if index == 2 {
-                store.markNewsSeen()
-            }
+            selectTab(index)
         } label: {
             Text(title)
                 .font(.system(size: 12.5, weight: .semibold))
@@ -226,10 +259,10 @@ struct HomeTab: View {
                 balance
 
                 HStack(spacing: 8) {
-                    actionButton(title: "Fondi", icon: "plus.circle.fill", primary: true, action: onFunding)
-                    actionButton(title: "Posizione", icon: "chart.pie.fill", primary: false, action: onAddPosition)
-                    actionButton(title: "Mercati", icon: "chart.bar.fill", primary: false, action: onMarkets)
-                    actionButton(title: "Converti", icon: "arrow.left.arrow.right", primary: false, action: onConverter)
+                    actionButton(title: L10n.t("Fondi", "Funds"), icon: "plus.circle.fill", primary: true, action: onFunding)
+                    actionButton(title: L10n.t("Posizione", "Position"), icon: "chart.pie.fill", primary: false, action: onAddPosition)
+                    actionButton(title: L10n.t("Mercati", "Markets"), icon: "chart.bar.fill", primary: false, action: onMarkets)
+                    actionButton(title: L10n.t("Converti", "Convert"), icon: "arrow.left.arrow.right", primary: false, action: onConverter)
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 18)

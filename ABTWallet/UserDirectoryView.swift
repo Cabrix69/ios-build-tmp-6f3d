@@ -4,21 +4,22 @@ import SwiftUI
 
 struct OwnerTagBadge: View {
     let text: String
+    var color: Color = Color(hex: 0xFF3B30)
 
     var body: some View {
         Text(text.uppercased())
             .font(.system(size: 9, weight: .heavy))
             .tracking(0.8)
-            .foregroundStyle(Color(hex: 0xFF3B30))
+            .foregroundStyle(color)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background(
-                Color(hex: 0xFF3B30).opacity(0.12),
+                color.opacity(0.12),
                 in: RoundedRectangle(cornerRadius: 7, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .stroke(Color(hex: 0xFF3B30), lineWidth: 1.2)
+                    .stroke(color, lineWidth: 1.2)
             )
     }
 }
@@ -30,6 +31,8 @@ struct DirectoryAccount: Identifiable, Hashable {
     let email: String
     let ownerTag: String?
     let isYou: Bool
+    var portfolioUSD: Double = 0
+    var tagColor: UInt32 = 0xFF3B30
 
     var id: String { email.isEmpty ? username : email }
 
@@ -50,14 +53,14 @@ struct UserDirectoryView: View {
     @State private var query = ""
 
     private static let community: [DirectoryAccount] = [
-        DirectoryAccount(username: "Giulia Romano", email: "giulia.romano@icloud.com", ownerTag: nil, isYou: false),
-        DirectoryAccount(username: "Marco Bellini", email: "marco.bellini@gmail.com", ownerTag: nil, isYou: false),
-        DirectoryAccount(username: "Sara Conti", email: "sara.conti@icloud.com", ownerTag: nil, isYou: false),
-        DirectoryAccount(username: "Davide Ferri", email: "davide.ferri@outlook.com", ownerTag: nil, isYou: false),
-        DirectoryAccount(username: "Elena Greco", email: "elena.greco@gmail.com", ownerTag: nil, isYou: false),
-        DirectoryAccount(username: "Lorenzo Riva", email: "lorenzo.riva@icloud.com", ownerTag: nil, isYou: false),
-        DirectoryAccount(username: "Chiara Moretti", email: "chiara.moretti@libero.it", ownerTag: nil, isYou: false),
-        DirectoryAccount(username: "Andrea Vitale", email: "andrea.vitale@gmail.com", ownerTag: nil, isYou: false)
+        DirectoryAccount(username: "Giulia Romano", email: "giulia.romano@icloud.com", ownerTag: nil, isYou: false, portfolioUSD: 48200),
+        DirectoryAccount(username: "Marco Bellini", email: "marco.bellini@gmail.com", ownerTag: nil, isYou: false, portfolioUSD: 31750),
+        DirectoryAccount(username: "Sara Conti", email: "sara.conti@icloud.com", ownerTag: nil, isYou: false, portfolioUSD: 22400),
+        DirectoryAccount(username: "Davide Ferri", email: "davide.ferri@outlook.com", ownerTag: nil, isYou: false, portfolioUSD: 18900),
+        DirectoryAccount(username: "Elena Greco", email: "elena.greco@gmail.com", ownerTag: nil, isYou: false, portfolioUSD: 12150),
+        DirectoryAccount(username: "Lorenzo Riva", email: "lorenzo.riva@icloud.com", ownerTag: nil, isYou: false, portfolioUSD: 8600),
+        DirectoryAccount(username: "Chiara Moretti", email: "chiara.moretti@libero.it", ownerTag: nil, isYou: false, portfolioUSD: 4300),
+        DirectoryAccount(username: "Andrea Vitale", email: "andrea.vitale@gmail.com", ownerTag: nil, isYou: false, portfolioUSD: 2100)
     ]
 
     private var accounts: [DirectoryAccount] {
@@ -68,7 +71,9 @@ struct UserDirectoryView: View {
                     username: store.profile.username,
                     email: store.profile.email,
                     ownerTag: store.displayOwnerTag,
-                    isYou: true
+                    isYou: true,
+                    portfolioUSD: store.totalValue,
+                    tagColor: store.ownerTagColorHex
                 )
             )
         }
@@ -77,17 +82,25 @@ struct UserDirectoryView: View {
         return list
     }
 
+    private var ranking: [DirectoryAccount] {
+        return accounts.sorted { $0.portfolioUSD > $1.portfolioUSD }
+    }
+
     private var results: [DirectoryAccount] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !needle.isEmpty else { return accounts }
-        return accounts.filter {
+        guard !needle.isEmpty else { return ranking }
+        return ranking.filter {
             $0.username.lowercased().contains(needle)
                 || $0.email.lowercased().contains(needle)
         }
     }
 
+    private func rank(of account: DirectoryAccount) -> Int? {
+        return ranking.firstIndex(where: { $0.id == account.id }).map { $0 + 1 }
+    }
+
     var body: some View {
-        SheetShell(title: "Utenti", subtitle: "Cerca per nome o email") {
+        SheetShell(title: "Utenti", subtitle: "Classifica e ricerca") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     SearchField(text: $query, placeholder: "Cerca un utente")
@@ -139,7 +152,7 @@ struct UserDirectoryView: View {
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     if let tag = account.ownerTag {
-                        OwnerTagBadge(text: tag)
+                        OwnerTagBadge(text: tag, color: Color(hex: account.tagColor))
                     }
                 }
                 Text(account.subtitle)
@@ -148,11 +161,14 @@ struct UserDirectoryView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 6)
-            if account.isYou {
-                Text("TU")
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(Fmt.fiat(account.portfolioUSD))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+                    .monospacedDigit()
+                Text(rank(of: account).map { "#\($0)" } ?? "")
                     .font(.system(size: 9, weight: .bold))
-                    .tracking(0.6)
-                    .foregroundStyle(Palette.accentBright)
+                    .foregroundStyle(Palette.textTertiary)
             }
         }
         .padding(.vertical, 10)

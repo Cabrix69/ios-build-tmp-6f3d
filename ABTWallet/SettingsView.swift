@@ -17,6 +17,9 @@ struct SettingsView: View {
     @State private var showPrivacy = false
     @State private var showCredits = false
     @State private var showUsers = false
+    @State private var showPayments = false
+    @State private var showBackup = false
+    @State private var showAllocation = false
     @State private var showShare = false
     @State private var exportURL: URL?
     @State private var backgroundItem: PhotosPickerItem?
@@ -25,7 +28,7 @@ struct SettingsView: View {
     @State private var biometricMessage: String?
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 1.8") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 1.9") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -70,6 +73,15 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showUsers) {
             UserDirectoryView().environmentObject(store)
+        }
+        .sheet(isPresented: $showPayments) {
+            PaymentsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showBackup) {
+            BackupView().environmentObject(store)
+        }
+        .sheet(isPresented: $showAllocation) {
+            AllocationView().environmentObject(store)
         }
         .sheet(isPresented: $showShare) {
             if let url = exportURL {
@@ -129,7 +141,7 @@ struct SettingsView: View {
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(Palette.text)
                         if let tag = store.displayOwnerTag {
-                            OwnerTagBadge(text: tag)
+                            OwnerTagBadge(text: tag, color: Color(hex: store.ownerTagColorHex))
                         }
                     }
                     if !store.profile.email.isEmpty {
@@ -181,6 +193,23 @@ struct SettingsView: View {
             SettingsRow(icon: "eye.slash.fill", title: "Nascondi saldi", trailing: store.hideBalances ? "Sì" : "No") {
                 store.toggleHidden()
             }
+            divider
+            Toggle(isOn: Binding(
+                get: { store.screenshotNotice },
+                set: { store.setScreenshotNotice($0) }
+            )) {
+                HStack(spacing: 12) {
+                    Image(systemName: "camera.viewfinder")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Palette.accentBright)
+                        .frame(width: 24)
+                    Text("Avviso screenshot")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Palette.text)
+                }
+            }
+            .tint(Palette.accent)
+            .padding(.vertical, 8)
         }
     }
 
@@ -267,6 +296,18 @@ struct SettingsView: View {
                 if let index = all.firstIndex(of: store.costMethod) {
                     store.setCostMethod(all[(index + 1) % all.count])
                 }
+            }
+            divider
+            SettingsRow(icon: "globe", title: "Lingua", trailing: languageLabel) {
+                let values = ["system", "it", "en"]
+                let index = values.firstIndex(of: store.language) ?? 0
+                store.setLanguage(values[(index + 1) % values.count])
+            }
+            divider
+            SettingsRow(icon: "percent", title: "Costo conversione", trailing: String(format: "%.2f%%", store.conversionFeePercent)) {
+                let steps: [Double] = [0, 0.25, 0.5, 1, 1.5]
+                let index = steps.firstIndex(of: store.conversionFeePercent) ?? 0
+                store.setConversionFee(steps[(index + 1) % steps.count])
             }
             divider
             HStack(spacing: 12) {
@@ -356,6 +397,18 @@ struct SettingsView: View {
                 showUsers = true
             }
             divider
+            SettingsRow(icon: "wave.3.right", title: "Pagamenti", trailing: "\(store.payments.count)") {
+                showPayments = true
+            }
+            divider
+            SettingsRow(icon: "chart.pie", title: "Allocazione target") {
+                showAllocation = true
+            }
+            divider
+            SettingsRow(icon: "lock.doc", title: "Backup cifrato") {
+                showBackup = true
+            }
+            divider
             SettingsRow(icon: "link", title: "Indirizzi collegati", trailing: "\(store.watchAddresses.count)") {
                 showWatch = true
             }
@@ -394,7 +447,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 1.8 (14)")
+                    Text("Versione 1.9 (15)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -432,6 +485,14 @@ struct SettingsView: View {
         }
         .padding(16)
         .abtCard()
+    }
+
+    private var languageLabel: String {
+        switch store.language {
+        case "it": return "Italiano"
+        case "en": return "English"
+        default: return "Sistema"
+        }
     }
 
     private var ratePreview: String {
@@ -568,12 +629,17 @@ struct EditProfileView: View {
     @State private var username = ""
     @State private var email = ""
     @State private var tag = ""
+    @State private var tagColor: UInt32 = 0xFF3B30
     @State private var pickerItem: PhotosPickerItem?
     @State private var image: UIImage?
     @State private var error: String?
 
     private var isOwnerEmail: Bool {
         return email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == Profile.ownerEmail
+    }
+
+    private var tagColors: [UInt32] {
+        return [0xFF3B30, 0xFFB300, 0x0A84FF, 0x30D158, 0xBF5AF2]
     }
 
     var body: some View {
@@ -615,7 +681,7 @@ struct EditProfileView: View {
                         Text("Email")
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(Palette.textSecondary)
-                        TextField("", text: $email, prompt: Text("nome@icloud.com").foregroundStyle(Palette.textTertiary))
+                        TextField("", text: $email, prompt: Text("La tua email").foregroundStyle(Palette.textTertiary))
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -644,6 +710,23 @@ struct EditProfileView: View {
                                 .padding(.vertical, 13)
                                 .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(hex: 0xFF3B30), lineWidth: 1))
+                            HStack(spacing: 8) {
+                                ForEach(tagColors, id: \.self) { hex in
+                                    Button {
+                                        store.setOwnerTagColor(hex)
+                                        tagColor = hex
+                                        Haptics.tap()
+                                    } label: {
+                                        Circle()
+                                            .fill(Color(hex: hex))
+                                            .frame(width: 24, height: 24)
+                                            .overlay(
+                                                Circle().stroke(Color.white.opacity(tagColor == hex ? 0.9 : 0.2), lineWidth: tagColor == hex ? 2 : 1)
+                                            )
+                                    }
+                                    .buttonStyle(ABTPressableStyle())
+                                }
+                            }
                             Text("Il tag è visibile a tutti gli utenti del tuo profilo.")
                                 .font(.system(size: 10))
                                 .foregroundStyle(Palette.textTertiary)
@@ -686,6 +769,7 @@ struct EditProfileView: View {
             username = store.profile.username
             email = store.profile.email
             tag = store.ownerTag
+            tagColor = store.ownerTagColorHex
         }
         .onChange(of: pickerItem) { _, item in
             guard let item = item else { return }

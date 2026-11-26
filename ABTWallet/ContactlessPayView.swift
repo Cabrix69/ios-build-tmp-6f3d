@@ -1,11 +1,22 @@
 import SwiftUI
 import UIKit
+import AudioToolbox
 
-/// Pagamento contactless in stile Apple Pay: prima si sceglie l'importo,
-/// poi la carta sale, i cerchi si propagano e il pulsante si attiva con la biometria.
+/// Pagamento contactless in stile Apple Pay: importo, carta, biometria, suono e ricevuta.
 struct ContactlessPayView: View {
     @Environment(\.dismiss) private var dismiss
-    let card: AssetCard
+
+    private let cards: [AssetCard]
+    @State private var selectedCard: AssetCard
+    @State private var phase: Phase = .ready
+    @State private var stage: Stage = .amount
+    @State private var amountInput = ""
+    @State private var enteredAmount: Double?
+    @State private var errorMessage: String?
+    @State private var appeared = false
+    @State private var pulsing = false
+    @State private var receiptShown = false
+    @FocusState private var amountFocused: Bool
 
     private enum Phase {
         case ready, authenticating, authorized, failed
@@ -15,14 +26,11 @@ struct ContactlessPayView: View {
         case amount, pay
     }
 
-    @State private var phase: Phase = .ready
-    @State private var stage: Stage = .amount
-    @State private var amountInput = ""
-    @State private var enteredAmount: Double?
-    @State private var errorMessage: String?
-    @State private var appeared = false
-    @State private var pulsing = false
-    @FocusState private var amountFocused: Bool
+    init(card: AssetCard, cards: [AssetCard] = []) {
+        let list = cards.isEmpty ? [card] : cards
+        self.cards = list
+        _selectedCard = State(initialValue: card)
+    }
 
     private var biometryAvailable: Bool { Biometrics.available }
 
@@ -36,7 +44,11 @@ struct ContactlessPayView: View {
     }
 
     private var availableText: String {
-        return Fmt.fiat(card.fiatValue)
+        return Fmt.currency(selectedCard.fiatValue * Fmt.rate, code: Fmt.code, decimals: 2)
+    }
+
+    private var cardLast4: String {
+        return String(selectedCard.number.filter { $0.isNumber }.suffix(4))
     }
 
     private var statusLine: String {
@@ -58,7 +70,7 @@ struct ContactlessPayView: View {
         switch phase {
         case .authorized: return "Pagato"
         case .failed: return "Riprova con \(Biometrics.label)"
-        default: return "Attiva e paga"
+        default: return L10n.t("Attiva e paga", "Activate and pay")
         }
     }
 
@@ -73,7 +85,7 @@ struct ContactlessPayView: View {
             VStack(spacing: 0) {
                 topBar
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 6)
 
                 cardStage
 
@@ -82,13 +94,19 @@ struct ContactlessPayView: View {
                 } else {
                     amountBlock
 
-                    Spacer(minLength: 12)
+                    Spacer(minLength: 10)
 
                     actionArea
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.bottom, 28)
+            .padding(.bottom, 24)
+
+            if receiptShown {
+                receipt
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(4)
+            }
         }
         .preferredColorScheme(.dark)
         .onAppear {
@@ -146,7 +164,7 @@ struct ContactlessPayView: View {
             ForEach(0..<3, id: \.self) { index in
                 Circle()
                     .stroke(Color(hex: 0x0A84FF).opacity(0.55), lineWidth: 2)
-                    .frame(width: 210 + CGFloat(index) * 54, height: 210 + CGFloat(index) * 54)
+                    .frame(width: 200 + CGFloat(index) * 50, height: 200 + CGFloat(index) * 50)
                     .scaleEffect(pulsing ? 1.14 : 0.86)
                     .opacity(pulsing ? 0 : 0.5)
                     .animation(
@@ -157,8 +175,8 @@ struct ContactlessPayView: View {
                     )
             }
 
-            AssetCardFace(card: card)
-                .frame(height: 210)
+            AssetCardFace(card: selectedCard)
+                .frame(height: 205)
                 .rotation3DEffect(
                     .degrees(appeared ? 0 : -26),
                     axis: (x: 1, y: 0, z: 0),
@@ -169,7 +187,7 @@ struct ContactlessPayView: View {
                 .opacity(appeared ? 1 : 0)
                 .shadow(color: Color.black.opacity(0.55), radius: 26, y: 18)
 
-            if phase == .authorized {
+            if phase == .authorized && !receiptShown {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 64, weight: .bold))
                     .foregroundStyle(Palette.positive)
@@ -177,31 +195,60 @@ struct ContactlessPayView: View {
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
-        .frame(height: 286)
+        .frame(height: 262)
     }
 
     private var amountEntry: some View {
         VStack(spacing: 12) {
-            Text("QUANTO VUOI PAGARE?")
+            if cards.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(cards) { item in
+                            Button {
+                                Haptics.tap()
+                                withAnimation(.easeInOut(duration: 0.18)) { selectedCard = item }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "creditcard.fill")
+                                        .font(.system(size: 10, weight: .semibold))
+                                    Text(item.symbol)
+                                        .font(.system(size: 11, weight: .bold))
+                                }
+                                .foregroundStyle(item.id == selectedCard.id ? Color(hex: 0x05070C) : .white)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(
+                                    Capsule().fill(item.id == selectedCard.id ? Color.white.opacity(0.92) : Color.white.opacity(0.10))
+                                )
+                                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
+                            }
+                            .buttonStyle(ABTPressableStyle())
+                        }
+                    }
+                    .padding(.horizontal, 2)
+                }
+            }
+
+            Text(L10n.t("QUANTO VUOI PAGARE?", "HOW MUCH DO YOU WANT TO PAY?"))
                 .font(.system(size: 10, weight: .bold))
                 .tracking(1.6)
                 .foregroundStyle(.white.opacity(0.55))
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Fmt.symbol(for: Fmt.code))
-                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                    .font(.system(size: 26, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.7))
                 TextField("", text: $amountInput, prompt: Text("0,00").foregroundStyle(.white.opacity(0.3)))
                     .keyboardType(.decimalPad)
                     .focused($amountFocused)
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .font(.system(size: 42, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .monospacedDigit()
-                    .frame(maxWidth: 210)
+                    .frame(maxWidth: 200)
             }
 
-            Text("\(card.symbol) · Disponibile \(availableText)")
+            Text("\(selectedCard.symbol) · \(L10n.t("Disponibile", "Available")) \(availableText)")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.55))
 
@@ -215,7 +262,7 @@ struct ContactlessPayView: View {
             Button {
                 confirmAmount()
             } label: {
-                Text("Continua")
+                Text(L10n.t("Continua", "Continue"))
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -227,10 +274,10 @@ struct ContactlessPayView: View {
             .buttonStyle(ABTPressableStyle())
             .disabled(parsedAmount <= 0)
             .opacity(parsedAmount > 0 ? 1 : 0.45)
-            .padding(.top, 6)
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 8)
+        .padding(.top, 4)
     }
 
     private var amountBlock: some View {
@@ -242,7 +289,7 @@ struct ContactlessPayView: View {
                 .minimumScaleFactor(0.55)
                 .lineLimit(1)
 
-            Text("\(card.symbol) · Pagamento contactless")
+            Text("\(selectedCard.symbol) · \(L10n.t("Pagamento contactless", "Contactless payment"))")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.6))
 
@@ -256,7 +303,7 @@ struct ContactlessPayView: View {
             Button {
                 editAmount()
             } label: {
-                Text("Modifica importo")
+                Text(L10n.t("Modifica importo", "Edit amount"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color(hex: 0x0A84FF))
             }
@@ -267,7 +314,7 @@ struct ContactlessPayView: View {
     }
 
     private var actionArea: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             Button {
                 startPayment()
             } label: {
@@ -287,9 +334,9 @@ struct ContactlessPayView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 17)
-                .background(Capsule().fill(buttonColor))
-                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
-                .shadow(color: buttonColor.opacity(0.35), radius: 18, y: 8)
+                .abtGlass(Capsule(), tint: buttonColor, interactive: true)
+                .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1))
+                .shadow(color: buttonColor.opacity(0.32), radius: 18, y: 8)
             }
             .buttonStyle(ABTPressableStyle())
             .disabled(phase == .authenticating || phase == .authorized || !biometryAvailable)
@@ -297,10 +344,105 @@ struct ContactlessPayView: View {
         }
     }
 
+    private var receipt: some View {
+        VStack(spacing: 14) {
+            Spacer()
+
+            VStack(spacing: 14) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 46, weight: .semibold))
+                    .foregroundStyle(Palette.positive)
+
+                Text(L10n.t("Pagamento completato", "Payment complete"))
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(Palette.text)
+
+                Text(amountText)
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .foregroundStyle(Palette.text)
+                    .monospacedDigit()
+
+                VStack(spacing: 0) {
+                    receiptRow(L10n.t("Carta", "Card"), selectedCard.symbol + " · •••• " + cardLast4)
+                    divider
+                    receiptRow(L10n.t("Data", "Date"), Fmt.dateGroup(Date()) + " · " + Fmt.time(Date()))
+                    divider
+                    receiptRow(L10n.t("Titolare", "Holder"), selectedCard.username)
+                }
+                .padding(.horizontal, 14)
+                .abtCard()
+
+                HStack(spacing: 10) {
+                    ShareLink(item: receiptText) {
+                        Label(L10n.t("Condividi", "Share"), systemImage: "square.and.arrow.up")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Palette.text)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .abtGlass(Capsule(), interactive: true)
+                    }
+
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(L10n.t("Fatto", "Done"))
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Palette.accent, in: Capsule())
+                    }
+                    .buttonStyle(ABTPressableStyle())
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity)
+            .abtGlass(RoundedRectangle(cornerRadius: 28, style: .continuous), interactive: true)
+
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 10)
+        .background(Color(hex: 0x05070C).opacity(0.72).ignoresSafeArea())
+    }
+
+    private var divider: some View {
+        Rectangle().fill(Palette.stroke).frame(height: 1)
+    }
+
+    private func receiptRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Palette.textSecondary)
+            Spacer()
+            Text(value)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+        }
+        .padding(.vertical, 11)
+    }
+
+    private var receiptText: String {
+        """
+        ABT Wallet · \(L10n.t("Ricevuta di pagamento", "Payment receipt"))
+        \(L10n.t("Importo", "Amount")): \(amountText)
+        \(selectedCard.symbol) •••• \(cardLast4)
+        \(Fmt.dateGroup(Date())) · \(Fmt.time(Date()))
+        \(L10n.t("Titolare", "Holder")): \(selectedCard.username)
+        """
+    }
+
     private func confirmAmount() {
         let value = parsedAmount
         guard value > 0 else {
-            errorMessage = "Inserisci un importo maggiore di zero."
+            errorMessage = L10n.t("Inserisci un importo maggiore di zero.", "Enter an amount greater than zero.")
+            Haptics.warning()
+            return
+        }
+        if value > selectedCard.fiatValue * Fmt.rate + 0.01 {
+            errorMessage = L10n.t("Importo superiore al disponibile della carta.", "Amount exceeds the card balance.")
             Haptics.warning()
             return
         }
@@ -321,6 +463,7 @@ struct ContactlessPayView: View {
             enteredAmount = nil
             phase = .ready
             errorMessage = nil
+            receiptShown = false
         }
         amountFocused = true
     }
@@ -333,13 +476,34 @@ struct ContactlessPayView: View {
         Task {
             let success = await Biometrics.authenticate(reason: "Attiva e paga con ABT Wallet")
             if success {
+                Sound.paymentSuccess()
                 Haptics.success()
                 withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .authorized }
+                if let amount = enteredAmount {
+                    AppStore.shared.recordPayment(
+                        symbol: selectedCard.symbol,
+                        image: selectedCard.imageURL,
+                        amount: amount,
+                        currency: Fmt.code.uppercased(),
+                        last4: cardLast4
+                    )
+                }
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { receiptShown = true }
             } else {
                 Haptics.warning()
                 withAnimation(.easeInOut(duration: 0.2)) { phase = .failed }
                 errorMessage = "\(Biometrics.label) non riconosciuto: il pagamento resta disattivato."
             }
         }
+    }
+}
+
+// MARK: - Suono pagamento
+
+enum Sound {
+    /// Tono di conferma del sistema, lo stesso usato dai pagamenti contactless.
+    static func paymentSuccess() {
+        AudioServicesPlaySystemSound(1103)
     }
 }

@@ -22,6 +22,7 @@ struct RootView: View {
     @State private var backgroundedAt: Date?
     @State private var shield = false
     @State private var showScreenshotNotice = false
+    @State private var screenCaptured = UIScreen.main.isCaptured
 
     var body: some View {
         ZStack {
@@ -35,7 +36,7 @@ struct RootView: View {
                 }
             }
 
-            if shield {
+            if shield || screenCaptured {
                 PrivacyShieldView()
                     .transition(.opacity)
                     .zIndex(2)
@@ -62,7 +63,12 @@ struct RootView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
-            showScreenshotNotice = true
+            if store.screenshotNotice {
+                showScreenshotNotice = true
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
+            screenCaptured = UIScreen.main.isCaptured
         }
         .alert("Screenshot rilevato", isPresented: $showScreenshotNotice) {
             Button("OK", role: .cancel) {}
