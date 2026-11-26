@@ -738,20 +738,31 @@ final class AppStore: ObservableObject {
         var costOut = 0.0
         if sourceIsCoin {
             let coinID = String(from.dropFirst(5))
-            guard let index = positions.firstIndex(where: { $0.coinID == coinID }) else {
-                throw ConversionError.notHeld(sourceLabel)
+            let lots = positions.filter { $0.coinID == coinID }
+            let owned = lots.reduce(0) { $0 + $1.amount }
+            guard !lots.isEmpty else { throw ConversionError.notHeld(sourceLabel) }
+            guard owned + 1e-9 >= amount else {
+                throw ConversionError.insufficient(
+                    sourceLabel,
+                    Fmt.amount(owned, decimals: owned < 1 ? 8 : 4) + " " + (lots.first?.symbol ?? sourceLabel)
+                )
             }
-            let position = positions[index]
-            guard position.amount + 1e-9 >= amount else {
-                throw ConversionError.insufficient(sourceLabel, Fmt.amount(position.amount, decimals: 8) + " " + position.symbol)
-            }
-            costOut = position.amount > 0 ? position.costBasis * (amount / position.amount) : 0
-            let remaining = position.amount - amount
-            if remaining <= 1e-9 {
-                positions.remove(at: index)
-            } else {
-                positions[index].amount = remaining
-                positions[index].costBasis = max(0, position.costBasis - costOut)
+            // Scala l'importo su tutti i lotti dello stesso asset, partendo dal più recente.
+            var toSell = amount
+            for index in positions.indices.reversed() where positions[index].coinID == coinID {
+                guard toSell > 1e-12 else { break }
+                let lotAmount = positions[index].amount
+                guard lotAmount > 0 else { continue }
+                let take = min(lotAmount, toSell)
+                let cost = positions[index].costBasis * (take / lotAmount)
+                costOut += cost
+                toSell -= take
+                if lotAmount - take <= 1e-9 {
+                    positions.remove(at: index)
+                } else {
+                    positions[index].amount = lotAmount - take
+                    positions[index].costBasis = max(0, positions[index].costBasis - cost)
+                }
             }
         } else {
             guard cashBalance + 1e-9 >= usdValue else {
