@@ -274,7 +274,6 @@ struct AddPositionView: View {
     @State private var note = ""
     @State private var error: String?
     @State private var searchTask: Task<Void, Never>?
-    @State private var syncing = false
 
     init(coin: Coin? = nil) {
         self.coin = coin
@@ -304,6 +303,42 @@ struct AddPositionView: View {
 
     private var totalCostUSD: Double {
         return store.toUSD(totalCost)
+    }
+
+    private var amountBinding: Binding<String> {
+        Binding(
+            get: { amountText },
+            set: { value in
+                amountText = value
+                let cleaned = value.replacingOccurrences(of: ",", with: ".")
+                if value.isEmpty {
+                    costText = ""
+                    return
+                }
+                guard let parsed = Double(cleaned) else { return }
+                if parsed > 0, displayPrice > 0 {
+                    costText = String(format: "%.2f", parsed * displayPrice)
+                }
+            }
+        )
+    }
+
+    private var costBinding: Binding<String> {
+        Binding(
+            get: { costText },
+            set: { value in
+                costText = value
+                let cleaned = value.replacingOccurrences(of: ",", with: ".")
+                if value.isEmpty {
+                    amountText = ""
+                    return
+                }
+                guard let parsed = Double(cleaned) else { return }
+                if parsed > 0, displayPrice > 0 {
+                    amountText = Self.coinString(parsed / displayPrice)
+                }
+            }
+        )
     }
 
     private var insufficient: Bool {
@@ -352,26 +387,6 @@ struct AddPositionView: View {
                 guard !Task.isCancelled else { return }
                 catalogResults = found
             }
-        }
-        .onChange(of: amountText) { _, _ in
-            guard !syncing else { return }
-            syncing = true
-            if amount > 0, displayPrice > 0 {
-                costText = String(format: "%.2f", amount * displayPrice)
-            } else if amountText.isEmpty {
-                costText = ""
-            }
-            syncing = false
-        }
-        .onChange(of: costText) { _, _ in
-            guard !syncing else { return }
-            syncing = true
-            if cost > 0, displayPrice > 0 {
-                amountText = Self.coinString(cost / displayPrice)
-            } else if costText.isEmpty {
-                amountText = ""
-            }
-            syncing = false
         }
     }
 
@@ -469,8 +484,8 @@ struct AddPositionView: View {
                 .padding(14)
                 .abtCard(radius: 16)
 
-                inputField(title: "Quantità posseduta", text: $amountText, keyboard: .decimalPad, placeholder: "es. 0.25")
-                inputField(title: "Costo totale (\(Fmt.code.uppercased()))", text: $costText, keyboard: .decimalPad, placeholder: "quanto hai speso in totale")
+                inputField(title: "Quantità posseduta", text: amountBinding, keyboard: .decimalPad, placeholder: "es. 0.25")
+                inputField(title: "Costo totale (\(Fmt.code.uppercased()))", text: costBinding, keyboard: .decimalPad, placeholder: "quanto hai speso in totale")
 
                 VStack(alignment: .leading, spacing: 7) {
                     Text("Data di acquisto")
