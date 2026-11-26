@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct ABTWalletApp: App {
-    @StateObject private var store = WalletStore()
+    @StateObject private var store = AppStore()
 
     var body: some Scene {
         WindowGroup {
@@ -15,22 +15,22 @@ struct ABTWalletApp: App {
 }
 
 struct RootView: View {
-    @EnvironmentObject private var store: WalletStore
+    @EnvironmentObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
-            if !store.hasWallet {
+            if !store.hasProfile {
                 OnboardingView()
-            } else if !store.isUnlocked && !store.settings.pin.isEmpty {
+            } else if !store.isUnlocked {
                 LockView()
             } else {
                 MainTabView()
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background && !store.settings.pin.isEmpty {
-                store.isUnlocked = false
+            if phase == .background {
+                store.lock()
             }
         }
     }

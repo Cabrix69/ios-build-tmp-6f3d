@@ -179,6 +179,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "ABT Wallet";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your ABT wallet with Face ID.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Choose a profile picture for ABT Wallet.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -211,6 +212,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "ABT Wallet";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your ABT wallet with Face ID.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Choose a profile picture for ABT Wallet.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

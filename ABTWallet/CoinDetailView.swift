@@ -1,0 +1,489 @@
+import SwiftUI
+import UIKit
+
+struct CoinDetailView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    let coin: Coin?
+    let coinID: String
+
+    @State private var detail: Coin?
+    @State private var prices: [Double] = []
+    @State private var range: ChartRange = .day
+    @State private var isLoading = false
+    @State private var chartError: String?
+    @State private var showAdd = false
+
+    private var current: Coin? {
+        return detail ?? coin ?? store.coins.first(where: { $0.id == coinID })
+    }
+
+    private var positions: [Position] {
+        return store.positions.filter { $0.coinID == coinID }
+    }
+
+    private var owned: Double {
+        return positions.reduce(0) { $0 + $1.amount }
+    }
+
+    private var ownedValue: Double {
+        return owned * (store.livePrice(for: coinID) ?? current?.currentPrice ?? 0)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    priceBlock
+                    chartBlock
+                    rangePicker
+                    if let error = chartError {
+                        Text(error)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.textTertiary)
+                            .padding(.top, 8)
+                    }
+                    if !positions.isEmpty {
+                        holdingsCard
+                    }
+                    statsGrid
+                    Button("Aggiungi al portafoglio") { showAdd = true }
+                        .buttonStyle(ABTPrimaryButtonStyle())
+                        .padding(.top, 18)
+                    Text("Prezzi e grafici forniti da CoinGecko. Aggiornamento automatico ogni minuto.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Palette.textTertiary)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 14)
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 28)
+            }
+        }
+        .abtScreen()
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
+        .task {
+            await load()
+        }
+        .onChange(of: range) { _, _ in
+            Task { await loadChart() }
+        }
+        .sheet(isPresented: $showAdd) {
+            if let coin = current {
+                AddPositionView(coin: coin).environmentObject(store)
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Palette.text)
+                    .frame(width: 34, height: 34)
+                    .background(Palette.card, in: Circle())
+                    .overlay(Circle().stroke(Palette.stroke, lineWidth: 1))
+            }
+            .buttonStyle(ABTPressableStyle())
+
+            if let coin = current {
+                CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 32)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(coin.name)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                    Text(coin.symbolUpper)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.textTertiary)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 5) {
+                    Capsule().fill(Palette.cardAlt).frame(width: 90, height: 12)
+                    Capsule().fill(Palette.cardAlt).frame(width: 50, height: 9)
+                }
+            }
+            Spacer()
+            if let coin = current {
+                Text("#\(coin.marketCapRank ?? 0)")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Palette.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Palette.cardAlt, in: Capsule())
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+    }
+
+    private var priceBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let coin = current {
+                Text(Fmt.price(coin.currentPrice))
+                    .font(.system(size: 36, weight: .bold))
+                    .foregroundStyle(Palette.text)
+                    .monospacedDigit()
+                HStack(spacing: 8) {
+                    ChangePill(percent: coin.priceChange24h ?? 0)
+                    Text("24h")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.textTertiary)
+                    Spacer()
+                    Text(Fmt.refreshLabel(store.lastMarketUpdate))
+                        .font(.system(size: 10))
+                        .foregroundStyle(Palette.textTertiary)
+                }
+            } else {
+                Capsule().fill(Palette.cardAlt).frame(width: 160, height: 34)
+            }
+        }
+        .padding(.top, 6)
+    }
+
+    private var chartBlock: some View {
+        ZStack {
+            if prices.count > 1 {
+                PriceChart(
+                    values: prices,
+                    accent: (current?.priceChange24h ?? 0) >= 0 ? Palette.positive : Palette.negative,
+                    scrubLabel: { value in Fmt.price(value) }
+                )
+            } else {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Palette.card.opacity(0.6))
+                    .overlay {
+                        if chartError == nil {
+                            ProgressView().tint(Palette.accentBright)
+                        } else {
+                            Text("Grafico non disponibile")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Palette.textTertiary)
+                        }
+                    }
+            }
+        }
+        .frame(height: 210)
+        .padding(.top, 16)
+    }
+
+    private var rangePicker: some View {
+        HStack(spacing: 6) {
+            ForEach(ChartRange.allCases) { item in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) { range = item }
+                    Haptics.tap()
+                } label: {
+                    Text(item.rawValue)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(item == range ? Palette.bg : Palette.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(item == range ? Palette.accentBright : Color.clear, in: Capsule())
+                }
+                .buttonStyle(ABTPressableStyle())
+            }
+        }
+        .padding(4)
+        .background(Palette.card, in: Capsule())
+        .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
+        .padding(.top, 14)
+    }
+
+    private var holdingsCard: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Nel tuo portafoglio")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Palette.textSecondary)
+                Text(store.hideBalances ? "••••" : Fmt.amount(owned) + " " + (current?.symbolUpper ?? ""))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+            }
+            Spacer()
+            Text(store.hideBalances ? "••••" : Fmt.fiat(ownedValue))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Palette.text)
+                .monospacedDigit()
+        }
+        .padding(14)
+        .abtCard(radius: 16)
+        .padding(.top, 14)
+    }
+
+    private var statsGrid: some View {
+        let coin = current
+        let high = prices.max() ?? coin?.high24h ?? 0
+        let low = prices.min() ?? coin?.low24h ?? 0
+        return VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                MetricCell(title: "Capitalizzazione", value: Fmt.compact(coin?.marketCap ?? 0))
+                MetricCell(title: "Volume 24h", value: Fmt.compact(coin?.totalVolume ?? 0))
+            }
+            HStack(spacing: 10) {
+                MetricCell(title: "Massimo periodo", value: Fmt.price(high))
+                MetricCell(title: "Minimo periodo", value: Fmt.price(low))
+            }
+        }
+        .padding(.top, 14)
+    }
+
+    private func load() async {
+        isLoading = true
+        if detail == nil {
+            detail = await store.loadCoin(id: coinID) ?? coin
+        }
+        await loadChart()
+        isLoading = false
+    }
+
+    private func loadChart() async {
+        do {
+            let values = try await MarketService.shared.chart(coinID: coinID, range: range, currency: store.currency)
+            prices = values
+            chartError = values.count < 2 ? "Serie prezzi non disponibile." : nil
+        } catch {
+            chartError = error.localizedDescription
+        }
+    }
+}
+
+// MARK: - Add position
+
+struct AddPositionView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    var coin: Coin?
+
+    @State private var selected: Coin?
+    @State private var query = ""
+    @State private var catalogResults: [CoinListItem] = []
+    @State private var amountText = ""
+    @State private var costText = ""
+    @State private var date = Date()
+    @State private var note = ""
+    @State private var error: String?
+    @State private var searchTask: Task<Void, Never>?
+
+    init(coin: Coin? = nil) {
+        self.coin = coin
+        _selected = State(initialValue: coin)
+    }
+
+    private var amount: Double {
+        return Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
+    }
+
+    private var cost: Double {
+        return Double(costText.replacingOccurrences(of: ",", with: ".")) ?? 0
+    }
+
+    private var filteredCoins: [Coin] {
+        let trimmed = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !trimmed.isEmpty else { return store.coins }
+        return store.coins.filter {
+            $0.symbol.lowercased().contains(trimmed) || $0.name.lowercased().contains(trimmed)
+        }
+    }
+
+    var body: some View {
+        SheetShell(
+            title: selected == nil ? "Scegli una crypto" : "Nuova posizione",
+            subtitle: selected == nil ? "Cerca tra le prime 100 o nell'elenco completo" : nil
+        ) {
+            ScrollView {
+                if selected == nil {
+                    pickerContent
+                } else {
+                    formContent
+                }
+            }
+        }
+        .onChange(of: query) { _, value in
+            guard selected == nil else { return }
+            searchTask?.cancel()
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else {
+                catalogResults = []
+                return
+            }
+            searchTask = Task {
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                guard !Task.isCancelled else { return }
+                let found = await store.searchCatalog(trimmed)
+                guard !Task.isCancelled else { return }
+                catalogResults = found
+            }
+        }
+    }
+
+    private var pickerContent: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SearchField(text: $query, placeholder: "Nome o simbolo")
+                .padding(.horizontal, 20)
+
+            ForEach(filteredCoins) { coin in
+                Button {
+                    selected = coin
+                    Haptics.tap()
+                } label: {
+                    HStack(spacing: 12) {
+                        CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 36)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(coin.symbolUpper)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Palette.text)
+                            Text(coin.name)
+                                .font(.system(size: 11))
+                                .foregroundStyle(Palette.textTertiary)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Text(Fmt.price(coin.currentPrice))
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(ABTPressableStyle())
+            }
+
+            if !catalogResults.isEmpty {
+                Text("Tutti i token")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Palette.textTertiary)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 6)
+                ForEach(catalogResults) { item in
+                    Button {
+                        Task {
+                            if let coin = await store.loadCoin(id: item.id) {
+                                selected = coin
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 12) {
+                            CoinBadge(symbol: item.symbol, imageURL: "", size: 36)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.symbol.uppercased())
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(Palette.text)
+                                Text(item.name)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(Palette.textTertiary)
+                                    .lineLimit(1)
+                            }
+                            Spacer()
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(ABTPressableStyle())
+                }
+            }
+        }
+        .padding(.bottom, 24)
+    }
+
+    private var formContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let coin = selected {
+                HStack(spacing: 12) {
+                    CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(coin.name)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Palette.text)
+                        Text("Prezzo attuale " + Fmt.price(coin.currentPrice))
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+                    Spacer()
+                    if self.coin == nil {
+                        Button("Cambia") { selected = nil }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Palette.accentBright)
+                    }
+                }
+                .padding(14)
+                .abtCard(radius: 16)
+
+                inputField(title: "Quantità posseduta", text: $amountText, keyboard: .decimalPad, placeholder: "es. 0.25")
+                inputField(title: "Costo totale (\(Fmt.code.uppercased()))", text: $costText, keyboard: .decimalPad, placeholder: "quanto hai speso in totale")
+
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("Data di acquisto")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Palette.textSecondary)
+                    DatePicker("", selection: $date, displayedComponents: .date)
+                        .datePickerStyle(.compact)
+                        .labelsHidden()
+                        .tint(Palette.accentBright)
+                }
+
+                inputField(title: "Note (opzionale)", text: $note, keyboard: .default, placeholder: "es. acquisto su exchange")
+
+                if amount > 0 && cost > 0 {
+                    HStack {
+                        Text("Prezzo medio")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Palette.textSecondary)
+                        Spacer()
+                        Text(Fmt.price(cost / amount))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Palette.text)
+                    }
+                    .padding(.horizontal, 4)
+                }
+
+                if let error = error {
+                    InlineBanner(kind: .error, message: error)
+                }
+
+                Button("Salva posizione") { save(coin) }
+                    .buttonStyle(ABTPrimaryButtonStyle())
+                    .disabled(amount <= 0)
+                    .opacity(amount > 0 ? 1 : 0.45)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 26)
+    }
+
+    private func inputField(title: String, text: Binding<String>, keyboard: UIKeyboardType, placeholder: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Palette.textSecondary)
+            TextField("", text: text, prompt: Text(placeholder).foregroundStyle(Palette.textTertiary))
+                .keyboardType(keyboard)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Palette.text)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 13)
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+        }
+    }
+
+    private func save(_ coin: Coin) {
+        guard amount > 0 else {
+            error = "Inserisci una quantità maggiore di zero."
+            return
+        }
+        store.addPosition(coin: coin, amount: amount, costBasis: cost, date: date, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+        Haptics.success()
+        dismiss()
+    }
+}

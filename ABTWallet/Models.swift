@@ -1,0 +1,478 @@
+import Foundation
+import SwiftUI
+import UIKit
+
+// MARK: - Market
+
+struct Coin: Codable, Identifiable, Hashable {
+    struct Sparkline: Codable, Hashable {
+        let price: [Double]?
+    }
+
+    let id: String
+    let symbol: String
+    let name: String
+    let image: String
+    let currentPrice: Double
+    let marketCap: Double?
+    let marketCapRank: Int?
+    let totalVolume: Double?
+    let high24h: Double?
+    let low24h: Double?
+    let priceChange24h: Double?
+    let priceChange7d: Double?
+    let sparkline: Sparkline?
+
+    enum CodingKeys: String, CodingKey {
+        case id, symbol, name, image
+        case currentPrice = "current_price"
+        case marketCap = "market_cap"
+        case marketCapRank = "market_cap_rank"
+        case totalVolume = "total_volume"
+        case high24h = "high_24h"
+        case low24h = "low_24h"
+        case priceChange24h = "price_change_24h"
+        case priceChange7d = "price_change_percentage_7d_in_currency"
+        case sparkline = "sparkline_in_7d"
+    }
+
+    var sparklineValues: [Double] {
+        return sparkline?.price ?? []
+    }
+
+    var symbolUpper: String {
+        return symbol.uppercased()
+    }
+
+    static func placeholder(id: String, symbol: String, name: String, price: Double) -> Coin {
+        return Coin(
+            id: id,
+            symbol: symbol,
+            name: name,
+            image: "",
+            currentPrice: price,
+            marketCap: nil,
+            marketCapRank: nil,
+            totalVolume: nil,
+            high24h: nil,
+            low24h: nil,
+            priceChange24h: nil,
+            priceChange7d: nil,
+            sparkline: nil
+        )
+    }
+}
+
+enum ChartRange: String, CaseIterable, Identifiable {
+    case day = "1D"
+    case week = "7D"
+    case month = "30D"
+    case year = "1Y"
+
+    var id: String { rawValue }
+
+    var days: Int {
+        switch self {
+        case .day: return 1
+        case .week: return 7
+        case .month: return 30
+        case .year: return 365
+        }
+    }
+}
+
+// MARK: - Portfolio
+
+struct Position: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var coinID: String
+    var symbol: String
+    var name: String
+    var image: String
+    var amount: Double
+    var costBasis: Double
+    var lastPrice: Double
+    var date: Date
+    var note: String
+
+    var currentValue: Double { amount * lastPrice }
+
+    var profit: Double { currentValue - costBasis }
+
+    var profitPercent: Double {
+        guard costBasis > 0 else { return 0 }
+        return (profit / costBasis) * 100
+    }
+}
+
+enum Chain: String, Codable, CaseIterable, Identifiable {
+    case bitcoin
+    case ethereum
+    case solana
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .bitcoin: return "Bitcoin"
+        case .ethereum: return "Ethereum"
+        case .solana: return "Solana"
+        }
+    }
+
+    var nativeCoinID: String {
+        switch self {
+        case .bitcoin: return "bitcoin"
+        case .ethereum: return "ethereum"
+        case .solana: return "solana"
+        }
+    }
+
+    var placeholder: String {
+        switch self {
+        case .bitcoin: return "bc1... oppure 1... / 3..."
+        case .ethereum: return "0x..."
+        case .solana: return "Base58, 32-44 caratteri"
+        }
+    }
+
+    var explorer: String {
+        switch self {
+        case .bitcoin: return "https://blockstream.info/address/"
+        case .ethereum: return "https://eth.blockscout.com/address/"
+        case .solana: return "https://solscan.io/account/"
+        }
+    }
+}
+
+struct WatchAddress: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var chain: Chain
+    var address: String
+    var label: String
+    var addedAt: Date = Date()
+}
+
+struct WatchedHolding: Identifiable, Codable, Hashable {
+    var id: String
+    var coinID: String
+    var symbol: String
+    var name: String
+    var amount: Double
+    var price: Double?
+    var sourceChain: Chain
+    var contract: String? = nil
+
+    var value: Double? {
+        guard let price = price else { return nil }
+        return amount * price
+    }
+}
+
+// MARK: - Profile
+
+struct Profile: Codable, Hashable {
+    var username: String
+    var createdAt: Date
+
+    static let empty = Profile(username: "", createdAt: Date())
+}
+
+// MARK: - Store
+
+final class AppStore: ObservableObject {
+
+    // Profilo e contenuti
+    @Published var profile: Profile = .empty
+    @Published var positions: [Position] = []
+    @Published var watchAddresses: [WatchAddress] = []
+    @Published var watchHoldings: [WatchedHolding] = []
+    @Published var avatar: UIImage?
+
+    // Stato applicazione
+    @Published var hasProfile = false
+    @Published var isUnlocked = false
+    @Published var faceIDEnabled = false
+    @Published var hideBalances = false
+    @Published var currency = "usd"
+
+    // Mercato
+    @Published var coins: [Coin] = []
+    @Published var isLoadingMarkets = false
+    @Published var marketError: String?
+    @Published var lastMarketUpdate: Date?
+
+    // Watch
+    @Published var isRefreshingWatch = false
+    @Published var watchError: String?
+    @Published var lastWatchUpdate: Date?
+
+    private let dataURL: URL
+    private let avatarURL: URL
+    private var refreshedAt: Date?
+
+    private struct Snapshot: Codable {
+        var profile: Profile
+        var positions: [Position]
+        var watchAddresses: [WatchAddress]
+        var watchHoldings: [WatchedHolding]
+        var faceIDEnabled: Bool
+        var hideBalances: Bool
+        var currency: String
+    }
+
+    init() {
+        let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        dataURL = directory.appendingPathComponent("abt-tracker.json")
+        avatarURL = directory.appendingPathComponent("abt-avatar.jpg")
+        load()
+    }
+
+    // MARK: Derived
+
+    var coinMap: [String: Coin] {
+        var map: [String: Coin] = [:]
+        for coin in coins { map[coin.id] = coin }
+        return map
+    }
+
+    func livePrice(for coinID: String) -> Double? {
+        return coinMap[coinID]?.currentPrice
+    }
+
+    func value(of position: Position) -> Double {
+        let price = livePrice(for: position.coinID) ?? position.lastPrice
+        return position.amount * price
+    }
+
+    var portfolioValue: Double {
+        var total = 0.0
+        for position in positions { total += value(of: position) }
+        return total
+    }
+
+    var watchValue: Double? {
+        var total = 0.0
+        var known = false
+        for holding in watchHoldings {
+            if let value = holding.value {
+                total += value
+                known = true
+            }
+        }
+        return known ? total : nil
+    }
+
+    var totalValue: Double {
+        return portfolioValue + (watchValue ?? 0)
+    }
+
+    var costBasis: Double {
+        var total = 0.0
+        for position in positions { total += position.costBasis }
+        return total
+    }
+
+    var profit: Double {
+        return portfolioValue - costBasis
+    }
+
+    var profitPercent: Double {
+        guard costBasis > 0 else { return 0 }
+        return (profit / costBasis) * 100
+    }
+
+    var displayedTotal: String {
+        hideBalances ? "••••••" : Fmt.fiat(totalValue)
+    }
+
+    func displayedValue(_ value: Double) -> String {
+        hideBalances ? "••••" : Fmt.fiat(value)
+    }
+
+    func symbol(for coinID: String) -> String {
+        return coinMap[coinID]?.symbolUpper ?? coinID.uppercased()
+    }
+
+    var sortedPositions: [Position] {
+        return positions.sorted { value(of: $0) > value(of: $1) }
+    }
+
+    // MARK: Profile lifecycle
+
+    func createProfile(username: String, password: String, faceID: Bool, avatar image: UIImage?) {
+        profile = Profile(username: username, createdAt: Date())
+        Keychain.savePassword(password, for: "primary")
+        hasProfile = true
+        faceIDEnabled = faceID && Biometrics.available
+        if let image = image {
+            saveAvatar(image)
+        }
+        isUnlocked = true
+        persist()
+    }
+
+    func updateUsername(_ name: String) {
+        profile.username = name
+        persist()
+    }
+
+    func changePassword(current: String, new: String) -> Bool {
+        guard Keychain.verify(current, for: "primary") else { return false }
+        Keychain.savePassword(new, for: "primary")
+        return true
+    }
+
+    func unlock(with password: String) -> Bool {
+        guard Keychain.verify(password, for: "primary") else { return false }
+        isUnlocked = true
+        return true
+    }
+
+    func lock() {
+        isUnlocked = false
+    }
+
+    var initials: String {
+        let name = profile.username.trimmingCharacters(in: .whitespaces)
+        guard let first = name.first else { return "AB" }
+        return String(first).uppercased()
+    }
+
+    func saveAvatar(_ image: UIImage) {
+        avatar = image
+        guard let data = image.jpegData(compressionQuality: 0.85) else { return }
+        try? data.write(to: avatarURL, options: .atomic)
+    }
+
+    // MARK: Positions
+
+    func addPosition(coin: Coin, amount: Double, costBasis: Double, date: Date, note: String) {
+        let position = Position(
+            coinID: coin.id,
+            symbol: coin.symbolUpper,
+            name: coin.name,
+            image: coin.image,
+            amount: amount,
+            costBasis: costBasis,
+            lastPrice: coin.currentPrice,
+            date: date,
+            note: note
+        )
+        positions.append(position)
+        persist()
+    }
+
+    func updatePosition(_ position: Position) {
+        guard let index = positions.firstIndex(where: { $0.id == position.id }) else { return }
+        positions[index] = position
+        persist()
+    }
+
+    func removePosition(_ id: UUID) {
+        positions.removeAll { $0.id == id }
+        persist()
+    }
+
+    /// Aggiorna i prezzi salvati nelle posizioni con i dati di mercato correnti.
+    func syncPositionPrices() {
+        var changed = false
+        for index in positions.indices {
+            if let price = livePrice(for: positions[index].coinID), price > 0, price != positions[index].lastPrice {
+                positions[index].lastPrice = price
+                changed = true
+            }
+        }
+        if changed { persist() }
+    }
+
+    // MARK: Watch addresses
+
+    func addWatchAddress(_ watch: WatchAddress) {
+        watchAddresses.append(watch)
+        persist()
+    }
+
+    func removeWatchAddress(_ id: UUID) {
+        watchAddresses.removeAll { $0.id == id }
+        persist()
+    }
+
+    func setWatchHoldings(_ holdings: [WatchedHolding]) {
+        watchHoldings = holdings
+        lastWatchUpdate = Date()
+        persist()
+    }
+
+    // MARK: Settings
+
+    func toggleHidden() {
+        hideBalances.toggle()
+        persist()
+    }
+
+    func setCurrency(_ code: String) {
+        currency = code
+        Fmt.code = code
+        persist()
+    }
+
+    func setFaceIDEnabled(_ enabled: Bool) {
+        faceIDEnabled = enabled
+        persist()
+    }
+
+    func resetAll() {
+        positions = []
+        watchAddresses = []
+        watchHoldings = []
+        profile = .empty
+        hasProfile = false
+        isUnlocked = false
+        Keychain.deletePassword(for: "primary")
+        try? FileManager.default.removeItem(at: avatarURL)
+        avatar = nil
+        persist()
+    }
+
+    // MARK: Persistence
+
+    private func persist() {
+        let snapshot = Snapshot(
+            profile: profile,
+            positions: positions,
+            watchAddresses: watchAddresses,
+            watchHoldings: watchHoldings,
+            faceIDEnabled: faceIDEnabled,
+            hideBalances: hideBalances,
+            currency: currency
+        )
+        do {
+            let data = try JSONEncoder().encode(snapshot)
+            try data.write(to: dataURL, options: .atomic)
+        } catch {
+            print("ABT: salvataggio fallito - \(error.localizedDescription)")
+        }
+    }
+
+    private func load() {
+        guard let data = try? Data(contentsOf: dataURL),
+              let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) else {
+            Fmt.code = currency
+            hasProfile = Keychain.hasPassword(for: "primary")
+            return
+        }
+        profile = snapshot.profile
+        positions = snapshot.positions
+        watchAddresses = snapshot.watchAddresses
+        watchHoldings = snapshot.watchHoldings
+        faceIDEnabled = snapshot.faceIDEnabled
+        hideBalances = snapshot.hideBalances
+        currency = snapshot.currency
+        Fmt.code = snapshot.currency
+        hasProfile = Keychain.hasPassword(for: "primary")
+        if let data = try? Data(contentsOf: avatarURL), let image = UIImage(data: data) {
+            avatar = image
+        }
+    }
+}

@@ -42,44 +42,40 @@ extension Color {
 // MARK: - Formatting
 
 enum Fmt {
-    static var code: String = "USD"
-    static var rate: Double = 1.0
-    static var symbol: String = "$"
+    static var code: String = "usd"
 
-    static func currency(_ value: Double, code currencyCode: String = "USD", decimals: Int = 2) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .currency
-        f.locale = Locale(identifier: "en_US")
-        f.currencyCode = currencyCode
-        f.currencySymbol = symbolFor(currencyCode)
-        f.minimumFractionDigits = decimals
-        f.maximumFractionDigits = decimals
-        return f.string(from: NSNumber(value: value)) ?? "\(symbolFor(currencyCode))0.00"
-    }
-
-    static func symbolFor(_ currencyCode: String) -> String {
-        switch currencyCode {
-        case "EUR": return "€"
-        case "GBP": return "£"
+    static func symbol(for currencyCode: String) -> String {
+        switch currencyCode.lowercased() {
+        case "eur": return "€"
+        case "gbp": return "£"
         default: return "$"
         }
     }
 
-    /// Valuta convertita nella divisa selezionata dall'utente.
+    static func currency(_ value: Double, code currencyCode: String, decimals: Int = 2) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .currency
+        f.locale = Locale(identifier: "en_US")
+        f.currencyCode = currencyCode.uppercased()
+        f.currencySymbol = symbol(for: currencyCode)
+        f.minimumFractionDigits = decimals
+        f.maximumFractionDigits = decimals
+        return f.string(from: NSNumber(value: value)) ?? "\(symbol(for: currencyCode))0.00"
+    }
+
     static func fiat(_ value: Double, decimals: Int = 2) -> String {
-        return currency(value * rate, code: code, decimals: decimals)
+        return currency(value, code: code, decimals: decimals)
     }
 
     static func price(_ value: Double) -> String {
         let absValue = abs(value)
-        var decimals = 2
-        if absValue > 0 && absValue < 0.0001 { decimals = 8 }
-        else if absValue < 0.01 { decimals = 6 }
-        else if absValue < 1 { decimals = 4 }
-        return fiat(value, decimals: decimals)
+        if absValue > 0 && absValue < 0.0001 { return fiat(value, decimals: 8) }
+        if absValue < 0.01 { return fiat(value, decimals: 6) }
+        if absValue < 1 { return fiat(value, decimals: 4) }
+        return fiat(value, decimals: 2)
     }
 
-    static func tokenAmount(_ value: Double, decimals: Int) -> String {
+    static func amount(_ value: Double, decimals: Int = 6) -> String {
         if value == 0 { return "0" }
         let f = NumberFormatter()
         f.numberStyle = .decimal
@@ -96,13 +92,12 @@ enum Fmt {
     }
 
     static func compact(_ value: Double) -> String {
-        let sign = value < 0 ? "-" : ""
-        let v = abs(value) * rate
-        let s = symbolFor(code)
-        if v >= 1_000_000_000 { return String(format: "%@%@%.2fB", sign, s, v / 1_000_000_000) }
-        if v >= 1_000_000 { return String(format: "%@%@%.2fM", sign, s, v / 1_000_000) }
-        if v >= 10_000 { return String(format: "%@%@%.1fK", sign, s, v / 1_000) }
-        return String(format: "%@%@%.2f", sign, s, v)
+        let s = symbol(for: code)
+        let absValue = abs(value)
+        if absValue >= 1_000_000_000 { return String(format: "%@%.2fB", s, absValue / 1_000_000_000) }
+        if absValue >= 1_000_000 { return String(format: "%@%.2fM", s, absValue / 1_000_000) }
+        if absValue >= 10_000 { return String(format: "%@%.1fK", s, absValue / 1_000) }
+        return String(format: "%@%.2f", s, absValue)
     }
 
     static func shortAddress(_ address: String, keep: Int = 4) -> String {
@@ -127,6 +122,13 @@ enum Fmt {
         return f.string(from: date)
     }
 
+    static func refreshLabel(_ date: Date?) -> String {
+        guard let date = date else { return "Mai aggiornato" }
+        let seconds = Int(Date().timeIntervalSince(date))
+        if seconds < 60 { return "Aggiornato ora" }
+        if seconds < 3600 { return "Aggiornato \(seconds / 60) min fa" }
+        return "Aggiornato alle " + time(date)
+    }
 }
 
 // MARK: - Styles
@@ -137,9 +139,9 @@ struct ABTPrimaryButtonStyle: ButtonStyle {
             .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(Color.white)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 17)
-            .background(Palette.accentGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: Palette.accent.opacity(0.35), radius: 18, y: 8)
+            .padding(.vertical, 16)
+            .background(Palette.accentGradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .shadow(color: Palette.accent.opacity(configuration.isPressed ? 0.1 : 0.3), radius: 16, y: 8)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .scaleEffect(configuration.isPressed ? 0.99 : 1)
     }
@@ -151,10 +153,10 @@ struct ABTSecondaryButtonStyle: ButtonStyle {
             .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(Palette.text)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(.vertical, 15)
+            .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(Palette.stroke, lineWidth: 1)
             )
             .opacity(configuration.isPressed ? 0.8 : 1)
@@ -163,13 +165,12 @@ struct ABTSecondaryButtonStyle: ButtonStyle {
 
 struct ABTPressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.6 : 1)
+        configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 
 extension View {
-    func abtCard(radius: CGFloat = 22) -> some View {
+    func abtCard(radius: CGFloat = 20) -> some View {
         self
             .background(Palette.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(
@@ -183,21 +184,19 @@ extension View {
     }
 }
 
-// MARK: - Small shared views
+// MARK: - Shared small views
 
 struct ChangePill: View {
     let percent: Double
     var compact: Bool = false
 
-    private var color: Color { percent >= 0 ? Palette.positive : Palette.negative }
-
     var body: some View {
         Text(Fmt.percent(percent))
             .font(.system(size: compact ? 11 : 12, weight: .semibold))
-            .foregroundStyle(color)
+            .foregroundStyle(percent >= 0 ? Palette.positive : Palette.negative)
             .padding(.horizontal, compact ? 6 : 8)
             .padding(.vertical, compact ? 2 : 4)
-            .background(color.opacity(0.14), in: Capsule())
+            .background((percent >= 0 ? Palette.positive : Palette.negative).opacity(0.14), in: Capsule())
     }
 }
 
@@ -208,13 +207,12 @@ struct SectionHeader: View {
     var body: some View {
         HStack(spacing: 4) {
             Text(title)
-                .font(.system(size: 20, weight: .bold))
+                .font(.system(size: 19, weight: .bold))
                 .foregroundStyle(Palette.text)
             if action != nil {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Palette.textSecondary)
-                    .padding(.top, 2)
             }
             Spacer()
         }
@@ -240,31 +238,6 @@ struct RoundIconButton: View {
     }
 }
 
-struct GradientCircle: View {
-    let hue: Double
-    var size: CGFloat = 38
-
-    var body: some View {
-        Circle()
-            .fill(
-                LinearGradient(
-                    colors: [
-                        Color(hue: hue, saturation: 0.75, brightness: 0.95),
-                        Color(hue: (hue + 0.12).truncatingRemainder(dividingBy: 1), saturation: 0.85, brightness: 0.55)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .frame(width: size, height: size)
-            .overlay(
-                Image(systemName: "person.fill")
-                    .font(.system(size: size * 0.42, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.9))
-            )
-    }
-}
-
 struct ABTLogoMark: View {
     var size: CGFloat = 34
 
@@ -277,5 +250,232 @@ struct ABTLogoMark: View {
                     .font(.system(size: size * 0.52, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
             )
+    }
+}
+
+struct AvatarView: View {
+    var image: UIImage?
+    var initials: String
+    var size: CGFloat = 42
+
+    var body: some View {
+        ZStack {
+            if let image = image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(Circle())
+            } else {
+                Circle()
+                    .fill(Palette.accentGradient)
+                    .frame(width: size, height: size)
+                Text(initials)
+                    .font(.system(size: size * 0.38, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+        }
+        .overlay(Circle().stroke(Palette.stroke, lineWidth: 1))
+    }
+}
+
+// MARK: - Skeleton
+
+struct SkeletonRow: View {
+    @State private var phase: CGFloat = -1
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Circle()
+                .fill(Palette.cardAlt)
+                .frame(width: 40, height: 40)
+            VStack(alignment: .leading, spacing: 8) {
+                Capsule().fill(Palette.cardAlt).frame(width: 90, height: 10)
+                Capsule().fill(Palette.cardAlt.opacity(0.7)).frame(width: 60, height: 9)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 8) {
+                Capsule().fill(Palette.cardAlt).frame(width: 64, height: 10)
+                Capsule().fill(Palette.cardAlt.opacity(0.7)).frame(width: 42, height: 9)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .overlay(
+            LinearGradient(
+                colors: [Color.white.opacity(0), Color.white.opacity(0.06), Color.white.opacity(0)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .offset(x: phase * 260)
+        )
+        .clipped()
+        .onAppear {
+            withAnimation(.linear(duration: 1.2).repeatForever(autoreverses: false)) {
+                phase = 1.4
+            }
+        }
+    }
+}
+
+// MARK: - Banner
+
+struct InlineBanner: View {
+    enum Kind {
+        case error, info, success
+
+        var color: Color {
+            switch self {
+            case .error: return Palette.negative
+            case .info: return Palette.accentBright
+            case .success: return Palette.positive
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .error: return "exclamationmark.triangle.fill"
+            case .info: return "info.circle.fill"
+            case .success: return "checkmark.circle.fill"
+            }
+        }
+    }
+
+    let kind: Kind
+    let message: String
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: kind.icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(kind.color)
+                .padding(.top, 1)
+            Text(message)
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if let actionTitle = actionTitle, let action = action {
+                Button(actionTitle, action: action)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(kind.color)
+            }
+        }
+        .padding(12)
+        .background(kind.color.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+// MARK: - Sheet shell
+
+struct SheetShell<Content: View>: View {
+    let title: String
+    var subtitle: String? = nil
+    @Environment(\.dismiss) private var dismiss
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(Palette.text)
+                    if let subtitle = subtitle {
+                        Text(subtitle)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                }
+                Spacer()
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Palette.textSecondary)
+                        .frame(width: 32, height: 32)
+                        .background(Palette.cardAlt, in: Circle())
+                }
+                .buttonStyle(ABTPressableStyle())
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 10)
+
+            content()
+        }
+        .background(Palette.bg.ignoresSafeArea())
+    }
+}
+
+struct SettingsCard<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title.uppercased())
+                .font(.system(size: 11, weight: .bold))
+                .tracking(1.2)
+                .foregroundStyle(Palette.textTertiary)
+                .padding(.bottom, 8)
+            VStack(alignment: .leading, spacing: 0) {
+                content()
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 2)
+            .abtCard()
+        }
+    }
+}
+
+struct SettingsRow: View {
+    let icon: String
+    let title: String
+    var trailing: String? = nil
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Palette.accentBright)
+                    .frame(width: 24)
+                Text(title)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Palette.text)
+                Spacer()
+                if let trailing = trailing {
+                    Text(trailing)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.textSecondary)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Palette.textTertiary)
+            }
+            .padding(.vertical, 12)
+        }
+        .buttonStyle(ABTPressableStyle())
+    }
+}
+
+// MARK: - Haptics
+
+enum Haptics {
+    static func tap() {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    static func success() {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    static func warning() {
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
     }
 }
