@@ -250,7 +250,9 @@ struct CoinDetailView: View {
             prices = values
             chartError = values.count < 2 ? "Serie prezzi non disponibile." : nil
         } catch {
-            chartError = error.localizedDescription
+            if !error.isCancellation {
+                chartError = error.localizedDescription
+            }
         }
     }
 }
