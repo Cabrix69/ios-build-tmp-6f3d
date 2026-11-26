@@ -150,6 +150,29 @@ enum CostMethod: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum ConversionError: LocalizedError {
+    case invalidAmount
+    case sameAsset
+    case priceUnavailable(String)
+    case notHeld(String)
+    case insufficient(String, String)
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidAmount:
+            return "Inserisci un importo maggiore di zero."
+        case .sameAsset:
+            return "Scegli due valute diverse."
+        case .priceUnavailable(let label):
+            return "Prezzo di \(label) non disponibile: riprova tra poco."
+        case .notHeld(let label):
+            return "Non hai \(label) nel portafoglio da convertire."
+        case .insufficient(let label, let available):
+            return "Disponibile solo \(available) di \(label)."
+        }
+    }
+}
+
 struct RealizedGain: Codable, Identifiable, Hashable {
     var id: UUID = UUID()
     var coinID: String
@@ -337,6 +360,11 @@ final class AppStore: ObservableObject {
     // Stato applicazione
     @Published var hasProfile = false
     @Published var isUnlocked = false
+
+    // Carta salvata (solo ultime 4 cifre, intestatario e scadenza)
+    @Published var savedCardLast4 = ""
+    @Published var savedCardHolder = ""
+    @Published var savedCardExpiry = ""
     @Published var faceIDEnabled = false
     @Published var hideBalances = false
     @Published var currency = "usd"
@@ -394,6 +422,9 @@ final class AppStore: ObservableObject {
         var newsLastReadAt: Date?
         var newsNotificationsEnabled: Bool?
         var newsSeenIDs: [String]?
+        var savedCardLast4: String?
+        var savedCardHolder: String?
+        var savedCardExpiry: String?
     }
 
     init() {
@@ -623,6 +654,149 @@ final class AppStore: ObservableObject {
             }
         }
         if changed { persist() }
+    }
+
+    // MARK: Carta salvata
+
+    var hasSavedCard: Bool {
+        return !savedCardLast4.isEmpty
+    }
+
+    var savedCardMasked: String {
+        return "•••• •••• •••• \(savedCardLast4)"
+    }
+
+    func saveCard(number: String, holder: String, expiry: String) {
+        let digits = number.filter { $0.isNumber }
+        savedCardLast4 = String(digits.suffix(4))
+        savedCardHolder = holder.trimmingCharacters(in: .whitespaces)
+        savedCardExpiry = expiry
+        persist()
+    }
+
+    func removeSavedCard() {
+        savedCardLast4 = ""
+        savedCardHolder = ""
+        savedCardExpiry = ""
+        persist()
+    }
+
+    // MARK: Conversione valute
+
+    func marketPrice(for coinID: String) -> Double? {
+        if let live = livePrice(for: coinID), live > 0 { return live }
+        if let position = positions.first(where: { $0.coinID == coinID }), position.lastPrice > 0 { return position.lastPrice }
+        if let coin = coins.first(where: { $0.id == coinID }), coin.currentPrice > 0 { return coin.currentPrice }
+        return nil
+    }
+
+    /// Valore dell'asset disponibile per la conversione, nella sua unità (coin o valuta).
+    func availableBalance(for key: String) -> Double {
+        if key.hasPrefix("coin:") {
+            let coinID = String(key.dropFirst(5))
+            return positions.filter { $0.coinID == coinID }.reduce(0) { $0 + $1.amount }
+        }
+        let code = String(key.dropFirst(5)).uppercased()
+        let rate = code == "USD" ? 1 : CurrencyService.shared.rate(for: code)
+        return rate > 0 ? cashBalance * rate : 0
+    }
+
+    func conversionLabel(for key: String) -> String {
+        if key.hasPrefix("coin:") {
+            let coinID = String(key.dropFirst(5))
+            if let coin = coins.first(where: { $0.id == coinID }) { return coin.symbolUpper }
+            return symbol(for: coinID)
+        }
+        return String(key.dropFirst(5)).uppercased()
+    }
+
+    /// Sposta davvero il controvalore dall'origine alla destinazione selezionata.
+    /// Se l'origine è una crypto scala la posizione (e il suo costo), se è liquidità scala il saldo.
+    @discardableResult
+    func convertCurrency(from: String, to: String, amount: Double) throws -> String {
+        guard amount > 0 else { throw ConversionError.invalidAmount }
+        guard from != to else { throw ConversionError.sameAsset }
+
+        let sourceIsCoin = from.hasPrefix("coin:")
+        let targetIsCoin = to.hasPrefix("coin:")
+        let sourceLabel = conversionLabel(for: from)
+        let targetLabel = conversionLabel(for: to)
+
+        let usdValue: Double
+        if sourceIsCoin {
+            let coinID = String(from.dropFirst(5))
+            guard let price = marketPrice(for: coinID) else { throw ConversionError.priceUnavailable(sourceLabel) }
+            usdValue = amount * price
+        } else {
+            let code = String(from.dropFirst(5)).uppercased()
+            let rate = code == "USD" ? 1 : CurrencyService.shared.rate(for: code)
+            guard rate > 0 else { throw ConversionError.priceUnavailable(code) }
+            usdValue = amount / rate
+        }
+        guard usdValue > 0 else { throw ConversionError.invalidAmount }
+
+        var costOut = 0.0
+        if sourceIsCoin {
+            let coinID = String(from.dropFirst(5))
+            guard let index = positions.firstIndex(where: { $0.coinID == coinID }) else {
+                throw ConversionError.notHeld(sourceLabel)
+            }
+            let position = positions[index]
+            guard position.amount + 1e-9 >= amount else {
+                throw ConversionError.insufficient(sourceLabel, Fmt.amount(position.amount, decimals: 8) + " " + position.symbol)
+            }
+            costOut = position.amount > 0 ? position.costBasis * (amount / position.amount) : 0
+            let remaining = position.amount - amount
+            if remaining <= 1e-9 {
+                positions.remove(at: index)
+            } else {
+                positions[index].amount = remaining
+                positions[index].costBasis = max(0, position.costBasis - costOut)
+            }
+        } else {
+            guard cashBalance + 1e-9 >= usdValue else {
+                throw ConversionError.insufficient(sourceLabel, Fmt.fiat(cashBalance))
+            }
+            cashEntries.insert(CashEntry(amount: -usdValue, note: "Conversione in \(targetLabel)"), at: 0)
+        }
+
+        let basis = sourceIsCoin ? costOut : usdValue
+        let message: String
+        if targetIsCoin {
+            let coinID = String(to.dropFirst(5))
+            guard let price = marketPrice(for: coinID), price > 0 else {
+                throw ConversionError.priceUnavailable(targetLabel)
+            }
+            let received = usdValue / price
+            if let index = positions.firstIndex(where: { $0.coinID == coinID }) {
+                positions[index].amount += received
+                positions[index].costBasis += basis
+                positions[index].lastPrice = price
+            } else {
+                let coin = coins.first(where: { $0.id == coinID })
+                positions.append(Position(
+                    coinID: coinID,
+                    symbol: coin?.symbolUpper ?? symbol(for: coinID),
+                    name: coin?.name ?? coinID.uppercased(),
+                    image: coin?.image ?? "",
+                    amount: received,
+                    costBasis: basis,
+                    lastPrice: price,
+                    date: Date(),
+                    note: "Conversione da \(sourceLabel)"
+                ))
+            }
+            message = "\(Fmt.amount(amount, decimals: amount < 1 ? 8 : 4)) \(sourceLabel) → \(Fmt.amount(received, decimals: received < 1 ? 8 : 4)) \(targetLabel)"
+        } else {
+            let code = String(to.dropFirst(5)).uppercased()
+            let rate = code == "USD" ? 1 : CurrencyService.shared.rate(for: code)
+            let received = usdValue * rate
+            cashEntries.insert(CashEntry(amount: usdValue, note: "Conversione da \(sourceLabel)"), at: 0)
+            message = "\(Fmt.amount(amount, decimals: amount < 1 ? 8 : 4)) \(sourceLabel) → \(Fmt.currency(received, code: code, decimals: 2))"
+        }
+
+        persist()
+        return message
     }
 
     // MARK: Watch addresses
@@ -907,6 +1081,9 @@ final class AppStore: ObservableObject {
         profile = .empty
         hasProfile = false
         isUnlocked = false
+        savedCardLast4 = ""
+        savedCardHolder = ""
+        savedCardExpiry = ""
         Keychain.deletePassword(for: "primary")
         try? FileManager.default.removeItem(at: avatarURL)
         avatar = nil
@@ -942,7 +1119,10 @@ final class AppStore: ObservableObject {
             newsLastUpdate: newsLastUpdate,
             newsLastReadAt: newsLastReadAt,
             newsNotificationsEnabled: newsNotificationsEnabled,
-            newsSeenIDs: newsSeenIDs
+            newsSeenIDs: newsSeenIDs,
+            savedCardLast4: savedCardLast4,
+            savedCardHolder: savedCardHolder,
+            savedCardExpiry: savedCardExpiry
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -987,6 +1167,9 @@ final class AppStore: ObservableObject {
         newsLastReadAt = snapshot.newsLastReadAt
         newsNotificationsEnabled = snapshot.newsNotificationsEnabled ?? true
         newsSeenIDs = snapshot.newsSeenIDs ?? []
+        savedCardLast4 = snapshot.savedCardLast4 ?? ""
+        savedCardHolder = snapshot.savedCardHolder ?? ""
+        savedCardExpiry = snapshot.savedCardExpiry ?? ""
         if dailySummary {
             NotificationService.shared.scheduleDailySummary(enabled: true)
         }

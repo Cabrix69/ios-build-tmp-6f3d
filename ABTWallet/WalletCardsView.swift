@@ -470,10 +470,13 @@ struct ExpandedAssetCard: View {
     var onClose: () -> Void
     var onPass: () -> Void
 
+    @State private var showPayment = false
+
     var body: some View {
         VStack(spacing: 14) {
             AssetCardFace(card: card)
                 .frame(height: 230)
+                .overlay(alignment: .trailing) { contactlessButton }
                 .shadow(color: Color.black.opacity(0.35), radius: 18, y: 12)
 
             VStack(spacing: 0) {
@@ -517,6 +520,32 @@ struct ExpandedAssetCard: View {
                 .frame(width: 96)
             }
         }
+        .fullScreenCover(isPresented: $showPayment) {
+            ContactlessPayView(card: card)
+                .environmentObject(store)
+        }
+    }
+
+    private var contactlessButton: some View {
+        Button {
+            Haptics.tap()
+            showPayment = true
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(Color(hex: 0x0A84FF))
+                    .frame(width: 54, height: 54)
+                Circle()
+                    .stroke(Color.white.opacity(0.32), lineWidth: 1)
+                    .frame(width: 54, height: 54)
+                Image(systemName: "wave.3.right")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            .shadow(color: Color(hex: 0x0A84FF).opacity(0.5), radius: 14, y: 6)
+        }
+        .buttonStyle(ABTPressableStyle())
+        .padding(.trailing, 16)
     }
 
     private var divider: some View {

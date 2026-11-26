@@ -8,6 +8,9 @@ struct ConverterView: View {
     @State private var amountText = "1"
     @State private var fromKey = "coin:bitcoin"
     @State private var toKey = "fiat:usd"
+    @State private var showConfirm = false
+    @State private var result: String?
+    @State private var resultIsError = false
 
     private var amount: Double {
         return Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
@@ -50,6 +53,19 @@ struct ConverterView: View {
         return Fmt.currency(outputValue, code: fiatCode(toKey), decimals: 2)
     }
 
+    private var availableText: String {
+        let available = store.availableBalance(for: fromKey)
+        let label = store.conversionLabel(for: fromKey)
+        let formatted = fromKey.hasPrefix("coin:")
+            ? Fmt.amount(available, decimals: available < 1 ? 8 : 4)
+            : Fmt.currency(available, code: label, decimals: 2)
+        return "Disponibile: " + formatted + " " + label
+    }
+
+    private var canConvert: Bool {
+        return amount > 0 && fromKey != toKey
+    }
+
     private var rateLine: String {
         let one = "1 " + label(for: fromKey)
         let converted = convert(1)
@@ -75,6 +91,11 @@ struct ConverterView: View {
                     }
 
                     pickerRow(title: "Da", selection: $fromKey)
+
+                    Text(availableText)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.textTertiary)
+
                     pickerRow(title: "A", selection: $toKey)
 
                     Button {
@@ -112,7 +133,20 @@ struct ConverterView: View {
                     .padding(16)
                     .abtCard(radius: 18)
 
-                    Text("Conversione indicativa: i prezzi crypto arrivano dal ticker spot, i cambi fiat dal servizio di cambio. Non esegue ordini né movimenti di fondi.")
+                    if let result = result {
+                        InlineBanner(kind: resultIsError ? .error : .success, message: result)
+                    }
+
+                    Button {
+                        showConfirm = true
+                    } label: {
+                        Label("Converti", systemImage: "arrow.left.arrow.right")
+                    }
+                    .buttonStyle(ABTPrimaryButtonStyle())
+                    .disabled(!canConvert)
+                    .opacity(canConvert ? 1 : 0.45)
+
+                    Text("La conversione sposta davvero il controvalore nel portafoglio: scala la posizione o la liquidità di partenza e accredita la valuta scelta. I prezzi arrivano dal ticker spot, i cambi fiat dal servizio di cambio; nessun ordine viene inviato a un exchange.")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                         .multilineTextAlignment(.center)
@@ -121,6 +155,25 @@ struct ConverterView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 26)
             }
+        }
+        .alert("Confermi la conversione?", isPresented: $showConfirm) {
+            Button("Converti") { applyConversion() }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("\(amountText) \(label(for: fromKey)) → \(outputText)\n\nLa posizione o la liquidità di partenza verrà ridotta di questo importo.")
+        }
+    }
+
+    private func applyConversion() {
+        do {
+            result = "Convertiti " + (try store.convertCurrency(from: fromKey, to: toKey, amount: amount))
+            resultIsError = false
+            Haptics.success()
+            amountText = "1"
+        } catch {
+            result = error.localizedDescription
+            resultIsError = true
+            Haptics.warning()
         }
     }
 

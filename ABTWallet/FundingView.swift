@@ -35,22 +35,103 @@ struct FundingView: View {
                 case .methods:
                     methodsStep
                 case .card:
-                    CardConnectForm(
-                        onConnected: {
-                            withAnimation(.easeInOut(duration: 0.2)) { step = .cash }
-                        },
-                        onClose: { dismiss() }
-                    )
-                    .environmentObject(store)
+                    if store.hasSavedCard {
+                        savedCardStep
+                    } else {
+                        CardConnectForm(
+                            onConnected: {
+                                withAnimation(.easeInOut(duration: 0.2)) { step = .cash }
+                            },
+                            onClose: { dismiss() }
+                        )
+                        .environmentObject(store)
+                    }
                 case .cash:
                     cashStep
                 }
+            }
+        }
+        .onAppear {
+            if !store.hasSavedCard {
+                step = .card
             }
         }
         .alert("Bonifico non disponibile", isPresented: $showBankInfo) {
             Button("OK", role: .cancel) {}
         } message: {
             Text("ABT Wallet non ha un conto e non accetta bonifici: la voce è solo descrittiva.")
+        }
+    }
+
+    private var savedCardStep: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            InlineBanner(
+                kind: .info,
+                message: "Prima di aggiungere fondi chiediamo i dati della carta. Sono salvati solo sul dispositivo come ultime 4 cifre, intestatario e scadenza: nessun addebito, nessun invio a server."
+            )
+
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Image(systemName: "wave.3.right")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.9))
+                    Spacer()
+                    Text("ABT")
+                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white)
+                }
+                Text(store.savedCardMasked)
+                    .font(.system(size: 18, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(.white)
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("INTESTATARIO")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(.white.opacity(0.6))
+                        Text(store.savedCardHolder.isEmpty ? "—" : store.savedCardHolder)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("SCADENZA")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(.white.opacity(0.6))
+                        Text(store.savedCardExpiry.isEmpty ? "—" : store.savedCardExpiry)
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(.white)
+                    }
+                }
+            }
+            .padding(16)
+            .frame(height: 176)
+            .frame(maxWidth: .infinity)
+            .background(
+                LinearGradient(
+                    colors: [Color(hex: 0x1B5CFF), Color(hex: 0x0B2E7A)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(Color.white.opacity(0.12), lineWidth: 1)
+            )
+
+            Button("Continua") {
+                withAnimation(.easeInOut(duration: 0.2)) { step = .cash }
+            }
+            .buttonStyle(ABTPrimaryButtonStyle())
+
+            Button("Usa un'altra carta") {
+                store.removeSavedCard()
+                Haptics.tap()
+            }
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Palette.textTertiary)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -67,7 +148,7 @@ struct FundingView: View {
                 methodRow(
                     icon: "creditcard.fill",
                     title: "Carta di credito o debito",
-                    subtitle: "Numero, intestatario, scadenza e CVV"
+                    subtitle: store.hasSavedCard ? "Carta •••• \(store.savedCardLast4) collegata" : "Numero, intestatario, scadenza e CVV"
                 )
             }
             .buttonStyle(ABTPressableStyle())
@@ -208,6 +289,7 @@ struct CardConnectForm: View {
             }
 
             Button("Collega carta") {
+                store.saveCard(number: number, holder: holder, expiry: expiry)
                 showConnected = true
                 Haptics.success()
             }
