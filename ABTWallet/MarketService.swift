@@ -455,18 +455,167 @@ struct ChainService {
         }
         let lamports = decoded.result?.value ?? 0
         let amount = lamports / 1_000_000_000
-        if amount <= 0 { return [] }
-        return [
-            WatchedHolding(
-                id: "solana",
-                coinID: "solana",
-                symbol: "SOL",
-                name: "Solana",
-                amount: amount,
-                price: nil,
-                sourceChain: .solana,
-                contract: nil
+        var holdings: [WatchedHolding] = []
+        if amount > 0 {
+            holdings.append(
+                WatchedHolding(
+                    id: "solana",
+                    coinID: "solana",
+                    symbol: "SOL",
+                    name: "Solana",
+                    amount: amount,
+                    price: nil,
+                    sourceChain: .solana,
+                    contract: nil
+                )
             )
+        }
+        holdings.append(contentsOf: await splTokenHoldings(address))
+        return holdings
+    }
+
+    // MARK: SPL tokens
+
+    private struct SolanaTokenAccounts: Decodable {
+        struct Result: Decodable {
+            let value: [Item]?
+        }
+        struct Item: Decodable {
+            struct Account: Decodable {
+                struct DataField: Decodable {
+                    struct Parsed: Decodable {
+                        struct Info: Decodable {
+                            struct TokenAmount: Decodable {
+                                let uiAmount: Double?
+                                let decimals: Int?
+                            }
+                            let mint: String?
+                            let tokenAmount: TokenAmount?
+                        }
+                        let info: Info?
+                    }
+                    let parsed: Parsed?
+                }
+                let data: DataField?
+            }
+            let account: Account?
+        }
+        let result: Result?
+    }
+
+    private struct JupiterTokenInfo: Decodable {
+        let id: String?
+        let symbol: String?
+        let name: String?
+    }
+
+    private struct JupiterPrice: Decodable {
+        let usdPrice: Double?
+    }
+
+    private func splTokenHoldings(_ owner: String) async -> [WatchedHolding] {
+        var mints: [String: Double] = [:]
+        let programs = [
+            "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
         ]
+        for program in programs {
+            guard let url = URL(string: "https://api.mainnet-beta.solana.com") else { continue }
+            let payload: [String: Any] = [
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "getTokenAccountsByOwner",
+                "params": [
+                    owner,
+                    ["programId": program],
+                    ["encoding": "jsonParsed"]
+                ]
+            ]
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+            guard let data = try? await limitedData(for: request, maxBytes: 3_000_000),
+                  let decoded = try? JSONDecoder().decode(SolanaTokenAccounts.self, from: data) else {
+                continue
+            }
+            for item in decoded.result?.value ?? [] {
+                guard let amount = item.account?.data?.parsed?.info?.tokenAmount?.uiAmount,
+                      amount > 0.0000001,
+                      let mint = item.account?.data?.parsed?.info?.mint else { continue }
+                mints[mint, default: 0] += amount
+            }
+            if mints.count >= 12 { break }
+        }
+        guard !mints.isEmpty else { return [] }
+
+        let limitedMints = Array(mints.keys.prefix(12))
+        var names: [String: (symbol: String, name: String)] = [:]
+        for mint in limitedMints {
+            guard let encoded = mint.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                  let url = URL(string: "https://lite-api.jup.ag/tokens/v2/search?query=\(encoded)") else { continue }
+            var request = URLRequest(url: url)
+            request.setValue("ABTWallet/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+            guard let (data, response) = try? await session.data(for: request),
+                  let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  let tokens = try? JSONDecoder().decode([JupiterTokenInfo].self, from: data),
+                  let token = tokens.first else { continue }
+            names[mint] = (
+                symbol: (token.symbol ?? Self.shortMint(mint)).uppercased(),
+                name: token.name ?? "Token SPL"
+            )
+        }
+
+        var prices: [String: Double] = [:]
+        let joined = limitedMints.joined(separator: ",")
+        if let encoded = joined.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+           let url = URL(string: "https://lite-api.jup.ag/price/v3?ids=\(encoded)") {
+            var request = URLRequest(url: url)
+            request.setValue("ABTWallet/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+            if let (data, response) = try? await session.data(for: request),
+               let http = response as? HTTPURLResponse, http.statusCode == 200,
+               let decoded = try? JSONDecoder().decode([String: JupiterPrice].self, from: data) {
+                for (mint, price) in decoded {
+                    if let usd = price.usdPrice, usd > 0 {
+                        prices[mint] = usd
+                    }
+                }
+            }
+        }
+
+        return limitedMints.compactMap { mint in
+            guard let amount = mints[mint], amount > 0 else { return nil }
+            let meta = names[mint] ?? (symbol: Self.shortMint(mint), name: "Token SPL")
+            return WatchedHolding(
+                id: "sol:" + mint,
+                coinID: "sol:" + mint,
+                symbol: meta.symbol,
+                name: meta.name,
+                amount: amount,
+                price: prices[mint],
+                sourceChain: .solana,
+                contract: mint
+            )
+        }
+    }
+
+    private func limitedData(for request: URLRequest, maxBytes: Int) async throws -> Data {
+        let (bytes, response) = try await session.bytes(for: request)
+        if let http = response as? HTTPURLResponse, http.statusCode != 200 {
+            throw ServiceError.http(http.statusCode)
+        }
+        var data = Data()
+        data.reserveCapacity(32_000)
+        for try await byte in bytes {
+            data.append(byte)
+            if data.count > maxBytes {
+                throw ServiceError.network("Troppi token da leggere in una volta.")
+            }
+        }
+        return data
+    }
+
+    private static func shortMint(_ mint: String) -> String {
+        return String(mint.prefix(4)) + "…" + String(mint.suffix(4))
     }
 }
