@@ -181,7 +181,7 @@ struct CompareWalletsView: View {
                 ownerTag: store.displayOwnerTag,
                 isYou: true,
                 portfolioUSD: store.totalValue,
-                tagColor: store.ownerTagHex
+                tagColor: store.ownerTagColorHex
             )
         ]
         list.append(contentsOf: UserDirectoryView.community)
