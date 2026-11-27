@@ -26,6 +26,8 @@ struct AssetCard: Identifiable, Hashable {
     let nickname: String
     let colorOverride: UInt32?
     let isFrozen: Bool
+    /// Circuito bancario (solo carta multivaluta, letto dal BIN della carta dei fondi).
+    let network: CardNetwork?
 
     var addressLabel: String {
         address.isEmpty ? "Nessun indirizzo" : Fmt.shortAddress(address, keep: 6)
@@ -97,7 +99,8 @@ struct WalletCardsView: View {
                 ownerTagColor: store.ownerTagColorHex,
                 nickname: store.nickname(for: LiquidityCard.id),
                 colorOverride: store.cardColor(LiquidityCard.id),
-                isFrozen: store.isCardFrozen(LiquidityCard.id)
+                isFrozen: store.isCardFrozen(LiquidityCard.id),
+                network: store.activeCardNetwork
             ))
         }
         list.append(contentsOf: store.positions.map { position in
@@ -119,7 +122,8 @@ struct WalletCardsView: View {
                 ownerTagColor: store.ownerTagColorHex,
                 nickname: store.nickname(for: position.id),
                 colorOverride: store.cardColor(position.id),
-                isFrozen: store.isCardFrozen(position.id)
+                isFrozen: store.isCardFrozen(position.id),
+                network: nil
             )
         })
         return list
@@ -197,7 +201,7 @@ struct WalletCardsView: View {
                         card: expanded,
                         cards: filteredCards,
                         onClose: {
-                            withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                            withAnimation(.spring(response: 0.26, dampingFraction: 0.86)) {
                                 expandedID = nil
                             }
                         },
@@ -307,11 +311,10 @@ struct WalletCardsView: View {
                 VStack(spacing: 10) {
                     AssetCardFace(card: card)
                         .frame(height: 190)
-                        .cardTilt()
                         .shadow(color: Color.black.opacity(0.3), radius: 14, y: 8)
                         .onTapGesture {
                             Haptics.tap()
-                            withAnimation(Motion.smooth) { expandedID = card.id }
+                            withAnimation(.easeOut(duration: 0.18)) { expandedID = card.id }
                         }
                         .contextMenu {
                             if !coinID(for: card.id).isEmpty {
@@ -395,7 +398,7 @@ struct WalletCardsView: View {
             ForEach(Array(visible.enumerated()).reversed(), id: \.element.id) { index, card in
                 AssetCardFace(card: card)
                     .frame(height: 230)
-                    .cardTilt(index == 0 ? 18 : 8)
+                    .cardTilt(index == 0 ? 16 : 0)
                     .scaleEffect(index == 0 ? 1 : 1 - CGFloat(index) * 0.045, anchor: .top)
                     .offset(y: CGFloat(index) * 46 + (index == 0 ? dragOffset : 0))
                     .zIndex(Double(100 - index))
@@ -403,12 +406,12 @@ struct WalletCardsView: View {
                     .onTapGesture {
                         if index == 0 {
                             Haptics.tap()
-                            withAnimation(.spring(response: 0.36, dampingFraction: 0.84)) {
+                            withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
                                 expandedID = card.id
                             }
                         } else {
                             Haptics.tap()
-                            withAnimation(.spring(response: 0.34, dampingFraction: 0.85)) {
+                            withAnimation(.spring(response: 0.26, dampingFraction: 0.85)) {
                                 order.removeAll { $0 == card.id }
                                 order.insert(card.id, at: 0)
                                 persistOrder()
@@ -446,7 +449,7 @@ struct WalletCardsView: View {
                 guard isTop, expandedID == nil else { return }
                 if value.translation.height < -60 {
                     Haptics.tap()
-                    withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+                    withAnimation(.spring(response: 0.26, dampingFraction: 0.82)) {
                         order.removeAll { $0 == card.id }
                         order.append(card.id)
                         dragOffset = 0
@@ -466,6 +469,11 @@ struct WalletCardsView: View {
 struct AssetCardFace: View {
     let card: AssetCard
     @ObservedObject private var logos = AssetLogoStore.shared
+    @ObservedObject private var art = LiquidityCardArt.shared
+
+    private var showsCustomArt: Bool {
+        return card.id == LiquidityCard.id && art.image != nil
+    }
 
     private var theme: AssetCardTheme {
         AssetCardTheme(
@@ -483,6 +491,20 @@ struct AssetCardFace: View {
                 .fill(theme.gradient)
 
             pattern(theme)
+
+            if let picture = art.image, showsCustomArt {
+                Image(uiImage: picture)
+                    .resizable()
+                    .scaledToFill()
+                    .overlay(
+                        LinearGradient(
+                            colors: [Color.black.opacity(0.52), Color.black.opacity(0.18)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .allowsHitTesting(false)
+            }
 
             logo(theme)
 
@@ -605,6 +627,16 @@ struct AssetCardFace: View {
                         .foregroundStyle(ink.opacity(0.66))
                 }
                 Spacer()
+                if let network = card.network {
+                    Text(network.badge)
+                        .font(.system(size: 9, weight: .heavy, design: .rounded))
+                        .foregroundStyle(ink)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(ink.opacity(0.14), in: Capsule())
+                        .overlay(Capsule().stroke(ink.opacity(0.24), lineWidth: 1))
+                        .padding(.trailing, 4)
+                }
                 if card.isFrozen {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 10, weight: .bold))

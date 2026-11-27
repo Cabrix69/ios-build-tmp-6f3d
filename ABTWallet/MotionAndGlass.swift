@@ -5,10 +5,10 @@ import CoreMotion
 // MARK: - Animazioni condivise
 
 enum Motion {
-    static let smooth = Animation.spring(response: 0.42, dampingFraction: 0.86)
-    static let quick = Animation.spring(response: 0.26, dampingFraction: 0.9)
-    static let gentle = Animation.easeInOut(duration: 0.24)
-    static let card = Animation.spring(response: 0.5, dampingFraction: 0.8)
+    static let smooth = Animation.spring(response: 0.3, dampingFraction: 0.9)
+    static let quick = Animation.spring(response: 0.22, dampingFraction: 0.92)
+    static let gentle = Animation.easeInOut(duration: 0.18)
+    static let card = Animation.spring(response: 0.34, dampingFraction: 0.85)
 }
 
 // MARK: - Inclinazione con il giroscopio
@@ -60,7 +60,11 @@ struct CardTiltModifier: ViewModifier {
                 axis: (x: 1, y: 0, z: 0),
                 perspective: 0.5
             )
-            .onAppear { motion.start() }
+            .onAppear {
+                // Solo la carta in primo piano legge il giroscopio: evita decine di
+                // aggiornamenti al secondo quando l'elenco è lungo.
+                if intensity > 0 { motion.start() }
+            }
             .onDisappear { motion.stop() }
     }
 }

@@ -428,10 +428,13 @@ final class AppStore: ObservableObject {
     @Published var savedCardLast4 = ""
     @Published var savedCardHolder = ""
     @Published var savedCardExpiry = ""
+    /// Primi 6 numeri della carta: bastano per il circuito, il PAN completo non viene mai salvato.
+    @Published var savedCardBIN = ""
     // Carta usata solo per la sessione, quando "Memorizza dati" è deselezionato.
     @Published var sessionCardLast4 = ""
     @Published var sessionCardHolder = ""
     @Published var sessionCardExpiry = ""
+    @Published var sessionCardBIN = ""
     @Published var payments: [PaymentRecord] = []
     @Published var conversions: [ConversionRecord] = []
     @Published var cardOrder: [String] = []
@@ -534,6 +537,7 @@ final class AppStore: ObservableObject {
         var savedCardLast4: String?
         var savedCardHolder: String?
         var savedCardExpiry: String?
+        var savedCardBIN: String?
         var ownerTag: String?
         var ownerTagColorHex: UInt32?
         var payments: [PaymentRecord]?
@@ -856,29 +860,41 @@ final class AppStore: ObservableObject {
     func saveCard(number: String, holder: String, expiry: String, remember: Bool = true) {
         let digits = number.filter { $0.isNumber }
         let last4 = String(digits.suffix(4))
+        let bin = String(digits.prefix(6))
         let cleanHolder = holder.trimmingCharacters(in: .whitespaces)
         if remember {
             savedCardLast4 = last4
             savedCardHolder = cleanHolder
             savedCardExpiry = expiry
+            savedCardBIN = bin
             sessionCardLast4 = ""
             sessionCardHolder = ""
             sessionCardExpiry = ""
+            sessionCardBIN = ""
         } else {
             sessionCardLast4 = last4
             sessionCardHolder = cleanHolder
             sessionCardExpiry = expiry
+            sessionCardBIN = bin
         }
         persist()
+    }
+
+    /// Circuito della carta usata per i fondi, riconosciuto dai primi numeri.
+    var activeCardNetwork: CardNetwork? {
+        let bin = sessionCardBIN.isEmpty ? savedCardBIN : sessionCardBIN
+        return CardNetwork.detect(bin)
     }
 
     func removeSavedCard() {
         savedCardLast4 = ""
         savedCardHolder = ""
         savedCardExpiry = ""
+        savedCardBIN = ""
         sessionCardLast4 = ""
         sessionCardHolder = ""
         sessionCardExpiry = ""
+        sessionCardBIN = ""
         persist()
     }
 
@@ -1530,6 +1546,11 @@ final class AppStore: ObservableObject {
         savedCardLast4 = ""
         savedCardHolder = ""
         savedCardExpiry = ""
+        savedCardBIN = ""
+        sessionCardLast4 = ""
+        sessionCardHolder = ""
+        sessionCardExpiry = ""
+        sessionCardBIN = ""
         recurringPayments = []
         savingsGoals = []
         archivedPositions = []
@@ -1946,6 +1967,7 @@ final class AppStore: ObservableObject {
             savedCardLast4: savedCardLast4,
             savedCardHolder: savedCardHolder,
             savedCardExpiry: savedCardExpiry,
+            savedCardBIN: savedCardBIN,
             ownerTag: ownerTag,
             ownerTagColorHex: ownerTagColorHex,
             payments: payments,
@@ -2068,6 +2090,7 @@ final class AppStore: ObservableObject {
         savedCardLast4 = snapshot.savedCardLast4 ?? ""
         savedCardHolder = snapshot.savedCardHolder ?? ""
         savedCardExpiry = snapshot.savedCardExpiry ?? ""
+        savedCardBIN = snapshot.savedCardBIN ?? ""
         if dailySummary {
             NotificationService.shared.scheduleDailySummary(enabled: true)
         }

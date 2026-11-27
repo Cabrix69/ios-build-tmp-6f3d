@@ -320,9 +320,20 @@ struct CardConnectForm: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.9))
                 Spacer()
-                Text("ABT")
-                    .font(.system(size: 14, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
+                if let network = CardNetwork.detect(digits) {
+                    Text(network.badge)
+                        .font(.system(size: 11, weight: .heavy, design: .rounded))
+                        .tracking(0.4)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Color.white.opacity(0.18), in: Capsule())
+                        .overlay(Capsule().stroke(Color.white.opacity(0.25), lineWidth: 1))
+                } else {
+                    Text("ABT")
+                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white)
+                }
             }
             Text(maskedNumber)
                 .font(.system(size: 18, weight: .semibold, design: .monospaced))
