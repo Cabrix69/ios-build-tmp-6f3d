@@ -64,11 +64,11 @@ struct InfoView: View {
         VStack(alignment: .leading, spacing: 12) {
             article(
                 title: "Dati salvati solo sul dispositivo",
-                text: "Profilo, posizioni, liquidità, indirizzi, avvisi e impostazioni restano nella memoria dell'app. La password è un hash SHA-256 con salt nel Portachiavi iOS. Non esiste un account cloud e nulla viene sincronizzato."
+                text: "Profilo, posizioni, liquidità, indirizzi, avvisi e impostazioni restano nella memoria dell'app. Il codice a 6 cifre è un hash SHA-256 con salt nel Portachiavi iOS. Non esiste un account cloud e nulla viene sincronizzato."
             )
             article(
                 title: "Richieste di rete",
-                text: "Prezzi e dati di mercato: CoinGecko. Prezzi spot ogni secondo: Binance. Cambi valuta: Coinbase e open.er-api. Saldi degli indirizzi: Blockstream (Bitcoin), Blockscout (Ethereum), RPC pubblico Solana. A questi servizi vengono inviati solo gli identificativi necessari (coin o indirizzo pubblico), mai il profilo o la password."
+                text: "Prezzi e dati di mercato: CoinGecko. Prezzi spot ogni secondo: Binance. Cambi valuta: Coinbase e open.er-api. Saldi degli indirizzi: Blockstream (Bitcoin), Blockscout (Ethereum), RPC pubblico Solana. A questi servizi vengono inviati solo gli identificativi necessari (coin o indirizzo pubblico), mai il profilo o il codice."
             )
             article(
                 title: "Notifiche e permessi",

@@ -560,7 +560,7 @@ struct OnboardingTourView: View {
         Step(icon: "chart.pie.fill", title: "La tua Home", text: "Il valore totale, il P&L e gli acquisti sono sempre in cima. Aggiungi una posizione con quantità e prezzo di acquisto."),
         Step(icon: "creditcard.fill", title: "Carte e ABT Pay", text: "Ogni asset diventa una carta. In Carte puoi bloccarla, cambiarne colore e pagare contactless con importo, esercente e ricevuta."),
         Step(icon: "arrow.left.arrow.right", title: "Converti e vendi", text: "Conversioni reali con fee configurabile, storico e regole automatiche. Vendi tutto o solo una percentuale."),
-        Step(icon: "gearshape.fill", title: "Sicurezza", text: "Password, Face ID, PIN dei pagamenti, blocco automatico e backup cifrato. Il resto lo trovi in Impostazioni e Strumenti.")
+        Step(icon: "gearshape.fill", title: "Sicurezza", text: "Codice a 6 cifre, Face ID, PIN dei pagamenti, blocco automatico e backup cifrato. Il resto lo trovi in Impostazioni e Strumenti.")
     ]
 
     var body: some View {

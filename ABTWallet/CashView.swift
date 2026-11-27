@@ -30,11 +30,6 @@ struct CashForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InlineBanner(
-                kind: .info,
-                message: "Importo dichiarato manualmente: serve solo a tenere traccia della liquidità che hai. Non è collegato a carte, conti o pagamenti reali."
-            )
-
             VStack(alignment: .leading, spacing: 7) {
                 Text("Importo (\(Fmt.code.uppercased()))")
                     .font(.system(size: 12, weight: .medium))
@@ -115,17 +110,32 @@ struct AddCashView: View {
     var body: some View {
         SheetShell(
             title: mode == .add ? "Aggiungi contanti" : "Rimuovi contanti",
-            subtitle: "Saldo dichiarato da te"
+            subtitle: needsCard ? "Prima collega una carta" : "Saldo dichiarato da te"
         ) {
             ScrollView {
-                CashForm(mode: mode) {
-                    dismiss()
+                if needsCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        InlineBanner(
+                            kind: .info,
+                            message: "Per aggiungere fondi chiediamo i dati della carta di credito o debito. Numero completo e CVV non vengono conservati."
+                        )
+                        CardConnectForm(onConnected: {}, onClose: { dismiss() })
+                            .environmentObject(store)
+                    }
+                } else {
+                    CashForm(mode: mode) {
+                        dismiss()
+                    }
+                    .environmentObject(store)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 24)
                 }
-                .environmentObject(store)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
             }
         }
+    }
+
+    private var needsCard: Bool {
+        return mode == .add && !store.hasSavedCard
     }
 }
 

@@ -182,11 +182,6 @@ struct WalletCardsView: View {
                 } else {
                     cardStack
                     hint
-                    if let top = filteredCards.first {
-                        CardTransactionsView(cardID: top.id, limit: 4)
-                            .environmentObject(store)
-                            .padding(.top, 4)
-                    }
                 }
             }
             .padding(.horizontal, 18)
@@ -307,8 +302,7 @@ struct WalletCardsView: View {
                                 Label("Porta in cima", systemImage: "arrow.up.to.line")
                             }
                         }
-                    CardTransactionsView(cardID: card.id, limit: 3)
-                        .environmentObject(store)
+
                 }
             }
         }
@@ -779,15 +773,8 @@ struct ExpandedAssetCard: View {
                 .frame(width: 84)
             }
 
-            Button {
-                showPayment = true
-            } label: {
-                Label(L10n.t("Paga contactless", "Pay contactless"), systemImage: "wave.3.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0x0A84FF))
-            }
-            .buttonStyle(ABTPressableStyle())
-            .frame(maxWidth: .infinity)
+            CardTransactionsView(cardID: card.id, limit: 5)
+                .environmentObject(store)
         }
         .fullScreenCover(isPresented: $showPayment) {
             ContactlessPayView(card: card, cards: cards)

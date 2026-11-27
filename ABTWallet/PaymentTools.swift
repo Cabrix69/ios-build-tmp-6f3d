@@ -12,7 +12,7 @@ struct PaymentPinPrompt: View {
     @State private var error: String?
 
     var body: some View {
-        SheetShell(title: "PIN pagamenti", subtitle: "Autorizzazione separata dalla password") {
+        SheetShell(title: "PIN pagamenti", subtitle: "Autorizzazione separata dal codice dell'app") {
             VStack(alignment: .leading, spacing: 14) {
                 SecureField("", text: $pin, prompt: Text("PIN a 4-6 cifre").foregroundStyle(Palette.textTertiary))
                     .keyboardType(.numberPad)

@@ -35,7 +35,7 @@ struct SettingsView: View {
     @State private var showNotifications = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.2") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.3") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -210,7 +210,7 @@ struct SettingsView: View {
                 toggleBiometrics()
             }
             divider
-            SettingsRow(icon: "lock.rotation", title: "Cambia password") {
+            SettingsRow(icon: "lock.rotation", title: "Cambia codice") {
                 showChangePassword = true
             }
             divider
@@ -520,7 +520,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.2 (18)")
+                    Text("Versione 2.3 (19)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -684,7 +684,7 @@ struct SettingsView: View {
 
     private func toggleBiometrics() {
         if !Biometrics.available {
-            biometricMessage = "Questo dispositivo non ha \(Biometrics.label) configurato. Puoi comunque usare la password."
+            biometricMessage = "Questo dispositivo non ha \(Biometrics.label) configurato. Puoi comunque usare il codice a 6 cifre."
             return
         }
         if store.faceIDEnabled {
@@ -877,37 +877,37 @@ struct ChangePasswordView: View {
     @State private var error: String?
 
     var body: some View {
-        SheetShell(title: "Cambia password", subtitle: "Serve la password attuale") {
+        SheetShell(title: "Cambia codice", subtitle: "Serve il codice attuale") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    secureField("Password attuale", $current)
-                    secureField("Nuova password", $newPassword)
-                    secureField("Conferma nuova password", $confirm)
+                    secureField("Codice attuale", $current)
+                    secureField("Nuovo codice a 6 cifre", $newPassword)
+                    secureField("Conferma nuovo codice", $confirm)
 
                     if let error = error {
                         InlineBanner(kind: .error, message: error)
                     }
 
-                    Button("Aggiorna password") {
-                        guard newPassword.count >= 6 else {
-                            error = "La nuova password deve avere almeno 6 caratteri."
+                    Button("Aggiorna codice") {
+                        guard newPassword.count == 6, newPassword.allSatisfy({ $0.isNumber }) else {
+                            error = "Il nuovo codice deve avere esattamente 6 cifre."
                             return
                         }
                         guard newPassword == confirm else {
-                            error = "Le password non coincidono."
+                            error = "I codici non coincidono."
                             return
                         }
                         if store.changePassword(current: current, new: newPassword) {
                             Haptics.success()
                             dismiss()
                         } else {
-                            error = "Password attuale errata."
+                            error = "Codice attuale errato."
                             Haptics.warning()
                         }
                     }
                     .buttonStyle(ABTPrimaryButtonStyle())
 
-                    Text("La password è salvata come hash SHA-256 con salt nel Portachiavi di iOS e non lascia il dispositivo.")
+                    Text("Il codice è salvato come hash SHA-256 con salt nel Portachiavi di iOS e non lascia il dispositivo.")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -923,13 +923,17 @@ struct ChangePasswordView: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Palette.textSecondary)
             SecureField("", text: text, prompt: Text("••••••").foregroundStyle(Palette.textTertiary))
-                .font(.system(size: 15))
+                .keyboardType(.numberPad)
+                .font(.system(size: 20, weight: .bold, design: .monospaced))
                 .foregroundStyle(Palette.text)
-                .textContentType(.newPassword)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 13)
                 .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+                .onChange(of: text.wrappedValue) { _, value in
+                    let filtered = String(value.filter { $0.isNumber }.prefix(6))
+                    if filtered != value { text.wrappedValue = filtered }
+                }
         }
     }
 }

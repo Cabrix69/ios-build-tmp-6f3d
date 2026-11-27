@@ -69,16 +69,26 @@ struct OnboardingView: View {
                         .foregroundStyle(Palette.text)
                 }
 
-                field(title: "Password") {
-                    SecureField("", text: $password, prompt: Text("almeno 6 caratteri").foregroundStyle(Palette.textTertiary))
-                        .font(.system(size: 15, weight: .medium))
+                field(title: "Codice a 6 cifre") {
+                    SecureField("", text: $password, prompt: Text("6 cifre").foregroundStyle(Palette.textTertiary))
+                        .keyboardType(.numberPad)
+                        .font(.system(size: 20, weight: .bold, design: .monospaced))
                         .foregroundStyle(Palette.text)
+                        .onChange(of: password) { _, value in
+                            let filtered = String(value.filter { $0.isNumber }.prefix(6))
+                            if filtered != value { password = filtered }
+                        }
                 }
 
-                field(title: "Conferma password") {
-                    SecureField("", text: $confirm, prompt: Text("ripeti la password").foregroundStyle(Palette.textTertiary))
-                        .font(.system(size: 15, weight: .medium))
+                field(title: "Conferma codice") {
+                    SecureField("", text: $confirm, prompt: Text("ripeti il codice").foregroundStyle(Palette.textTertiary))
+                        .keyboardType(.numberPad)
+                        .font(.system(size: 20, weight: .bold, design: .monospaced))
                         .foregroundStyle(Palette.text)
+                        .onChange(of: confirm) { _, value in
+                            let filtered = String(value.filter { $0.isNumber }.prefix(6))
+                            if filtered != value { confirm = filtered }
+                        }
                 }
 
                 if let error = error {
@@ -90,7 +100,7 @@ struct OnboardingView: View {
                 }
                 .buttonStyle(ABTPrimaryButtonStyle())
 
-                Text("La password resta sul dispositivo, salvata come hash nel Portachiavi di iOS. Non viene inviata da nessuna parte.")
+                Text("Il codice resta sul dispositivo, salvato come hash nel Portachiavi di iOS. Non viene inviato da nessuna parte.")
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.textTertiary)
             }
@@ -117,7 +127,7 @@ struct OnboardingView: View {
             Text("Come vuoi essere chiamato?")
                 .font(.system(size: 26, weight: .bold))
                 .foregroundStyle(Palette.text)
-            Text("Servono nome, email e password: nessuna frase di recupero, nessun wallet.")
+            Text("Servono nome, email e un codice a 6 cifre: nessuna frase di recupero, nessun wallet.")
                 .font(.system(size: 14))
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -181,13 +191,13 @@ struct OnboardingView: View {
             Haptics.warning()
             return
         }
-        if password.count < 6 {
-            error = "La password deve avere almeno 6 caratteri."
+        if password.count != 6 || !password.allSatisfy({ $0.isNumber }) {
+            error = "Il codice deve avere esattamente 6 cifre."
             Haptics.warning()
             return
         }
         if password != confirm {
-            error = "Le password non coincidono."
+            error = "I codici non coincidono."
             Haptics.warning()
             return
         }
@@ -206,8 +216,8 @@ struct OnboardingView: View {
                 .foregroundStyle(Palette.text)
                 .padding(.top, 18)
             Text(Biometrics.available
-                 ? "Sblocca ABT Wallet con \(Biometrics.label) invece di digitare la password. Puoi cambiare questa scelta dalle impostazioni."
-                 : "Questo dispositivo non ha sensori biometrici configurati. Userai la password per sbloccare l'app.")
+                 ? "Sblocca ABT Wallet con \(Biometrics.label) invece di digitare il codice a 6 cifre. Puoi cambiare questa scelta dalle impostazioni."
+                 : "Questo dispositivo non ha sensori biometrici configurati. Userai il codice a 6 cifre per sbloccare l'app.")
                 .font(.system(size: 14))
                 .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)
@@ -234,7 +244,7 @@ struct OnboardingView: View {
     private func finish(withBiometrics: Bool) {
         let name = username.trimmingCharacters(in: .whitespacesAndNewlines)
         let mail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        store.createProfile(username: name, email: mail, password: password, faceID: withBiometrics, avatar: avatarImage)
+        store.createProfile(username: name, email: mail, code: password, faceID: withBiometrics, avatar: avatarImage)
         if withBiometrics {
             Task {
                 _ = await Biometrics.authenticate(reason: "Conferma l'attivazione di \(Biometrics.label)")
@@ -250,7 +260,7 @@ private struct WelcomeStep: View {
     private let features: [(String, String, String)] = [
         ("chart.line.uptrend.xyaxis", "Prezzi in tempo reale", "Dati di mercato CoinGecko aggiornati automaticamente."),
         ("wallet.pass", "Portafoglio vero", "Inserisci le posizioni che possiedi o collega un indirizzo pubblico."),
-        ("faceid", "Protetto da \(Biometrics.label)", "Blocco all'avvio con \(Biometrics.label) e password.")
+        ("faceid", "Protetto da \(Biometrics.label)", "Blocco all'avvio con \(Biometrics.label) e codice a 6 cifre.")
     ]
 
     var body: some View {
@@ -308,7 +318,12 @@ private struct WelcomeStep: View {
 
 struct LockView: View {
     @EnvironmentObject private var store: AppStore
-    @State private var password = ""
+    @State private var code = ""
+    @State private var showLegacy = false
+    @State private var legacy = ""
+    @State private var needsNewCode = false
+    @State private var newCode = ""
+    @State private var newCodeConfirm = ""
     @State private var error: String?
     @State private var isAuthenticating = false
     @State private var showReset = false
@@ -324,27 +339,35 @@ struct LockView: View {
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(Palette.text)
                 .padding(.top, 14)
-            Text("Sblocca per continuare")
+            Text(store.faceIDEnabled && Biometrics.available ? "Inserisci il codice a 6 cifre o usa \(Biometrics.label)" : "Inserisci il codice a 6 cifre")
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.textSecondary)
+                .multilineTextAlignment(.center)
                 .padding(.top, 3)
+                .padding(.horizontal, 24)
 
             VStack(spacing: 10) {
-                SecureField("", text: $password, prompt: Text("Password").foregroundStyle(Palette.textTertiary))
-                    .textContentType(.password)
-                    .font(.system(size: 15))
+                SecureField("", text: $code, prompt: Text("Codice a 6 cifre").foregroundStyle(Palette.textTertiary))
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.center)
+                    .font(.system(size: 24, weight: .bold, design: .monospaced))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 14)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+                    .onChange(of: code) { _, value in
+                        let filtered = String(value.filter { $0.isNumber }.prefix(6))
+                        if filtered != value { code = filtered }
+                        if filtered.count == 6, lockoutRemaining == 0 { unlock() }
+                    }
 
                 Button("Sblocca") {
                     unlock()
                 }
                 .buttonStyle(ABTPrimaryButtonStyle())
-                .disabled(lockoutRemaining > 0)
-                .opacity(lockoutRemaining > 0 ? 0.5 : 1)
+                .disabled(lockoutRemaining > 0 || code.count < 6)
+                .opacity(lockoutRemaining > 0 || code.count < 6 ? 0.5 : 1)
 
                 if let error = error {
                     Text(error)
@@ -368,7 +391,57 @@ struct LockView: View {
                     .padding(.top, 4)
                 }
 
-                Button("Non ho la password") {
+                if needsNewCode {
+                    VStack(spacing: 8) {
+                        Text("Password precedente verificata: scegli il nuovo codice a 6 cifre.")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                            .multilineTextAlignment(.center)
+                        SecureField("", text: $newCode, prompt: Text("Nuovo codice").foregroundStyle(Palette.textTertiary))
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.center)
+                            .font(.system(size: 18, weight: .bold, design: .monospaced))
+                            .foregroundStyle(Palette.text)
+                            .padding(.vertical, 12)
+                            .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        SecureField("", text: $newCodeConfirm, prompt: Text("Conferma codice").foregroundStyle(Palette.textTertiary))
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.center)
+                            .font(.system(size: 18, weight: .bold, design: .monospaced))
+                            .foregroundStyle(Palette.text)
+                            .padding(.vertical, 12)
+                            .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        Button("Salva codice e sblocca") {
+                            saveNewCode()
+                        }
+                        .buttonStyle(ABTPrimaryButtonStyle())
+                    }
+                    .padding(.top, 6)
+                } else if showLegacy {
+                    VStack(spacing: 8) {
+                        SecureField("", text: $legacy, prompt: Text("Password precedente").foregroundStyle(Palette.textTertiary))
+                            .font(.system(size: 15))
+                            .foregroundStyle(Palette.text)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        Button("Converti in codice a 6 cifre") {
+                            convertLegacy()
+                        }
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.accentBright)
+                    }
+                    .padding(.top, 6)
+                } else {
+                    Button("Ho una password precedente") {
+                        showLegacy = true
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Palette.textTertiary)
+                    .padding(.top, 4)
+                }
+
+                Button("Non ho il codice") {
                     showReset = true
                 }
                 .font(.system(size: 12, weight: .medium))
@@ -400,7 +473,7 @@ struct LockView: View {
             }
             Button("Annulla", role: .cancel) {}
         } message: {
-            Text("Verranno eliminati il profilo, la password salvata e i dati di questo portafoglio sul dispositivo, così potrai creare un nuovo account.")
+            Text("Verranno eliminati il profilo, il codice salvato e i dati di questo portafoglio sul dispositivo, così potrai creare un nuovo account.")
         }
         .abtScreen()
         .preferredColorScheme(.dark)
@@ -418,9 +491,9 @@ struct LockView: View {
 
     private func unlock() {
         guard lockoutRemaining == 0 else { return }
-        if store.unlock(with: password) {
+        if store.unlock(with: code) {
             Haptics.success()
-            password = ""
+            code = ""
             error = nil
             failedAttempts = 0
             UserDefaults.standard.set(0, forKey: "abt.failed.unlocks")
@@ -431,11 +504,45 @@ struct LockView: View {
                 lockedUntil = Date().addingTimeInterval(60)
                 error = "Troppi tentativi: sblocco bloccato per 60 secondi."
             } else {
-                error = "Password errata. Tentativi rimasti: \(5 - failedAttempts)."
+                error = "Codice errato. Tentativi rimasti: \(5 - failedAttempts)."
+                code = ""
             }
             UserDefaults.standard.set(failedAttempts, forKey: "abt.failed.unlocks")
             Haptics.warning()
         }
+    }
+
+    private func convertLegacy() {
+        guard store.unlock(with: legacy) else {
+            error = "Password precedente errata."
+            Haptics.warning()
+            return
+        }
+        store.isUnlocked = false
+        needsNewCode = true
+        error = nil
+        Haptics.tap()
+    }
+
+    private func saveNewCode() {
+        guard newCode.count == 6, newCode.allSatisfy({ $0.isNumber }) else {
+            error = "Il codice deve avere esattamente 6 cifre."
+            return
+        }
+        guard newCode == newCodeConfirm else {
+            error = "I codici non coincidono."
+            return
+        }
+        guard store.changePassword(current: legacy, new: newCode) else {
+            error = "Password precedente errata."
+            Haptics.warning()
+            return
+        }
+        code = newCode
+        legacy = ""
+        needsNewCode = false
+        showLegacy = false
+        unlock()
     }
 
     private func authenticate() {

@@ -658,9 +658,9 @@ final class AppStore: ObservableObject {
 
     // MARK: Profile lifecycle
 
-    func createProfile(username: String, email: String = "", password: String, faceID: Bool, avatar image: UIImage?) {
+    func createProfile(username: String, email: String = "", code: String, faceID: Bool, avatar image: UIImage?) {
         profile = Profile(username: username, email: email, createdAt: Date())
-        Keychain.savePassword(password, for: "primary")
+        Keychain.savePassword(code, for: "primary")
         hasProfile = true
         faceIDEnabled = faceID && Biometrics.available
         if let image = image {
