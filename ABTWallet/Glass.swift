@@ -7,7 +7,6 @@ import SwiftUI
 extension View {
     @ViewBuilder
     func abtGlass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
-        #if swift(>=6.2)
         if #available(iOS 26.0, *) {
             if let tint {
                 self.glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
@@ -17,9 +16,6 @@ extension View {
         } else {
             self.background(.ultraThinMaterial, in: shape)
         }
-        #else
-        self.background(.ultraThinMaterial, in: shape)
-        #endif
     }
 }
 
@@ -29,7 +25,6 @@ struct GlassGroup<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        #if swift(>=6.2)
         if #available(iOS 26.0, *) {
             GlassEffectContainer(spacing: spacing) {
                 content()
@@ -37,9 +32,6 @@ struct GlassGroup<Content: View>: View {
         } else {
             content()
         }
-        #else
-        content()
-        #endif
     }
 }
 
