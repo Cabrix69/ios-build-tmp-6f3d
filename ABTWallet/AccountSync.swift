@@ -39,10 +39,20 @@ enum AccountSyncService {
         Keychain.deletePassword(for: tokenAccount)
     }
 
-    /// Elimina account e backup dal server (serve il token di questo device).
-    static func deleteAccount(email: String) async throws {
-        let body = try JSONSerialization.data(withJSONObject: ["email": email, "token": deviceToken()])
-        let answer = try await post(path: "/api/account", body: body, method: "DELETE")
+    /// Elimina account e backup dal server.
+    /// Se viene passato un `restoreToken`, usato dopo la verifica via email, il
+    /// server accetta la cancellazione anche se il token di questo dispositivo è
+    /// cambiato (es. reinstallazione o nuova firma del provisioning profile).
+    /// Passa `nil` per usare il token del Portachiavi corrente.
+    static func deleteAccount(email: String, restoreToken: String? = nil) async throws {
+        var body: [String: Any] = ["email": email]
+        if let rt = restoreToken {
+            body["restoreToken"] = rt
+        } else {
+            body["token"] = deviceToken()
+        }
+        let data = try JSONSerialization.data(withJSONObject: body)
+        let answer = try await post(path: "/api/account", body: data, method: "DELETE")
         guard answer.ok else {
             throw Failure(message: answer.message, code: answer.code)
         }

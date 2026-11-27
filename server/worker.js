@@ -460,12 +460,26 @@ export default {
       }
       const email = normalizeEmail(payload.email);
       const token = clamp(payload.token, 128);
-      if (!email || token.length < 32) return json({ error: "dati non validi" }, 400);
+      const restoreToken = clamp(payload.restoreToken, 200);
+      if (!email || (!restoreToken && token.length < 32)) return json({ error: "dati non validi" }, 400);
+
       const row = await env.DB.prepare("SELECT token_hash FROM accounts WHERE email = ?").bind(email).first();
       if (!row) return json({ ok: true, deleted: false });
-      if (row.token_hash !== (await sha256Hex(token))) {
+
+      let authenticated = false;
+      if (restoreToken) {
+        // Il restoreToken è stato verificato via email dall'utente; funziona anche se
+        // il token di questo dispositivo è cambiato (reinstallazione, nuovo provisioning).
+        const parsed = await readRestoreToken(env, email, restoreToken);
+        authenticated = parsed != null;
+      } else {
+        authenticated = row.token_hash === (await sha256Hex(token));
+      }
+
+      if (!authenticated) {
         return json({ error: "account collegato a un altro dispositivo", code: "account_token_mismatch" }, 409);
       }
+
       await env.DB.prepare("DELETE FROM accounts WHERE email = ?").bind(email).run();
       await env.DB.prepare("DELETE FROM recovery_codes WHERE email = ?").bind(email).run();
       return json({ ok: true, deleted: true });

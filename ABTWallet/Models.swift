@@ -1497,6 +1497,54 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    /// Unisce le posizioni duplicate dello stesso asset (es. dopo un import CSV
+    /// che ha creato più card per lo stesso symbol con valori diversi).
+    /// Somma le quantità, i costi, e tiene la data e la nota più recenti.
+    func mergeDuplicatePositions() {
+        var seen: [String: Int] = [:]
+        for (index, position) in positions.enumerated() {
+            let coinID = position.coinID
+            if let existing = seen[coinID] {
+                // Unisce la posizione corrente in quella esistente.
+                let existingPos = positions[existing]
+                let totalBefore = existingPos.amount
+                let newAmount = position.amount
+                let newCost = position.costBasis
+
+                if totalBefore > 0 && newAmount > 0 {
+                    // Scalo il costo in proporzione alla quantità.
+                    let mergedCost = existingPos.costBasis + newCost
+                    let mergedAmount = totalBefore + newAmount
+                    positions[existing].amount = mergedAmount
+                    positions[existing].costBasis = mergedCost
+                    positions[existing].lastPrice = max(existingPos.lastPrice, position.lastPrice)
+                    if position.date > existingPos.date {
+                        positions[existing].date = position.date
+                    }
+                    if !position.note.isEmpty && position.note != "Import CSV" {
+                        positions[existing].note = (existingPos.note.isEmpty ? "" : existingPos.note + " · ") + position.note
+                    }
+                } else if newAmount > 0 {
+                    positions[existing].amount += newAmount
+                    positions[existing].costBasis += newCost
+                }
+
+                // Rimuove la posizione duplicata.
+                positions.remove(at: index)
+                // Aggiorna l'indice dopo la rimozione.
+                for key in seen.keys {
+                    if seen[key]! > index {
+                        seen[key]! -= 1
+                    }
+                }
+                seen[coinID] = existing
+            } else {
+                seen[coinID] = index
+            }
+        }
+        persist()
+    }
+
     func setGoal(displayAmount: Double) {
         goalUSD = max(0, toUSD(displayAmount))
         persist()

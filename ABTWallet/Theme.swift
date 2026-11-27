@@ -179,15 +179,38 @@ enum Fmt {
         return currency(converted, code: code, decimals: 2)
     }
 
+    /// Formatta un importo adattandone i decimali alle dimensioni.
+    /// Per valori grandi (es. posizioni scalate a 2B) usa il minor numero di cifre
+    /// significative invece di stamparne tutte le zeri: questo evita che la carta
+    /// si allarghi troppo quando l'asset ha un moltiplicatore alto.
     static func amount(_ value: Double, decimals: Int = 6) -> String {
         if maskBalances { return "••••" }
         if value == 0 { return "0" }
+
+        let abs = value < 0 ? -value : value
+
+        // Decimali minimi necessari per rappresentare il valore senza zeri finali
+        // superflui: un numero grande non ha bisogno di 6 cifre dopo la virgola.
+        var effectiveDecimals = decimals
+        if abs >= 1 {
+            // Trova la posizione del più grande zero non significativo.
+            let exponent = floor(log10(abs))
+            if exponent >= 0 {
+                effectiveDecimals = min(decimals, max(0, decimals - Int(exponent)))
+            }
+        } else {
+            // Per valori sotto 1: usa solo i decimali che contengono informazioni.
+            effectiveDecimals = min(decimals, max(0, Int(ceil(-log10(abs))) - 1))
+        }
+        // Non ridurre mai sotto 0, e non usare più di 6 decimali per mantenere leggibilità.
+        effectiveDecimals = max(0, min(6, effectiveDecimals))
+
         let f = NumberFormatter()
         f.numberStyle = .decimal
         f.locale = Locale(identifier: "en_US")
         f.usesGroupingSeparator = true
         f.minimumFractionDigits = 0
-        f.maximumFractionDigits = decimals
+        f.maximumFractionDigits = effectiveDecimals
         return f.string(from: NSNumber(value: value)) ?? "0"
     }
 

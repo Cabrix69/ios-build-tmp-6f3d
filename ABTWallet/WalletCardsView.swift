@@ -343,6 +343,12 @@ struct WalletCardsView: View {
                             } label: {
                                 Label("Porta in cima", systemImage: "arrow.up.to.line")
                             }
+                            Button {
+                                store.mergeDuplicatePositions()
+                                Haptics.success()
+                            } label: {
+                                Label("Consolida posizioni duplicate", systemImage: "square.grid.2x2")
+                            }
                         }
 
                 }

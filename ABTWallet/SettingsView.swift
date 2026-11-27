@@ -724,6 +724,20 @@ struct SettingsView: View {
         var importedPositions = 0
         var importedCash = 0
         var skipped = 0
+
+        // Prima passata: aggrega le righe "posizione" dello stesso simbolo,
+        // perché il CSV può contenere più card per asset con valori diversi.
+        // Invece di creare una card per riga, le sommiamo in un'unica posizione.
+        struct AggregatedPosition {
+            var symbol: String
+            var amount: Double
+            var costBasis: Double
+            var note: String
+            var date: Date
+        }
+        var aggregated: [String: AggregatedPosition] = [:]
+        var cashRows: [(Double, String)] = []
+
         for (index, line) in text.split(separator: "\n").enumerated() {
             if index == 0 { continue }
             let fields = parseCSVLine(String(line))
@@ -740,29 +754,50 @@ struct SettingsView: View {
 
             if type == "contanti" {
                 if amount != 0 {
-                    store.addCash(amount, note: note.isEmpty ? "Import CSV" : note)
-                    importedCash += 1
+                    cashRows.append((amount, note.isEmpty ? "Import CSV" : note))
                 } else {
                     skipped += 1
                 }
             } else if type == "posizione" {
-                guard amount > 0, let coin = store.coins.first(where: { $0.symbolUpper == symbol }) else {
+                guard amount > 0 else {
                     skipped += 1
                     continue
                 }
-                store.addPosition(
-                    coin: coin,
-                    amount: amount,
-                    costBasis: cost,
-                    date: date,
-                    note: note.isEmpty ? "Import CSV" : note
-                )
-                importedPositions += 1
+                var entry = aggregated[symbol]
+                if entry == nil {
+                    entry = AggregatedPosition(symbol: symbol, amount: 0, costBasis: 0, note: note.isEmpty ? "Import CSV" : note, date: date)
+                }
+                // Somma gli importi; il costo è la somma dei costi dichiarati.
+                entry!.amount += amount
+                entry!.costBasis += cost
+                aggregated[symbol] = entry
             } else {
                 skipped += 1
             }
         }
-        importMessage = "Importate \(importedPositions) posizioni e \(importedCash) voci di liquidità. Righe saltate: \(skipped)."
+
+        // Seconda passata: crea una posizione reale per ogni symbol aggregato.
+        for (symbol, entry) in aggregated {
+            guard let coin = store.coins.first(where: { $0.symbolUpper == symbol }) else {
+                skipped += 1
+                continue
+            }
+            store.addPosition(
+                coin: coin,
+                amount: entry.amount,
+                costBasis: entry.costBasis,
+                date: entry.date,
+                note: entry.note
+            )
+            importedPositions += 1
+        }
+
+        for (amount, note) in cashRows {
+            store.addCash(amount, note: note)
+            importedCash += 1
+        }
+
+        importMessage = "Importate \(importedPositions) posizioni (aggregate) e \(importedCash) voci di liquidità. Righe saltate: \(skipped)."
         Haptics.success()
     }
 
