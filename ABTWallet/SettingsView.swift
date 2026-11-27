@@ -11,7 +11,9 @@ struct SettingsView: View {
     @State private var showChangePassword = false
     @State private var showRecovery = false
     @State private var showWatch = false
-    @State private var showReset = false
+    @State private var showDeleteAccount = false
+    @State private var showDisconnect = false
+    @State private var accountActionError: String?
     @State private var showCurrency = false
     @State private var showAlerts = false
     @State private var showEducation = false
@@ -40,7 +42,7 @@ struct SettingsView: View {
     @AppStorage("abt.globalRanking.enabled") private var globalRankingEnabled = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.15") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.16") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -158,14 +160,29 @@ struct SettingsView: View {
                 }
             }
         }
-        .alert("Azzerare tutti i dati?", isPresented: $showReset) {
-            Button("Azzera", role: .destructive) {
-                store.resetAll()
-                dismiss()
+        .alert("Eliminare l'account?", isPresented: $showDeleteAccount) {
+            Button("Elimina account", role: .destructive) {
+                deleteAccount()
             }
             Button("Annulla", role: .cancel) {}
         } message: {
-            Text("Profilo, posizioni e indirizzi collegati verranno eliminati da questo dispositivo. L'operazione non è reversibile.")
+            Text("Vengono cancellati profilo, portafoglio, carte e backup sul server. L'operazione non si può annullare.")
+        }
+        .alert("Disconnetti questo iPhone?", isPresented: $showDisconnect) {
+            Button("Disconnetti", role: .destructive) {
+                disconnect()
+            }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("I dati vengono eliminati da questo iPhone ma il backup resta sul server: per rientrare usa “Ho già un account” con il codice via email.")
+        }
+        .alert("Operazione non riuscita", isPresented: Binding(
+            get: { accountActionError != nil },
+            set: { value in if !value { accountActionError = nil } }
+        )) {
+            Button("OK", role: .cancel) { accountActionError = nil }
+        } message: {
+            Text(accountActionError ?? "")
         }
         .alert("Biometria", isPresented: Binding(
             get: { biometricMessage != nil },
@@ -544,10 +561,6 @@ struct SettingsView: View {
             SettingsRow(icon: "square.and.arrow.down", title: "Importa CSV") {
                 showImporter = true
             }
-            divider
-            SettingsRow(icon: "trash", title: "Azzera tutti i dati") {
-                showReset = true
-            }
         }
     }
 
@@ -559,7 +572,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.15 (32)")
+                    Text("Versione 2.16 (33)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -596,6 +609,25 @@ struct SettingsView: View {
                     .foregroundStyle(Palette.accentBright)
             }
             .buttonStyle(ABTPressableStyle())
+            Divider().overlay(Palette.stroke)
+            Button {
+                showDeleteAccount = true
+                Haptics.warning()
+            } label: {
+                Text("Elimina account")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.negative)
+            }
+            .buttonStyle(ABTPressableStyle())
+            Button {
+                showDisconnect = true
+                Haptics.tap()
+            } label: {
+                Text("Disconnetti")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.negative)
+            }
+            .buttonStyle(ABTPressableStyle())
             Button {
                 showCredits = true
             } label: {
@@ -607,6 +639,39 @@ struct SettingsView: View {
         }
         .padding(16)
         .abtCard()
+    }
+
+    // MARK: Account
+
+    /// Cancella account e backup sul server, poi i dati di questo iPhone.
+    private func deleteAccount() {
+        let email = store.profile.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        Task {
+            do {
+                if !email.isEmpty {
+                    try await AccountSyncService.deleteAccount(email: email)
+                }
+                await MainActor.run {
+                    AccountSyncService.forgetToken()
+                    store.resetAll()
+                    dismiss()
+                    Haptics.success()
+                }
+            } catch {
+                await MainActor.run {
+                    accountActionError = (error as? AccountSyncService.Failure)?.message
+                        ?? "Eliminazione non riuscita. Controlla la connessione e riprova."
+                }
+            }
+        }
+    }
+
+    /// Scollega solo questo iPhone: il backup sul server resta.
+    private func disconnect() {
+        AccountSyncService.forgetToken()
+        store.resetAll()
+        dismiss()
+        Haptics.success()
     }
 
     private var languageLabel: String {

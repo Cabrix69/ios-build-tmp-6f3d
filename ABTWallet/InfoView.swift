@@ -76,7 +76,7 @@ struct InfoView: View {
             )
             article(
                 title: "Cancellazione",
-                text: "“Azzera tutti i dati” elimina profilo, posizioni, liquidità, indirizzi, avvisi e immagine del profilo dal dispositivo. Non è reversibile se non da un backup tuo."
+                text: "“Elimina account” cancella profilo, portafoglio, carte e backup sul server: non è reversibile. “Disconnetti” elimina i dati solo da questo iPhone e lascia il backup sul server, da cui puoi rientrare con “Ho già un account”."
             )
         }
     }

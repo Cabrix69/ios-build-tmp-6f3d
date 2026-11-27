@@ -450,6 +450,27 @@ export default {
       return json({ ok: true, email, token, payload: data, savedAt: row.updated_at });
     }
 
+    // Eliminazione dell'account e del backup dal server.
+    if (url.pathname === "/api/account" && request.method === "DELETE") {
+      let payload = {};
+      try {
+        payload = await request.json();
+      } catch (error) {
+        return json({ error: "json non valido" }, 400);
+      }
+      const email = normalizeEmail(payload.email);
+      const token = clamp(payload.token, 128);
+      if (!email || token.length < 32) return json({ error: "dati non validi" }, 400);
+      const row = await env.DB.prepare("SELECT token_hash FROM accounts WHERE email = ?").bind(email).first();
+      if (!row) return json({ ok: true, deleted: false });
+      if (row.token_hash !== (await sha256Hex(token))) {
+        return json({ error: "account collegato a un altro dispositivo", code: "account_token_mismatch" }, 409);
+      }
+      await env.DB.prepare("DELETE FROM accounts WHERE email = ?").bind(email).run();
+      await env.DB.prepare("DELETE FROM recovery_codes WHERE email = ?").bind(email).run();
+      return json({ ok: true, deleted: true });
+    }
+
     if (url.pathname === "/api/claim" && request.method === "POST") {
       let payload = {};
       try {

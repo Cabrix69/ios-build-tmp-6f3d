@@ -34,6 +34,20 @@ enum AccountSyncService {
         Keychain.saveSecret(token, for: tokenAccount)
     }
 
+    /// Scollega questo device: il token sparisce dal Portachiavi.
+    static func forgetToken() {
+        Keychain.deletePassword(for: tokenAccount)
+    }
+
+    /// Elimina account e backup dal server (serve il token di questo device).
+    static func deleteAccount(email: String) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["email": email, "token": deviceToken()])
+        let answer = try await post(path: "/api/account", body: body, method: "DELETE")
+        guard answer.ok else {
+            throw Failure(message: answer.message, code: answer.code)
+        }
+    }
+
     private static func randomToken() -> String {
         var text = ""
         for _ in 0..<2 {
@@ -76,12 +90,12 @@ enum AccountSyncService {
         let payload: Any?
     }
 
-    private static func post(path: String, body: Data) async throws -> Answer {
+    private static func post(path: String, body: Data, method: String = "POST") async throws -> Answer {
         guard let url = URL(string: path, relativeTo: AnnouncementService.baseURL)?.absoluteURL else {
             throw Failure(message: "Indirizzo del server non valido.", code: nil)
         }
         var request = URLRequest(url: url)
-        request.httpMethod = "POST"
+        request.httpMethod = method
         request.timeoutInterval = 25
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.httpBody = body
