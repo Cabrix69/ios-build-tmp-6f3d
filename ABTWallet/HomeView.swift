@@ -185,13 +185,6 @@ struct MainTabView: View {
                 }
             }
 
-            Text(appVersionPill)
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(Palette.accentBright)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background(Palette.accentBright.opacity(0.16), in: Capsule())
-
             Spacer()
 
             RoundIconButton(systemName: "chart.pie.fill") {
@@ -219,10 +212,6 @@ struct MainTabView: View {
         withAnimation(.easeOut(duration: 0.16)) { tab = index }
         if index == 2 { store.markNewsSeen() }
         Haptics.tap()
-    }
-
-    private var appVersionPill: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.4"
     }
 
     private var tabSubtitle: String {

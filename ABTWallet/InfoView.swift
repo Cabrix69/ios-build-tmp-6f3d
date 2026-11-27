@@ -99,7 +99,19 @@ struct InfoView: View {
                 title: "Crediti riservati",
                 text: "© 2026 ABT Wallet. Tutti i diritti riservati. “ABT Wallet” e il logo sono marchi del progetto. Le librerie di terze parti appartengono ai rispettivi titolari."
             )
+            Text(versionText)
+                .font(.system(size: 10))
+                .foregroundStyle(Palette.textTertiary)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, 4)
         }
+    }
+
+    private var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "—"
+        let build = info?["CFBundleVersion"] as? String ?? "—"
+        return "ABT Wallet \(short) (\(build))"
     }
 
     private func article(title: String, text: String) -> some View {
