@@ -351,7 +351,7 @@ struct RoundIconButton: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Palette.text)
                 .frame(width: 38, height: 38)
-                .background(Palette.card, in: Circle())
+                .abtGlass(Circle(), interactive: true)
                 .overlay(Circle().stroke(Palette.stroke, lineWidth: 1))
         }
         .buttonStyle(ABTPressableStyle())
@@ -517,7 +517,7 @@ struct SheetShell<Content: View>: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(Palette.textSecondary)
                         .frame(width: 32, height: 32)
-                        .background(Palette.cardAlt, in: Circle())
+                        .abtGlass(Circle(), interactive: true)
                 }
                 .buttonStyle(ABTPressableStyle())
             }

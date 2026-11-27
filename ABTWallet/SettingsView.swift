@@ -32,9 +32,10 @@ struct SettingsView: View {
     @State private var showSocialTools = false
     @State private var showDataManagement = false
     @State private var showSounds = false
+    @State private var showNotifications = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.1") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.2") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -106,6 +107,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showSounds) {
             UISoundSettingsView()
+        }
+        .sheet(isPresented: $showNotifications) {
+            NotificationStatusView().environmentObject(store)
         }
         .sheet(isPresented: $showShare) {
             if let url = exportURL {
@@ -482,6 +486,10 @@ struct SettingsView: View {
                 showAlerts = true
             }
             divider
+            SettingsRow(icon: "bell.and.waves.left.and.right.fill", title: "Stato notifiche", trailing: "\(store.priceAlerts.filter { $0.enabled }.count)") {
+                showNotifications = true
+            }
+            divider
             SettingsRow(icon: "chart.pie", title: "Posizioni", trailing: "\(store.positions.count)") {
                 dismiss()
             }
@@ -512,7 +520,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.1 (17)")
+                    Text("Versione 2.2 (18)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }
