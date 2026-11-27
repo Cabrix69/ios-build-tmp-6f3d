@@ -28,6 +28,10 @@ async function ensureSchema(env) {
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS announcements (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, image_url TEXT, created_at TEXT NOT NULL)"
   ).run();
+  const columns = await env.DB.prepare("PRAGMA table_info(announcements)").all();
+  if (!(columns.results || []).some((column) => column.name === "expires_at")) {
+    await env.DB.prepare("ALTER TABLE announcements ADD COLUMN expires_at TEXT").run();
+  }
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS config (name TEXT PRIMARY KEY, value TEXT NOT NULL)"
   ).run();
@@ -94,7 +98,11 @@ export default {
     }
 
     if (url.pathname === "/" && request.method === "GET") {
-      const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM announcements").first();
+      const count = await env.DB.prepare(
+        "SELECT COUNT(*) AS total FROM announcements WHERE expires_at IS NULL OR expires_at > ?"
+      )
+        .bind(new Date().toISOString())
+        .first();
       const { results: top } = await env.DB.prepare(
         "SELECT name, value_usd FROM profiles ORDER BY value_usd DESC LIMIT 10"
       ).all();
@@ -138,8 +146,10 @@ export default {
 
     if (url.pathname === "/api/announcements" && request.method === "GET") {
       const { results } = await env.DB.prepare(
-        "SELECT id, title, body, image_url, created_at FROM announcements ORDER BY created_at DESC LIMIT 30"
-      ).all();
+        "SELECT id, title, body, image_url, created_at, expires_at FROM announcements WHERE expires_at IS NULL OR expires_at > ? ORDER BY created_at DESC LIMIT 30"
+      )
+        .bind(new Date().toISOString())
+        .all();
       return json({ items: results || [] });
     }
 
@@ -154,18 +164,20 @@ export default {
       const title = clamp(payload.title, 120);
       const body = clamp(payload.body, 3000);
       const imageURL = payload.imageURL ? clamp(payload.imageURL, 600) : null;
+      const expiresAt = payload.expiresAt ? clamp(payload.expiresAt, 40) : null;
       if (!title || !body) return json({ error: "titolo e testo sono obbligatori" }, 400);
       const item = {
         id: crypto.randomUUID(),
         title,
         body,
         image_url: imageURL,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        expires_at: expiresAt
       };
       await env.DB.prepare(
-        "INSERT INTO announcements (id, title, body, image_url, created_at) VALUES (?, ?, ?, ?, ?)"
+        "INSERT INTO announcements (id, title, body, image_url, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)"
       )
-        .bind(item.id, item.title, item.body, item.image_url, item.created_at)
+        .bind(item.id, item.title, item.body, item.image_url, item.created_at, item.expires_at)
         .run();
       return json({ ok: true, item }, 201);
     }

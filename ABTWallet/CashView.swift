@@ -107,22 +107,21 @@ struct AddCashView: View {
 
     var mode: CashMode = .add
 
+    @State private var addingCard = false
+
     var body: some View {
         SheetShell(
             title: mode == .add ? "Aggiungi contanti" : "Rimuovi contanti",
-            subtitle: needsCard ? "Prima collega una carta" : "Saldo dichiarato da te"
+            subtitle: needsCard || addingCard ? "Carta di credito o debito" : "Saldo dichiarato da te"
         ) {
             ScrollView {
-                if needsCard {
-                    VStack(alignment: .leading, spacing: 12) {
-                        InlineBanner(
-                            kind: .info,
-                            message: "Per aggiungere fondi chiediamo i dati della carta di credito o debito. Numero completo e CVV non vengono conservati."
-                        )
-                        CardConnectForm(onConnected: {}, onClose: { dismiss() })
-                            .environmentObject(store)
-                    }
+                if needsCard || addingCard {
+                    CardConnectForm(onConnected: { addingCard = false }, onClose: { dismiss() })
+                        .environmentObject(store)
                 } else {
+                    if mode == .add {
+                        selectedCardRow
+                    }
                     CashForm(mode: mode) {
                         dismiss()
                     }
@@ -132,6 +131,38 @@ struct AddCashView: View {
                 }
             }
         }
+    }
+
+    private var selectedCardRow: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "creditcard.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Palette.accentBright)
+                .frame(width: 36, height: 36)
+                .background(Palette.accentDim, in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Carta selezionata")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+                Text(store.savedCardMasked)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Palette.textTertiary)
+            }
+            Spacer()
+            Button {
+                addingCard = true
+                Haptics.tap()
+            } label: {
+                Text("Cambia o aggiungi")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Palette.accentBright)
+            }
+            .buttonStyle(ABTPressableStyle())
+        }
+        .padding(14)
+        .abtCard(radius: 14)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 4)
     }
 
     private var needsCard: Bool {

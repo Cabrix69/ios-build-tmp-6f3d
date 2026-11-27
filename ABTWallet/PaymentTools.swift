@@ -244,7 +244,7 @@ struct RecurringPaymentsView: View {
                                     merchant: merchant.trimmingCharacters(in: .whitespaces),
                                     amount: amount,
                                     currency: Fmt.code.uppercased(),
-                                    last4: store.savedCardLast4,
+                                    last4: store.activeCardLast4,
                                     dayOfMonth: day,
                                     category: category.rawValue
                                 )

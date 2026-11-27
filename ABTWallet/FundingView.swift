@@ -65,11 +65,6 @@ struct FundingView: View {
 
     private var savedCardStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InlineBanner(
-                kind: .info,
-                message: "Prima di aggiungere fondi chiediamo i dati della carta: restano salvati sul dispositivo come ultime 4 cifre, intestatario e scadenza."
-            )
-
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     Image(systemName: "wave.3.right")
@@ -88,7 +83,7 @@ struct FundingView: View {
                         Text("INTESTATARIO")
                             .font(.system(size: 8, weight: .bold))
                             .foregroundStyle(.white.opacity(0.6))
-                        Text(store.savedCardHolder.isEmpty ? "—" : store.savedCardHolder)
+                        Text(store.activeCardHolder.isEmpty ? "—" : store.activeCardHolder)
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
@@ -98,7 +93,7 @@ struct FundingView: View {
                         Text("SCADENZA")
                             .font(.system(size: 8, weight: .bold))
                             .foregroundStyle(.white.opacity(0.6))
-                        Text(store.savedCardExpiry.isEmpty ? "—" : store.savedCardExpiry)
+                        Text(store.activeCardExpiry.isEmpty ? "—" : store.activeCardExpiry)
                             .font(.system(size: 11, weight: .semibold, design: .monospaced))
                             .foregroundStyle(.white)
                     }
@@ -143,7 +138,7 @@ struct FundingView: View {
                 methodRow(
                     icon: "creditcard.fill",
                     title: "Carta di credito o debito",
-                    subtitle: store.hasSavedCard ? "Carta •••• \(store.savedCardLast4) collegata" : "Numero, intestatario, scadenza e CVV"
+                    subtitle: store.hasSavedCard ? "Carta •••• \(store.activeCardLast4) collegata" : "Numero, intestatario, scadenza e CVV"
                 )
             }
             .buttonStyle(ABTPressableStyle())
@@ -232,6 +227,7 @@ struct CardConnectForm: View {
     @State private var holder = ""
     @State private var expiry = ""
     @State private var cvv = ""
+    @State private var remember = true
     @State private var showConnected = false
 
     private var digits: String {
@@ -256,11 +252,6 @@ struct CardConnectForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InlineBanner(
-                kind: .info,
-                message: "Inserisci i dati della carta: numero completo e CVV non vengono conservati, restano solo ultime 4 cifre, intestatario e scadenza."
-            )
-
             previewCard
 
             field(title: "Numero carta", placeholder: "0000 0000 0000 0000", text: $number) {
@@ -283,8 +274,23 @@ struct CardConnectForm: View {
                 holder = holder.uppercased()
             }
 
+            Toggle(isOn: $remember) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Memorizza dati")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.text)
+                    Text(remember ? "Al prossimo inserimento trovi la carta già pronta." : "La carta non viene salvata: sparirà alla chiusura dell'app.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Palette.textTertiary)
+                }
+            }
+            .tint(Palette.accent)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .abtCard(radius: 14)
+
             Button("Collega carta") {
-                store.saveCard(number: number, holder: holder, expiry: expiry)
+                store.saveCard(number: number, holder: holder, expiry: expiry, remember: remember)
                 showConnected = true
                 Haptics.success()
             }

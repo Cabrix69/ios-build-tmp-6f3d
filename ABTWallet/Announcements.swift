@@ -11,6 +11,7 @@ struct Announcement: Codable, Identifiable, Hashable {
     let body: String
     let image_url: String?
     let created_at: String?
+    let expires_at: String?
 
     var imageURL: URL? {
         guard let image_url, !image_url.isEmpty else { return nil }
@@ -67,9 +68,14 @@ enum AnnouncementService {
         throw AnnouncementError.message(serverMessage(data) ?? "Impossibile impostare la chiave owner (\(http.statusCode)).")
     }
 
-    static func publish(key: String, title: String, body: String, imageURL: String?) async throws -> Announcement {
+    static func publish(key: String, title: String, body: String, imageURL: String?, expiresAt: Date? = nil) async throws -> Announcement {
         var payload: [String: Any] = ["title": title, "body": body]
         if let imageURL { payload["imageURL"] = imageURL }
+        if let expiresAt {
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            payload["expiresAt"] = formatter.string(from: expiresAt)
+        }
         let data = try await send(path: "/api/announcements", method: "POST", body: payload, key: key)
         return try JSONDecoder().decode(PublishResponse.self, from: data).item
     }
@@ -142,13 +148,31 @@ extension AppStore {
             // Il feed è secondario: se il server non risponde si tiene l'ultima copia.
         }
     }
+
+    var unreadAnnouncements: [Announcement] {
+        announcements.filter { !readAnnouncementIDs.contains($0.id) }
+    }
+
+    func markAnnouncementRead(_ id: String) {
+        guard !readAnnouncementIDs.contains(id) else { return }
+        readAnnouncementIDs.append(id)
+        UserDefaults.standard.set(readAnnouncementIDs, forKey: "abt.readAnnouncements")
+    }
+
+    func markAllAnnouncementsRead() {
+        let ids = announcements.map(\.id)
+        readAnnouncementIDs = Array(Set(readAnnouncementIDs + ids))
+        UserDefaults.standard.set(readAnnouncementIDs, forKey: "abt.readAnnouncements")
+    }
 }
 
 // MARK: - Home banner
 
 struct AnnouncementBanner: View {
-    let announcements: [Announcement]
+    @EnvironmentObject private var store: AppStore
     @State private var showInbox = false
+
+    private var announcements: [Announcement] { store.unreadAnnouncements }
 
     private var latest: Announcement? { announcements.first }
 
@@ -224,21 +248,51 @@ struct AnnouncementBanner: View {
             }
             .buttonStyle(ABTPressableStyle())
             .sheet(isPresented: $showInbox) {
-                AnnouncementsInboxView(announcements: announcements)
+                AnnouncementsInboxView().environmentObject(store)
             }
         }
     }
 }
 
 struct AnnouncementsInboxView: View {
-    let announcements: [Announcement]
+    @EnvironmentObject private var store: AppStore
+
+    private var announcements: [Announcement] { store.unreadAnnouncements }
 
     var body: some View {
         SheetShell(title: "Messaggi", subtitle: "News pubblicate dal team") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    if !announcements.isEmpty {
+                        HStack {
+                            Spacer()
+                            Button("Segna tutte come lette") {
+                                withAnimation(Motion.quick) { store.markAllAnnouncementsRead() }
+                                Haptics.tap()
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Palette.accentBright)
+                        }
+                    }
+
+                    if announcements.isEmpty {
+                        VStack(spacing: 8) {
+                            Image(systemName: "checkmark.circle")
+                                .font(.system(size: 24, weight: .semibold))
+                                .foregroundStyle(Palette.textTertiary)
+                            Text("Nessun messaggio da leggere.")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Palette.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 40)
+                    }
+
                     ForEach(announcements) { item in
-                        AnnouncementDetailCard(announcement: item)
+                        AnnouncementDetailCard(announcement: item) {
+                            withAnimation(Motion.quick) { store.markAnnouncementRead(item.id) }
+                            Haptics.tap()
+                        }
                     }
                 }
                 .padding(.horizontal, 18)
@@ -250,6 +304,7 @@ struct AnnouncementsInboxView: View {
 
 struct AnnouncementDetailCard: View {
     let announcement: Announcement
+    var onMarkRead: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -290,6 +345,18 @@ struct AnnouncementDetailCard: View {
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
+
+            if let onMarkRead {
+                Button {
+                    onMarkRead()
+                } label: {
+                    Label("Segna come letta", systemImage: "checkmark.circle")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.accentBright)
+                }
+                .buttonStyle(ABTPressableStyle())
+                .padding(.top, 2)
+            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -311,6 +378,7 @@ struct OwnerAnnouncementsView: View {
     @State private var isSending = false
     @State private var feedback: String?
     @State private var isError = false
+    @State private var durationDays = 7
 
     var body: some View {
         SheetShell(title: "Messaggio agli utenti", subtitle: "Solo owner · pubblicato su tutti i dispositivi") {
@@ -364,6 +432,31 @@ struct OwnerAnnouncementsView: View {
                             Spacer()
                         }
                         Text("L'immagine viene caricata sul server e mostrata nella card della news.")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Durata del messaggio")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                        HStack(spacing: 6) {
+                            ForEach([(1, "24 ore"), (3, "3 giorni"), (7, "7 giorni"), (30, "30 giorni"), (0, "Sempre")], id: \.0) { option in
+                                Button {
+                                    durationDays = option.0
+                                    Haptics.tap()
+                                } label: {
+                                    Text(option.1)
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(durationDays == option.0 ? Palette.bg : Palette.text)
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 7)
+                                        .background(durationDays == option.0 ? Palette.accentBright : Palette.cardAlt, in: Capsule())
+                                }
+                                .buttonStyle(ABTPressableStyle())
+                            }
+                        }
+                        Text("Dopo la scadenza il messaggio sparisce da tutti i dispositivi.")
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
                     }
@@ -485,11 +578,15 @@ struct OwnerAnnouncementsView: View {
                 if let image {
                     imageURL = try await AnnouncementService.upload(image: image, key: effectiveKey)
                 }
+                let expiresAt = durationDays > 0
+                    ? Date().addingTimeInterval(Double(durationDays) * 86400)
+                    : nil
                 let published = try await AnnouncementService.publish(
                     key: effectiveKey,
                     title: cleanTitle,
                     body: cleanBody,
-                    imageURL: imageURL
+                    imageURL: imageURL,
+                    expiresAt: expiresAt
                 )
                 store.announcements.insert(published, at: 0)
                 title = ""

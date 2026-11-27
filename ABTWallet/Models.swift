@@ -395,6 +395,7 @@ final class AppStore: ObservableObject {
     @Published var priceAlerts: [PriceAlert] = []
     @Published var newsItems: [NewsItem] = []
     @Published var announcements: [Announcement] = []
+    @Published var readAnnouncementIDs: [String] = UserDefaults.standard.stringArray(forKey: "abt.readAnnouncements") ?? []
     @Published var globalProfiles: [GlobalProfile] = []
     @Published var newsLastUpdate: Date?
     @Published var newsLastReadAt: Date?
@@ -425,6 +426,10 @@ final class AppStore: ObservableObject {
     @Published var savedCardLast4 = ""
     @Published var savedCardHolder = ""
     @Published var savedCardExpiry = ""
+    // Carta usata solo per la sessione, quando "Memorizza dati" è deselezionato.
+    @Published var sessionCardLast4 = ""
+    @Published var sessionCardHolder = ""
+    @Published var sessionCardExpiry = ""
     @Published var payments: [PaymentRecord] = []
     @Published var conversions: [ConversionRecord] = []
     @Published var cardOrder: [String] = []
@@ -806,19 +811,42 @@ final class AppStore: ObservableObject {
 
     // MARK: Carta salvata
 
+    var activeCardLast4: String {
+        return sessionCardLast4.isEmpty ? savedCardLast4 : sessionCardLast4
+    }
+
+    var activeCardHolder: String {
+        return sessionCardLast4.isEmpty ? savedCardHolder : sessionCardHolder
+    }
+
+    var activeCardExpiry: String {
+        return sessionCardLast4.isEmpty ? savedCardExpiry : sessionCardExpiry
+    }
+
     var hasSavedCard: Bool {
-        return !savedCardLast4.isEmpty
+        return !activeCardLast4.isEmpty
     }
 
     var savedCardMasked: String {
-        return "•••• •••• •••• \(savedCardLast4)"
+        return "•••• •••• •••• \(activeCardLast4)"
     }
 
-    func saveCard(number: String, holder: String, expiry: String) {
+    func saveCard(number: String, holder: String, expiry: String, remember: Bool = true) {
         let digits = number.filter { $0.isNumber }
-        savedCardLast4 = String(digits.suffix(4))
-        savedCardHolder = holder.trimmingCharacters(in: .whitespaces)
-        savedCardExpiry = expiry
+        let last4 = String(digits.suffix(4))
+        let cleanHolder = holder.trimmingCharacters(in: .whitespaces)
+        if remember {
+            savedCardLast4 = last4
+            savedCardHolder = cleanHolder
+            savedCardExpiry = expiry
+            sessionCardLast4 = ""
+            sessionCardHolder = ""
+            sessionCardExpiry = ""
+        } else {
+            sessionCardLast4 = last4
+            sessionCardHolder = cleanHolder
+            sessionCardExpiry = expiry
+        }
         persist()
     }
 
@@ -826,6 +854,9 @@ final class AppStore: ObservableObject {
         savedCardLast4 = ""
         savedCardHolder = ""
         savedCardExpiry = ""
+        sessionCardLast4 = ""
+        sessionCardHolder = ""
+        sessionCardExpiry = ""
         persist()
     }
 

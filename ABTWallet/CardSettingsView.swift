@@ -9,6 +9,7 @@ struct CardSettingsView: View {
 
     @State private var nickname = ""
     @State private var copied = false
+    @State private var limitText = ""
 
     private let palette: [UInt32] = [0xFF3B30, 0x0A84FF, 0x30D158, 0xFF9F0A, 0xBF5AF2, 0x64D2FF]
 
@@ -147,6 +148,25 @@ struct CardSettingsView: View {
                                 .buttonStyle(ABTPressableStyle())
                             }
                         }
+                        HStack(spacing: 8) {
+                            TextField("", text: $limitText, prompt: Text("Importo personalizzato").foregroundStyle(Palette.textTertiary))
+                                .keyboardType(.decimalPad)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Palette.text)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(Palette.bg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+                            Button("Imposta") {
+                                let raw = limitText.replacingOccurrences(of: ",", with: ".")
+                                let value = min(max(Double(raw) ?? 0, 0), 100000)
+                                store.setCardLimit(card.id, value)
+                                limitText = value > 0 ? String(format: "%.2f", value) : ""
+                                Haptics.success()
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Palette.accentBright)
+                        }
                         Text("Speso oggi: " + Fmt.currency(spentToday, code: Fmt.code, decimals: 2))
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
@@ -189,6 +209,7 @@ struct CardSettingsView: View {
         }
         .onAppear {
             nickname = store.nickname(for: card.id)
+            limitText = limit > 0 ? String(format: "%.2f", limit) : ""
         }
     }
 

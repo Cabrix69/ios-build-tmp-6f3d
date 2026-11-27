@@ -263,15 +263,7 @@ struct MainTabView: View {
     }
 
     private func openSettings() {
-        if store.faceIDEnabled && Biometrics.available {
-            Task {
-                if await Biometrics.authenticate(reason: "Apri le impostazioni") {
-                    showSettings = true
-                }
-            }
-        } else {
-            showSettings = true
-        }
+        showSettings = true
     }
 
     private func tabButton(_ title: String, index: Int, badge: Int = 0) -> some View {
@@ -347,8 +339,9 @@ struct HomeTab: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 18)
 
-                if !store.announcements.isEmpty {
-                    AnnouncementBanner(announcements: store.announcements)
+                if !store.unreadAnnouncements.isEmpty {
+                    AnnouncementBanner()
+                        .environmentObject(store)
                         .padding(.horizontal, 18)
                         .padding(.top, 14)
                 }
