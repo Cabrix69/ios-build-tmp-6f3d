@@ -484,7 +484,6 @@ struct ContactlessPayView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 17)
                 .abtGlass(Capsule(), tint: buttonColor, interactive: true)
-                .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1))
                 .shadow(color: buttonColor.opacity(0.32), radius: 18, y: 8)
             }
             .buttonStyle(ABTPressableStyle())

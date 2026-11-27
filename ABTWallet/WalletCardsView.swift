@@ -490,8 +490,6 @@ struct AssetCardFace: View {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(theme.gradient)
 
-            pattern(theme)
-
             if let picture = art.image, showsCustomArt {
                 Image(uiImage: picture)
                     .resizable()
@@ -507,9 +505,6 @@ struct AssetCardFace: View {
             }
 
             logo(theme)
-
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(LinearGradient(colors: [Color.white.opacity(0.18), Color.clear], startPoint: .top, endPoint: .center))
 
             content(theme)
         }
@@ -585,22 +580,31 @@ struct AssetCardFace: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: proxy.size.width * 0.80)
+                    .frame(width: proxy.size.width * 0.92)
                     .rotationEffect(.degrees(-8))
-                    .position(x: proxy.size.width * 0.94, y: proxy.size.height * 0.42)
-                    .opacity(0.62)
-                    .blur(radius: 0.4)
+                    .position(x: proxy.size.width * 0.96, y: proxy.size.height * 0.45)
+                    .opacity(0.7)
+                    .blur(radius: 0.6)
                     .mask(
                         LinearGradient(
                             stops: [
-                                .init(color: .clear, location: 0),
-                                .init(color: .white.opacity(0.55), location: 0.5),
+                                .init(color: .clear, location: 0.02),
+                                .init(color: .white.opacity(0.35), location: 0.34),
+                                .init(color: .white.opacity(0.85), location: 0.72),
                                 .init(color: .white, location: 1)
                             ],
                             startPoint: .leading,
                             endPoint: .trailing
                         )
                     )
+            } else if card.id == LiquidityCard.id {
+                // La carta della liquidità non ha un logo remoto: usa la sigla della valuta.
+                Text(card.symbol)
+                    .font(.system(size: proxy.size.height * 0.9, weight: .black, design: .rounded))
+                    .foregroundStyle(theme.ink)
+                    .opacity(0.14)
+                    .blur(radius: 1.2)
+                    .position(x: proxy.size.width * 0.9, y: proxy.size.height * 0.5)
             }
         }
         .allowsHitTesting(false)

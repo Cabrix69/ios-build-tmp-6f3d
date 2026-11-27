@@ -352,7 +352,6 @@ struct RoundIconButton: View {
                 .foregroundStyle(Palette.text)
                 .frame(width: 38, height: 38)
                 .abtGlass(Circle(), interactive: true)
-                .overlay(Circle().stroke(Palette.stroke, lineWidth: 1))
         }
         .buttonStyle(ABTPressableStyle())
     }

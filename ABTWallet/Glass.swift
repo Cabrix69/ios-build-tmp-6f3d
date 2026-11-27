@@ -15,17 +15,6 @@ extension View {
                     self.glassEffect(.regular.interactive(interactive), in: shape)
                 }
             }
-            .overlay {
-                shape.stroke(
-                    LinearGradient(
-                        colors: [.white.opacity(0.30), .white.opacity(0.04)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-                .allowsHitTesting(false)
-            }
         } else {
             self
                 .background { shape.fill(.ultraThinMaterial) }
@@ -38,17 +27,6 @@ extension View {
                         )
                     )
                     .blendMode(.plusLighter)
-                    .allowsHitTesting(false)
-                }
-                .overlay {
-                    shape.stroke(
-                        LinearGradient(
-                            colors: [.white.opacity(0.34), .white.opacity(0.05)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
                     .allowsHitTesting(false)
                 }
         }
@@ -101,7 +79,6 @@ struct AssetSearchBar: View {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity)
             .abtGlass(Capsule(), interactive: true)
-            .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
             .clipShape(Capsule())
         }
         .buttonStyle(ABTPressableStyle())

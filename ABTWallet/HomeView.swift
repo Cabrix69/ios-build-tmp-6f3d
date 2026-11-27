@@ -257,7 +257,6 @@ struct MainTabView: View {
         }
         .padding(4)
         .abtGlass(Capsule())
-        .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
         .padding(.horizontal, 14)
         .padding(.bottom, 6)
         .simultaneousGesture(
@@ -304,7 +303,6 @@ struct MainTabView: View {
                             .matchedGeometryEffect(id: "selectedTab", in: tabNamespace)
                     }
                 }
-                .overlay(Capsule().stroke(index == tab ? Palette.stroke : Color.clear, lineWidth: 1))
                 .overlay(alignment: .topTrailing) {
                     if badge > 0 {
                         Text(badge > 9 ? "9+" : "\(badge)")
