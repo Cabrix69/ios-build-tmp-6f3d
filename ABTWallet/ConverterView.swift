@@ -55,6 +55,14 @@ struct ConverterView: View {
         return Fmt.currency(outputValue, code: fiatCode(toKey), decimals: 2)
     }
 
+    private var minimumOutputText: String {
+        let value = outputValue * (1 - store.slippagePercent / 100)
+        if toKey.hasPrefix("coin:") {
+            return Fmt.amount(value, decimals: 8) + " " + symbolForCoin(toKey)
+        }
+        return Fmt.currency(value, code: fiatCode(toKey), decimals: 2)
+    }
+
     private var availableText: String {
         if store.hideBalances { return "Disponibile: ••••" }
         let available = store.availableBalance(for: fromKey)
@@ -150,6 +158,16 @@ struct ConverterView: View {
                             .foregroundStyle(Palette.textTertiary)
                         Spacer()
                         Text(String(format: "%.2f%%", store.conversionFeePercent) + (store.conversionFeePercent > 0 ? " · " + Fmt.currency(usdValue * store.conversionFeePercent / 100 * CurrencyService.shared.rate(for: Fmt.code), code: Fmt.code, decimals: 2) : ""))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+
+                    HStack {
+                        Text("Slippage massimo")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.textTertiary)
+                        Spacer()
+                        Text(String(format: "%.2f%%", store.slippagePercent) + " · min " + minimumOutputText)
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Palette.textSecondary)
                     }

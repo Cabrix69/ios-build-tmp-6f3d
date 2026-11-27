@@ -1,0 +1,43 @@
+import AppIntents
+import Foundation
+
+// MARK: - Shortcuts e Siri
+
+struct WalletValueIntent: AppIntent {
+    static var title: LocalizedStringResource = "Valore del portafoglio"
+    static var openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
+        let value = await MainActor.run { AppStore.shared.displayedTotal }
+        return .result(value: value, dialog: "Il portafoglio vale \(value).")
+    }
+}
+
+struct OpenConverterIntent: AppIntent {
+    static var title: LocalizedStringResource = "Apri convertitore"
+    static var openAppWhenRun: Bool = true
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run {
+            NotificationCenter.default.post(name: .abtQuickAction, object: "convert")
+        }
+        return .result()
+    }
+}
+
+struct ABTAppShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: WalletValueIntent(),
+            phrases: ["Quanto vale il mio portafoglio in \(.applicationName)"],
+            shortTitle: "Valore",
+            systemImageName: "chart.pie.fill"
+        )
+        AppShortcut(
+            intent: OpenConverterIntent(),
+            phrases: ["Apri il convertitore in \(.applicationName)"],
+            shortTitle: "Converti",
+            systemImageName: "arrow.left.arrow.right"
+        )
+    }
+}

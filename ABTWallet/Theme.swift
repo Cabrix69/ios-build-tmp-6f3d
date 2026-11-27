@@ -561,7 +561,10 @@ struct SettingsRow: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            action()
+            UISound.play()
+        } label: {
             HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.system(size: 15))

@@ -30,6 +30,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         Self.schedule()
     }
 
+    func application(_ application: UIApplication,
+                     performActionFor shortcutItem: UIApplicationShortcutItem,
+                     completionHandler: @escaping (Bool) -> Void) {
+        switch shortcutItem.type {
+        case "com.abt.wallet.convert":
+            NotificationCenter.default.post(name: .abtQuickAction, object: "convert")
+            completionHandler(true)
+        case "com.abt.wallet.cards":
+            NotificationCenter.default.post(name: .abtQuickAction, object: "cards")
+            completionHandler(true)
+        case "com.abt.wallet.tools":
+            NotificationCenter.default.post(name: .abtQuickAction, object: "tools")
+            completionHandler(true)
+        default:
+            completionHandler(false)
+        }
+    }
+
     static func schedule() {
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: refreshTaskID)
         let request = BGAppRefreshTaskRequest(identifier: refreshTaskID)

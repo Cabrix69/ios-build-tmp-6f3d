@@ -26,9 +26,15 @@ struct SettingsView: View {
     @State private var showImporter = false
     @State private var importMessage: String?
     @State private var biometricMessage: String?
+    @State private var showPaymentPin = false
+    @State private var showPortfolioTools = false
+    @State private var showTradingTools = false
+    @State private var showSocialTools = false
+    @State private var showDataManagement = false
+    @State private var showSounds = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.0") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.1") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -82,6 +88,24 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showAllocation) {
             AllocationView().environmentObject(store)
+        }
+        .sheet(isPresented: $showPaymentPin) {
+            PaymentPinSettingsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showPortfolioTools) {
+            PortfolioToolsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showTradingTools) {
+            TradingToolsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showSocialTools) {
+            SocialToolsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showDataManagement) {
+            DataManagementView().environmentObject(store)
+        }
+        .sheet(isPresented: $showSounds) {
+            UISoundSettingsView()
         }
         .sheet(isPresented: $showShare) {
             if let url = exportURL {
@@ -184,6 +208,10 @@ struct SettingsView: View {
             divider
             SettingsRow(icon: "lock.rotation", title: "Cambia password") {
                 showChangePassword = true
+            }
+            divider
+            SettingsRow(icon: "lock.square", title: "PIN pagamenti", trailing: store.hasPaymentPIN ? "Attivo" : "No") {
+                showPaymentPin = true
             }
             divider
             SettingsRow(icon: "lock.badge.clock", title: "Blocco automatico", trailing: lockLabel) {
@@ -384,6 +412,10 @@ struct SettingsView: View {
             .tint(Palette.accent)
             .padding(.vertical, 8)
             divider
+            SettingsRow(icon: "speaker.wave.2.fill", title: "Suoni UI", trailing: UISound.current.label) {
+                showSounds = true
+            }
+            divider
             Toggle(isOn: Binding(
                 get: { store.newsNotificationsEnabled },
                 set: { store.setNewsNotifications($0) }
@@ -410,6 +442,22 @@ struct SettingsView: View {
 
     private var dataCard: some View {
         SettingsCard(title: "Dati") {
+            SettingsRow(icon: "wrench.and.screwdriver.fill", title: "Strumenti portafoglio") {
+                showPortfolioTools = true
+            }
+            divider
+            SettingsRow(icon: "chart.line.uptrend.xyaxis", title: "Trading e mercati") {
+                showTradingTools = true
+            }
+            divider
+            SettingsRow(icon: "person.3.fill", title: "Social") {
+                showSocialTools = true
+            }
+            divider
+            SettingsRow(icon: "trash.slash", title: "Gestisci dati") {
+                showDataManagement = true
+            }
+            divider
             SettingsRow(icon: "person.2.fill", title: "Cerca utenti") {
                 showUsers = true
             }
@@ -464,7 +512,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.0 (16)")
+                    Text("Versione 2.1 (17)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -487,6 +535,16 @@ struct SettingsView: View {
                 showPrivacy = true
             } label: {
                 Text("Privacy")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.accentBright)
+            }
+            .buttonStyle(ABTPressableStyle())
+            Button {
+                UserDefaults.standard.set(false, forKey: "abt.tourSeen")
+                NotificationCenter.default.post(name: .abtShowTour, object: nil)
+                dismiss()
+            } label: {
+                Text("Rivedi il tour")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.accentBright)
             }

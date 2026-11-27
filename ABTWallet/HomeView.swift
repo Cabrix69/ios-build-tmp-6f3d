@@ -16,6 +16,9 @@ struct MainTabView: View {
     @State private var showMarkets = false
     @State private var showAnalytics = false
     @State private var showConverter = false
+    @State private var showTools = false
+    @AppStorage("abt.tourSeen") private var tourSeen = false
+    @State private var showTour = false
 
     var body: some View {
         NavigationStack {
@@ -95,10 +98,40 @@ struct MainTabView: View {
         .sheet(isPresented: $showConverter) {
             ConverterView().environmentObject(store)
         }
+        .sheet(isPresented: $showTools) {
+            PortfolioToolsView().environmentObject(store)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .abtOpenNews)) { _ in
             UserDefaults.standard.set(false, forKey: NotificationService.pendingNewsKey)
             tab = 2
             store.markNewsSeen()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .abtShowTour)) { _ in
+            tourSeen = false
+            showTour = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .abtQuickAction)) { note in
+            guard let action = note.object as? String else { return }
+            switch action {
+            case "convert": showConverter = true
+            case "cards": tab = 3
+            case "tools": showTools = true
+            default: break
+            }
+        }
+        .onAppear {
+            if !tourSeen { showTour = true }
+        }
+        .overlay {
+            if showTour {
+                OnboardingTourView {
+                    withAnimation(.easeInOut(duration: 0.2)) { showTour = false }
+                    tourSeen = true
+                    UISound.play()
+                }
+                .transition(.opacity)
+                .zIndex(6)
+            }
         }
     }
 
@@ -130,6 +163,11 @@ struct MainTabView: View {
             }
             .buttonStyle(ABTPressableStyle())
             .contextMenu {
+                Button {
+                    showTools = true
+                } label: {
+                    Label("Strumenti portafoglio", systemImage: "wrench.and.screwdriver.fill")
+                }
                 Button {
                     store.lock()
                     Haptics.warning()

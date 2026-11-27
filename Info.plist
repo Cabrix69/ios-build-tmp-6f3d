@@ -21,15 +21,42 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.0</string>
+	<string>2.1</string>
 	<key>CFBundleVersion</key>
-	<string>16</string>
+	<string>17</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock your ABT wallet with Face ID.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save the wallet icon you create to Photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a profile picture for ABT Wallet.</string>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.abt.wallet.convert</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Converti</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeCompose</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.abt.wallet.cards</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Carte</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeFavorite</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.abt.wallet.tools</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Strumenti</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeSearch</string>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

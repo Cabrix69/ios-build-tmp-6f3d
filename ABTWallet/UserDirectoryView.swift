@@ -45,6 +45,10 @@ struct DirectoryAccount: Identifiable, Hashable {
         if email.isEmpty { return isYou ? "Tu" : "ABT Wallet" }
         return isYou ? "Tu · " + email : email
     }
+
+    var isVerified: Bool {
+        return portfolioUSD >= 20000
+    }
 }
 
 struct UserDirectoryView: View {
@@ -52,7 +56,7 @@ struct UserDirectoryView: View {
 
     @State private var query = ""
 
-    private static let community: [DirectoryAccount] = [
+    static let community: [DirectoryAccount] = [
         DirectoryAccount(username: "Giulia Romano", email: "giulia.romano@icloud.com", ownerTag: nil, isYou: false, portfolioUSD: 48200),
         DirectoryAccount(username: "Marco Bellini", email: "marco.bellini@gmail.com", ownerTag: nil, isYou: false, portfolioUSD: 31750),
         DirectoryAccount(username: "Sara Conti", email: "sara.conti@icloud.com", ownerTag: nil, isYou: false, portfolioUSD: 22400),
@@ -154,13 +158,34 @@ struct UserDirectoryView: View {
                     if let tag = account.ownerTag {
                         OwnerTagBadge(text: tag, color: Color(hex: account.tagColor))
                     }
+                    if account.isVerified {
+                        VerifiedBadge()
+                    }
                 }
                 Text(account.subtitle)
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.textTertiary)
                     .lineLimit(1)
+                if !account.isYou && !store.note(for: account.email).isEmpty {
+                    Text(store.note(for: account.email))
+                        .font(.system(size: 9))
+                        .foregroundStyle(Palette.accentBright)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 6)
+            if !account.isYou {
+                Button {
+                    store.toggleFollow(account.email)
+                    Haptics.tap()
+                } label: {
+                    Image(systemName: store.isFollowing(account.email) ? "star.fill" : "star")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(store.isFollowing(account.email) ? Palette.accentBright : Palette.textTertiary)
+                        .frame(width: 26, height: 26)
+                }
+                .buttonStyle(ABTPressableStyle())
+            }
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Fmt.fiat(account.portfolioUSD))
                     .font(.system(size: 12, weight: .semibold))

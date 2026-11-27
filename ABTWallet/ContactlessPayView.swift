@@ -17,6 +17,10 @@ struct ContactlessPayView: View {
     @State private var appeared = false
     @State private var pulsing = false
     @State private var receiptShown = false
+    @State private var category: PaymentCategory = .shopping
+    @State private var splitEnabled = false
+    @State private var splitPercent: Double = 50
+    @State private var showPIN = false
     @FocusState private var amountFocused: Bool
 
     private enum Phase {
@@ -50,6 +54,19 @@ struct ContactlessPayView: View {
 
     private var cardLast4: String {
         return String(selectedCard.number.filter { $0.isNumber }.suffix(4))
+    }
+
+    private var secondCard: AssetCard? {
+        return cards.first(where: { $0.id != selectedCard.id })
+    }
+
+    private var splitActive: Bool {
+        return splitEnabled && secondCard != nil
+    }
+
+    private var splitSecondLast4: String {
+        guard let second = secondCard else { return "" }
+        return String(second.number.filter { $0.isNumber }.suffix(4))
     }
 
     private var statusLine: String {
@@ -117,6 +134,14 @@ struct ContactlessPayView: View {
                 selectedCard = preferred
             }
             amountFocused = true
+        }
+        .sheet(isPresented: $showPIN, onDismiss: {
+            if phase == .authenticating { phase = .ready }
+        }) {
+            PaymentPinPrompt {
+                finishPayment()
+            }
+            .environmentObject(AppStore.shared)
         }
     }
 
@@ -266,6 +291,51 @@ struct ContactlessPayView: View {
                 .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 1))
                 .frame(maxWidth: 260)
 
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(PaymentCategory.allCases) { item in
+                        Button {
+                            category = item
+                            Haptics.tap()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: item.icon)
+                                    .font(.system(size: 9, weight: .semibold))
+                                Text(item.label)
+                                    .font(.system(size: 10, weight: .semibold))
+                            }
+                            .foregroundStyle(category == item ? Color(hex: 0x05070C) : .white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(category == item ? Color.white.opacity(0.9) : Color.white.opacity(0.1)))
+                        }
+                        .buttonStyle(ABTPressableStyle())
+                    }
+                }
+                .padding(.horizontal, 2)
+            }
+
+            if cards.count > 1 {
+                VStack(spacing: 6) {
+                    Toggle(isOn: $splitEnabled) {
+                        Text(L10n.t("Dividi su due carte", "Split across two cards"))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.8))
+                    }
+                    .tint(Color(hex: 0x0A84FF))
+                    .frame(maxWidth: 260)
+
+                    if splitActive, let second = secondCard {
+                        Slider(value: $splitPercent, in: 10...90, step: 5)
+                            .tint(Color(hex: 0x0A84FF))
+                            .frame(maxWidth: 260)
+                        Text("\(Int(splitPercent))% \(selectedCard.symbol) · \(100 - Int(splitPercent))% \(second.symbol)")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.55))
+                    }
+                }
+            }
+
             if let errorMessage {
                 Text(errorMessage)
                     .font(.system(size: 12, weight: .medium))
@@ -383,6 +453,12 @@ struct ContactlessPayView: View {
                         receiptRow(L10n.t("Esercente", "Merchant"), merchant)
                     }
                     divider
+                    receiptRow(L10n.t("Categoria", "Category"), category.label)
+                    if splitActive, let second = secondCard {
+                        divider
+                        receiptRow(L10n.t("Seconda carta", "Second card"), second.symbol + " · •••• " + splitSecondLast4)
+                    }
+                    divider
                     receiptRow(L10n.t("Data", "Date"), Fmt.dateGroup(Date()) + " · " + Fmt.time(Date()))
                     divider
                     receiptRow(L10n.t("Titolare", "Holder"), selectedCard.username)
@@ -447,6 +523,10 @@ struct ContactlessPayView: View {
         lines.append("ABT Wallet · " + L10n.t("Ricevuta di pagamento", "Payment receipt"))
         lines.append(L10n.t("Importo", "Amount") + ": " + amountText)
         lines.append(selectedCard.symbol + " •••• " + cardLast4)
+        if splitActive, let second = secondCard {
+            lines.append(L10n.t("Seconda carta", "Second card") + ": " + second.symbol + " •••• " + splitSecondLast4)
+        }
+        lines.append(L10n.t("Categoria", "Category") + ": " + category.label)
         if !merchant.isEmpty {
             lines.append(L10n.t("Esercente", "Merchant") + ": " + merchant)
         }
@@ -462,21 +542,39 @@ struct ContactlessPayView: View {
             Haptics.warning()
             return
         }
-        if value > selectedCard.fiatValue * Fmt.rate + 0.01 {
+
+        let firstShare = splitActive ? value * splitPercent / 100 : value
+        let second = splitActive ? secondCard : nil
+        let secondShare = splitActive ? value - firstShare : 0
+
+        if firstShare > selectedCard.fiatValue * Fmt.rate + 0.01 {
             errorMessage = L10n.t("Importo superiore al disponibile della carta.", "Amount exceeds the card balance.")
             Haptics.warning()
             return
         }
-        if AppStore.shared.isCardFrozen(selectedCard.id) {
-            errorMessage = L10n.t("Questa carta è bloccata: sbloccala da Gestisci carta.", "This card is frozen: unlock it in Manage card.")
+        if let second, secondShare > second.fiatValue * Fmt.rate + 0.01 {
+            errorMessage = L10n.t("La seconda carta non copre la sua parte.", "The second card can't cover its share.")
+            Haptics.warning()
+            return
+        }
+        if AppStore.shared.isCardFrozen(selectedCard.id) || (second.map { AppStore.shared.isCardFrozen($0.id) } ?? false) {
+            errorMessage = L10n.t("Una delle carte è bloccata: sbloccala da Gestisci carta.", "One of the cards is frozen: unlock it in Manage card.")
             Haptics.warning()
             return
         }
         let limit = AppStore.shared.cardLimit(selectedCard.id)
-        if limit > 0, AppStore.shared.paidToday(for: selectedCard.id) + value > limit {
+        if limit > 0, AppStore.shared.paidToday(for: selectedCard.id) + firstShare > limit {
             errorMessage = L10n.t("Superi il limite giornaliero della carta.", "This exceeds the card daily limit.")
             Haptics.warning()
             return
+        }
+        if let second {
+            let secondLimit = AppStore.shared.cardLimit(second.id)
+            if secondLimit > 0, AppStore.shared.paidToday(for: second.id) + secondShare > secondLimit {
+                errorMessage = L10n.t("Superi il limite giornaliero della seconda carta.", "This exceeds the daily limit of the second card.")
+                Haptics.warning()
+                return
+            }
         }
         Haptics.tap()
         errorMessage = nil
@@ -508,27 +606,63 @@ struct ContactlessPayView: View {
         Task {
             let success = await Biometrics.authenticate(reason: "Attiva e paga con ABT Wallet")
             if success {
-                Sound.paymentSuccess()
-                Haptics.success()
-                withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .authorized }
-                if let amount = enteredAmount {
-                    AppStore.shared.recordPayment(
-                        symbol: selectedCard.symbol,
-                        image: selectedCard.imageURL,
-                        amount: amount,
-                        currency: Fmt.code.uppercased(),
-                        last4: cardLast4,
-                        merchant: merchant,
-                        assetID: selectedCard.id
-                    )
+                if AppStore.shared.hasPaymentPIN {
+                    showPIN = true
+                } else {
+                    finishPayment()
                 }
-                try? await Task.sleep(nanoseconds: 900_000_000)
-                withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { receiptShown = true }
             } else {
                 Haptics.warning()
                 withAnimation(.easeInOut(duration: 0.2)) { phase = .failed }
                 errorMessage = "\(Biometrics.label) non riconosciuto: il pagamento resta disattivato."
             }
+        }
+    }
+
+    private func finishPayment() {
+        Sound.paymentSuccess()
+        Haptics.success()
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .authorized }
+        if let amount = enteredAmount {
+            if splitActive, let second = secondCard {
+                let firstShare = amount * splitPercent / 100
+                let secondShare = amount - firstShare
+                AppStore.shared.recordPayment(
+                    symbol: selectedCard.symbol,
+                    image: selectedCard.imageURL,
+                    amount: firstShare,
+                    currency: Fmt.code.uppercased(),
+                    last4: cardLast4,
+                    merchant: merchant,
+                    assetID: selectedCard.id,
+                    category: category.rawValue
+                )
+                AppStore.shared.recordPayment(
+                    symbol: second.symbol,
+                    image: second.imageURL,
+                    amount: secondShare,
+                    currency: Fmt.code.uppercased(),
+                    last4: splitSecondLast4,
+                    merchant: merchant,
+                    assetID: second.id,
+                    category: category.rawValue
+                )
+            } else {
+                AppStore.shared.recordPayment(
+                    symbol: selectedCard.symbol,
+                    image: selectedCard.imageURL,
+                    amount: amount,
+                    currency: Fmt.code.uppercased(),
+                    last4: cardLast4,
+                    merchant: merchant,
+                    assetID: selectedCard.id,
+                    category: category.rawValue
+                )
+            }
+        }
+        Task {
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { receiptShown = true }
         }
     }
 }

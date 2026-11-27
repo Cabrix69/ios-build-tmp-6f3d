@@ -220,6 +220,8 @@ struct PaymentRecord: Codable, Identifiable, Hashable {
     var date: Date = Date()
     var merchant: String? = nil
     var assetID: String? = nil
+    var category: String? = nil
+    var refunded: Bool? = nil
 
     var formatted: String {
         return Fmt.currency(amount, code: currency, decimals: 2)
@@ -436,6 +438,24 @@ final class AppStore: ObservableObject {
     @Published var cardLimits: [String: Double] = [:]
     @Published var defaultCardID = ""
     @Published var savedNewsIDs: [String] = []
+    @Published var recurringPayments: [RecurringPayment] = []
+    @Published var savingsGoals: [SavingsGoal] = []
+    @Published var archivedPositions: [ArchivedPosition] = []
+    @Published var positionTags: [String: [String]] = [:]
+    @Published var receiptFiles: [String: String] = [:]
+    @Published var stakingPositions: [StakingPosition] = []
+    @Published var limitOrders: [LimitOrder] = []
+    @Published var conversionRules: [ConversionRule] = []
+    @Published var advancedAlerts: [AdvancedAlert] = []
+    @Published var followedEmails: [String] = []
+    @Published var profileNotes: [String: String] = [:]
+    @Published var roundUpEnabled = false
+    @Published var roundUpJarUSD: Double = 0
+    @Published var slippagePercent: Double = 0.5
+    @Published var drawdownAlertPercent: Double = 15
+    @Published var projectionRatePercent: Double = 10
+    @Published var reconciledIDs: [String] = []
+    @Published var holdingsNewsOnly = false
     @Published var faceIDEnabled = false
     @Published var hideBalances = false
     @Published var currency = "usd"
@@ -512,6 +532,24 @@ final class AppStore: ObservableObject {
         var cardLimits: [String: Double]?
         var defaultCardID: String?
         var savedNewsIDs: [String]?
+        var recurringPayments: [RecurringPayment]?
+        var savingsGoals: [SavingsGoal]?
+        var archivedPositions: [ArchivedPosition]?
+        var positionTags: [String: [String]]?
+        var receiptFiles: [String: String]?
+        var stakingPositions: [StakingPosition]?
+        var limitOrders: [LimitOrder]?
+        var conversionRules: [ConversionRule]?
+        var advancedAlerts: [AdvancedAlert]?
+        var followedEmails: [String]?
+        var profileNotes: [String: String]?
+        var roundUpEnabled: Bool?
+        var roundUpJarUSD: Double?
+        var slippagePercent: Double?
+        var drawdownAlertPercent: Double?
+        var projectionRatePercent: Double?
+        var reconciledIDs: [String]?
+        var holdingsNewsOnly: Bool?
     }
 
     init() {
@@ -1020,7 +1058,7 @@ final class AppStore: ObservableObject {
         return savedNewsIDs.contains(id)
     }
 
-    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String, merchant: String = "", assetID: UUID? = nil) {
+    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String, merchant: String = "", assetID: UUID? = nil, category: String = PaymentCategory.other.rawValue) {
         let cleanMerchant = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
         payments.insert(
             PaymentRecord(
@@ -1030,11 +1068,27 @@ final class AppStore: ObservableObject {
                 currency: currency,
                 last4: last4,
                 merchant: cleanMerchant.isEmpty ? nil : cleanMerchant,
-                assetID: assetID?.uuidString
+                assetID: assetID?.uuidString,
+                category: category
             ),
             at: 0
         )
         if payments.count > 100 { payments.removeLast(payments.count - 100) }
+        if roundUpEnabled {
+            let display = amount * displayRate
+            let rounded = (display / 5).rounded(.up) * 5
+            let spare = rounded - display
+            if spare > 0.001 { roundUpJarUSD += toUSD(spare) }
+        }
+        persist()
+    }
+
+    func refundPayment(_ id: UUID) {
+        guard let index = payments.firstIndex(where: { $0.id == id }) else { return }
+        guard payments[index].refunded != true else { return }
+        let item = payments[index]
+        payments[index].refunded = true
+        cashEntries.insert(CashEntry(amount: item.amount, note: "Rimborso \(item.merchant ?? item.symbol)"), at: 0)
         persist()
     }
 
@@ -1388,10 +1442,373 @@ final class AppStore: ObservableObject {
         savedCardLast4 = ""
         savedCardHolder = ""
         savedCardExpiry = ""
+        recurringPayments = []
+        savingsGoals = []
+        archivedPositions = []
+        positionTags = [:]
+        receiptFiles = [:]
+        stakingPositions = []
+        limitOrders = []
+        conversionRules = []
+        advancedAlerts = []
+        followedEmails = []
+        profileNotes = [:]
+        roundUpJarUSD = 0
+        reconciledIDs = []
         Keychain.deletePassword(for: "primary")
         try? FileManager.default.removeItem(at: avatarURL)
         avatar = nil
         persist()
+    }
+
+    // MARK: Strumenti avanzati
+
+    private var documentsDirectory: URL {
+        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+
+    var hasPaymentPIN: Bool {
+        return Keychain.hasPassword(for: "payment-pin")
+    }
+
+    func setPaymentPIN(_ pin: String) {
+        Keychain.savePassword(pin, for: "payment-pin")
+        objectWillChange.send()
+    }
+
+    func removePaymentPIN() {
+        Keychain.deletePassword(for: "payment-pin")
+        objectWillChange.send()
+    }
+
+    func verifyPaymentPIN(_ pin: String) -> Bool {
+        return Keychain.verify(pin, for: "payment-pin")
+    }
+
+    func addRecurringPayment(_ item: RecurringPayment) {
+        recurringPayments.insert(item, at: 0)
+        persist()
+    }
+
+    func removeRecurringPayment(_ id: UUID) {
+        recurringPayments.removeAll { $0.id == id }
+        persist()
+    }
+
+    func toggleRecurringPayment(_ id: UUID) {
+        guard let index = recurringPayments.firstIndex(where: { $0.id == id }) else { return }
+        recurringPayments[index].enabled.toggle()
+        persist()
+    }
+
+    func runRecurringPayment(_ id: UUID) {
+        guard let index = recurringPayments.firstIndex(where: { $0.id == id }) else { return }
+        let item = recurringPayments[index]
+        recordPayment(
+            symbol: "ABT",
+            image: "",
+            amount: item.amount,
+            currency: item.currency,
+            last4: item.last4,
+            merchant: item.merchant,
+            category: item.category
+        )
+        recurringPayments[index].lastRun = Date()
+        persist()
+    }
+
+    func addSavingsGoal(_ goal: SavingsGoal) {
+        savingsGoals.append(goal)
+        persist()
+    }
+
+    func removeSavingsGoal(_ id: UUID) {
+        savingsGoals.removeAll { $0.id == id }
+        persist()
+    }
+
+    func addToGoal(_ id: UUID, amount: Double) {
+        guard let index = savingsGoals.firstIndex(where: { $0.id == id }) else { return }
+        savingsGoals[index].savedUSD = max(0, savingsGoals[index].savedUSD + amount)
+        persist()
+    }
+
+    func addStaking(_ item: StakingPosition) {
+        stakingPositions.insert(item, at: 0)
+        persist()
+    }
+
+    func removeStaking(_ id: UUID) {
+        stakingPositions.removeAll { $0.id == id }
+        persist()
+    }
+
+    func addLimitOrder(_ order: LimitOrder) {
+        limitOrders.insert(order, at: 0)
+        persist()
+    }
+
+    func removeLimitOrder(_ id: UUID) {
+        limitOrders.removeAll { $0.id == id }
+        persist()
+    }
+
+    func toggleLimitOrder(_ id: UUID) {
+        guard let index = limitOrders.firstIndex(where: { $0.id == id }) else { return }
+        limitOrders[index].enabled.toggle()
+        persist()
+    }
+
+    func addConversionRule(_ rule: ConversionRule) {
+        conversionRules.insert(rule, at: 0)
+        persist()
+    }
+
+    func removeConversionRule(_ id: UUID) {
+        conversionRules.removeAll { $0.id == id }
+        persist()
+    }
+
+    func toggleConversionRule(_ id: UUID) {
+        guard let index = conversionRules.firstIndex(where: { $0.id == id }) else { return }
+        conversionRules[index].enabled.toggle()
+        persist()
+    }
+
+    func addAdvancedAlert(_ alert: AdvancedAlert) {
+        advancedAlerts.insert(alert, at: 0)
+        persist()
+    }
+
+    func removeAdvancedAlert(_ id: UUID) {
+        advancedAlerts.removeAll { $0.id == id }
+        persist()
+    }
+
+    func toggleFollow(_ email: String) {
+        let key = email.lowercased()
+        if let index = followedEmails.firstIndex(of: key) {
+            followedEmails.remove(at: index)
+        } else if !key.isEmpty {
+            followedEmails.append(key)
+        }
+        persist()
+    }
+
+    func isFollowing(_ email: String) -> Bool {
+        return followedEmails.contains(email.lowercased())
+    }
+
+    func setProfileNote(_ note: String, for email: String) {
+        let key = email.lowercased()
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            profileNotes.removeValue(forKey: key)
+        } else {
+            profileNotes[key] = String(trimmed.prefix(140))
+        }
+        persist()
+    }
+
+    func note(for email: String) -> String {
+        return profileNotes[email.lowercased()] ?? ""
+    }
+
+    func setRoundUpEnabled(_ enabled: Bool) {
+        roundUpEnabled = enabled
+        persist()
+    }
+
+    func emptyRoundUpJar() {
+        guard roundUpJarUSD > 0 else { return }
+        cashEntries.insert(CashEntry(amount: roundUpJarUSD, note: "Salvadanaio arrotondamenti"), at: 0)
+        roundUpJarUSD = 0
+        persist()
+    }
+
+    func setSlippage(_ percent: Double) {
+        slippagePercent = min(max(percent, 0), 5)
+        persist()
+    }
+
+    func setDrawdownAlert(_ percent: Double) {
+        drawdownAlertPercent = min(max(percent, 1), 90)
+        persist()
+    }
+
+    func setProjectionRate(_ percent: Double) {
+        projectionRatePercent = min(max(percent, -20), 50)
+        persist()
+    }
+
+    func isReconciled(_ key: String) -> Bool {
+        return reconciledIDs.contains(key)
+    }
+
+    func toggleReconciled(_ key: String) {
+        if let index = reconciledIDs.firstIndex(of: key) {
+            reconciledIDs.remove(at: index)
+        } else {
+            reconciledIDs.append(key)
+        }
+        persist()
+    }
+
+    func tags(for coinID: String) -> [String] {
+        return positionTags[coinID] ?? []
+    }
+
+    func addTag(_ tag: String, coinID: String) {
+        let clean = tag.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !clean.isEmpty else { return }
+        var list = positionTags[coinID] ?? []
+        guard !list.contains(clean) else { return }
+        list.append(String(clean.prefix(16)))
+        positionTags[coinID] = list
+        persist()
+    }
+
+    func removeTag(_ tag: String, coinID: String) {
+        var list = positionTags[coinID] ?? []
+        list.removeAll { $0 == tag }
+        if list.isEmpty {
+            positionTags.removeValue(forKey: coinID)
+        } else {
+            positionTags[coinID] = list
+        }
+        persist()
+    }
+
+    func archivePosition(_ position: Position, proceeds: Double) {
+        guard let index = positions.firstIndex(where: { $0.id == position.id }) else { return }
+        let removed = positions.remove(at: index)
+        archivedPositions.insert(
+            ArchivedPosition(
+                coinID: removed.coinID,
+                symbol: removed.symbol,
+                name: removed.name,
+                image: removed.image,
+                amount: removed.amount,
+                costBasis: removed.costBasis,
+                proceedsUSD: max(0, proceeds),
+                closedAt: Date()
+            ),
+            at: 0
+        )
+        if proceeds > 0 {
+            cashEntries.insert(CashEntry(amount: proceeds, note: "Chiusura \(removed.symbol)"), at: 0)
+        }
+        persist()
+    }
+
+    func removeArchived(_ id: UUID) {
+        archivedPositions.removeAll { $0.id == id }
+        persist()
+    }
+
+    func saveReceipt(_ image: UIImage, for id: UUID) {
+        guard let data = image.jpegData(compressionQuality: 0.7) else { return }
+        let name = id.uuidString + ".jpg"
+        let url = documentsDirectory.appendingPathComponent(name)
+        do {
+            try data.write(to: url, options: .atomic)
+            receiptFiles[id.uuidString] = name
+            persist()
+        } catch {
+            print("ABT: ricevuta non salvata - \(error.localizedDescription)")
+        }
+    }
+
+    func receiptImage(for id: UUID) -> UIImage? {
+        guard let name = receiptFiles[id.uuidString] else { return nil }
+        let url = documentsDirectory.appendingPathComponent(name)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return UIImage(data: data)
+    }
+
+    func removeReceipt(for id: UUID) {
+        guard let name = receiptFiles.removeValue(forKey: id.uuidString) else { return }
+        try? FileManager.default.removeItem(at: documentsDirectory.appendingPathComponent(name))
+        persist()
+    }
+
+    /// Ordini limite valutati con i prezzi correnti: se la soglia è raggiunta l'ordine viene eseguito.
+    func evaluateLimitOrders() {
+        guard !limitOrders.isEmpty else { return }
+        var executed = 0
+        for order in limitOrders where order.enabled {
+            guard order.fromKey.hasPrefix("coin:") else { continue }
+            let coinID = String(order.fromKey.dropFirst(5))
+            guard let price = marketPrice(for: coinID) else { continue }
+            let hit = order.above ? price >= order.targetPriceUSD : price <= order.targetPriceUSD
+            guard hit else { continue }
+            if (try? convertCurrency(from: order.fromKey, to: order.toKey, amount: order.amount)) != nil {
+                executed += 1
+                if let index = limitOrders.firstIndex(where: { $0.id == order.id }) {
+                    limitOrders[index].enabled = false
+                }
+            }
+        }
+        if executed > 0 { persist() }
+    }
+
+    /// Regole automatiche: convertono quando il prezzo supera la soglia impostata.
+    func evaluateConversionRules() {
+        guard !conversionRules.isEmpty else { return }
+        var executed = 0
+        for rule in conversionRules where rule.enabled {
+            guard let price = marketPrice(for: rule.coinID), price >= rule.triggerUSD else { continue }
+            guard rule.amountUSD > 0 else { continue }
+            let amount = rule.amountUSD / price
+            if (try? convertCurrency(from: "coin:" + rule.coinID, to: rule.toKey, amount: amount)) != nil {
+                executed += 1
+                if let index = conversionRules.firstIndex(where: { $0.id == rule.id }) {
+                    conversionRules[index].enabled = false
+                }
+            }
+        }
+        if executed > 0 { persist() }
+    }
+
+    func averageCost(for coinID: String) -> Double {
+        let lots = positions.filter { $0.coinID == coinID }
+        let units = lots.reduce(0) { $0 + $1.amount }
+        guard units > 0 else { return 0 }
+        return lots.reduce(0) { $0 + $1.costBasis } / units
+    }
+
+    var netInvestedUSD: Double {
+        return cashEntries.reduce(0) { $0 - $1.amount }
+    }
+
+    var maxDrawdownPercent: Double {
+        guard history.count > 1 else { return 0 }
+        var peak = history[0].valueUSD
+        var worst = 0.0
+        for point in history {
+            peak = max(peak, point.valueUSD)
+            guard peak > 0 else { continue }
+            worst = min(worst, (point.valueUSD - peak) / peak * 100)
+        }
+        return worst
+    }
+
+    /// Rendimento ponderato per il tempo calcolato sulle fotografie giornaliere del portafoglio.
+    var timeWeightedReturnPercent: Double {
+        guard history.count > 1 else { return 0 }
+        var factor = 1.0
+        for index in 1..<history.count {
+            let previous = history[index - 1].valueUSD
+            guard previous > 0 else { continue }
+            factor *= history[index].valueUSD / previous
+        }
+        return (factor - 1) * 100
+    }
+
+    var moneyWeightedReturnPercent: Double {
+        let invested = netInvestedUSD
+        guard invested > 0 else { return 0 }
+        return (totalValue - invested) / invested * 100
     }
 
     // MARK: Persistence
@@ -1442,7 +1859,25 @@ final class AppStore: ObservableObject {
             frozenCardIDs: frozenCardIDs,
             cardLimits: cardLimits,
             defaultCardID: defaultCardID,
-            savedNewsIDs: savedNewsIDs
+            savedNewsIDs: savedNewsIDs,
+            recurringPayments: recurringPayments,
+            savingsGoals: savingsGoals,
+            archivedPositions: archivedPositions,
+            positionTags: positionTags,
+            receiptFiles: receiptFiles,
+            stakingPositions: stakingPositions,
+            limitOrders: limitOrders,
+            conversionRules: conversionRules,
+            advancedAlerts: advancedAlerts,
+            followedEmails: followedEmails,
+            profileNotes: profileNotes,
+            roundUpEnabled: roundUpEnabled,
+            roundUpJarUSD: roundUpJarUSD,
+            slippagePercent: slippagePercent,
+            drawdownAlertPercent: drawdownAlertPercent,
+            projectionRatePercent: projectionRatePercent,
+            reconciledIDs: reconciledIDs,
+            holdingsNewsOnly: holdingsNewsOnly
         )
         do {
             let data = try JSONEncoder().encode(snapshot)
@@ -1487,6 +1922,24 @@ final class AppStore: ObservableObject {
         cardLimits = snapshot.cardLimits ?? [:]
         defaultCardID = snapshot.defaultCardID ?? ""
         savedNewsIDs = snapshot.savedNewsIDs ?? []
+        recurringPayments = snapshot.recurringPayments ?? []
+        savingsGoals = snapshot.savingsGoals ?? []
+        archivedPositions = snapshot.archivedPositions ?? []
+        positionTags = snapshot.positionTags ?? [:]
+        receiptFiles = snapshot.receiptFiles ?? [:]
+        stakingPositions = snapshot.stakingPositions ?? []
+        limitOrders = snapshot.limitOrders ?? []
+        conversionRules = snapshot.conversionRules ?? []
+        advancedAlerts = snapshot.advancedAlerts ?? []
+        followedEmails = snapshot.followedEmails ?? []
+        profileNotes = snapshot.profileNotes ?? [:]
+        roundUpEnabled = snapshot.roundUpEnabled ?? false
+        roundUpJarUSD = snapshot.roundUpJarUSD ?? 0
+        slippagePercent = snapshot.slippagePercent ?? 0.5
+        drawdownAlertPercent = snapshot.drawdownAlertPercent ?? 15
+        projectionRatePercent = snapshot.projectionRatePercent ?? 10
+        reconciledIDs = snapshot.reconciledIDs ?? []
+        holdingsNewsOnly = snapshot.holdingsNewsOnly ?? false
         L10n.apply(language)
         currency = snapshot.currency
         accentHex = snapshot.accentHex ?? ThemeConfig.defaultAccent
