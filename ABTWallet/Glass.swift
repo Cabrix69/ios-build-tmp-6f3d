@@ -8,13 +8,15 @@ extension View {
     @ViewBuilder
     func abtGlass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
         if #available(iOS 26.0, *) {
-            if let tint {
-                self.glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
-            } else {
-                self.glassEffect(.regular.interactive(interactive), in: shape)
+            Group {
+                if let tint {
+                    self.glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
+                } else {
+                    self.glassEffect(.regular.interactive(interactive), in: shape)
+                }
             }
             .overlay {
-                shape.strokeBorder(
+                shape.stroke(
                     LinearGradient(
                         colors: [.white.opacity(0.30), .white.opacity(0.04)],
                         startPoint: .topLeading,
@@ -39,7 +41,7 @@ extension View {
                     .allowsHitTesting(false)
                 }
                 .overlay {
-                    shape.strokeBorder(
+                    shape.stroke(
                         LinearGradient(
                             colors: [.white.opacity(0.34), .white.opacity(0.05)],
                             startPoint: .topLeading,
