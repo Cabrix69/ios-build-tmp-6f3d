@@ -22,6 +22,8 @@ struct ContactlessPayView: View {
     @State private var splitEnabled = false
     @State private var splitPercent: Double = 50
     @State private var showPIN = false
+    @State private var nfcNotice: String?
+    @StateObject private var nfc = NFCReader()
     @State private var payCurrency = ""
     @FocusState private var amountFocused: Bool
 
@@ -37,6 +39,28 @@ struct ContactlessPayView: View {
         let list = cards.isEmpty ? [card] : cards
         self.cards = list
         _selectedCard = State(initialValue: card)
+    }
+
+    /// Legge un tag NFC reale e ne usa la richiesta di pagamento.
+    private func readPaymentTag() {
+        Haptics.tap()
+        nfcNotice = nil
+        nfc.read { result in
+            switch result {
+            case .success(let request):
+                if let merchant = request.merchant, !merchant.isEmpty {
+                    self.merchant = merchant
+                }
+                if let amount = request.amount, amount > 0 {
+                    self.amountInput = String(format: "%.2f", amount).replacingOccurrences(of: ".", with: ",")
+                    self.enteredAmount = amount
+                    self.stage = .pay
+                }
+                self.nfcNotice = L10n.t("Tag NFC letto", "NFC tag read")
+            case .failure(let error):
+                self.nfcNotice = error.message
+            }
+        }
     }
 
     private var biometryAvailable: Bool { Biometrics.available }
@@ -350,6 +374,31 @@ struct ContactlessPayView: View {
                 .background(Color.white.opacity(0.08), in: Capsule())
                 .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 1))
                 .frame(maxWidth: 260)
+
+            Button {
+                readPaymentTag()
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "dot.radiowaves.left.and.right")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text(nfc.scanning ? L10n.t("Lettura…", "Reading…") : L10n.t("Leggi tag NFC", "Read NFC tag"))
+                        .font(.system(size: 10, weight: .semibold))
+                }
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.white.opacity(0.10), in: Capsule())
+            }
+            .buttonStyle(ABTPressableStyle())
+            .disabled(nfc.scanning)
+
+            if let nfcNotice {
+                Text(nfcNotice)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 280)
+            }
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
