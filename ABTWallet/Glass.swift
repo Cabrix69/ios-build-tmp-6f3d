@@ -13,8 +13,42 @@ extension View {
             } else {
                 self.glassEffect(.regular.interactive(interactive), in: shape)
             }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.30), .white.opacity(0.04)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+                .allowsHitTesting(false)
+            }
         } else {
-            self.background(.ultraThinMaterial, in: shape)
+            self
+                .background { shape.fill(.ultraThinMaterial) }
+                .overlay {
+                    shape.fill(
+                        LinearGradient(
+                            colors: [.white.opacity(0.16), .white.opacity(0.03), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .blendMode(.plusLighter)
+                    .allowsHitTesting(false)
+                }
+                .overlay {
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.34), .white.opacity(0.05)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+                    .allowsHitTesting(false)
+                }
         }
     }
 }
@@ -66,8 +100,10 @@ struct AssetSearchBar: View {
             .frame(maxWidth: .infinity)
             .abtGlass(Capsule(), interactive: true)
             .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
+            .clipShape(Capsule())
         }
         .buttonStyle(ABTPressableStyle())
+        .background(Color.clear)
         .accessibilityLabel(L10n.t("Cerca un asset", "Search an asset"))
         .sheet(isPresented: $showSearch) {
             AssetSearchView().environmentObject(store)

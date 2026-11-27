@@ -19,6 +19,7 @@ struct MainTabView: View {
     @State private var showTools = false
     @AppStorage("abt.tourSeen") private var tourSeen = false
     @State private var showTour = false
+    @Namespace private var tabNamespace
 
     var body: some View {
         NavigationStack {
@@ -42,11 +43,15 @@ struct MainTabView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-
+                .padding(.bottom, 52)
+            }
+            .overlay(alignment: .bottom) {
                 AssetSearchBar()
                     .environmentObject(store)
                     .padding(.horizontal, 18)
-                    .padding(.bottom, 6)
+                    .padding(.bottom, 10)
+                    .background(Color.clear)
+                    .compositingGroup()
             }
             .abtScreen()
             .navigationDestination(for: Coin.self) { coin in
@@ -246,6 +251,15 @@ struct MainTabView: View {
         .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
         .padding(.horizontal, 14)
         .padding(.bottom, 6)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 18)
+                .onEnded { value in
+                    let dx = value.translation.width
+                    guard abs(dx) > 30, abs(dx) > abs(value.translation.height) else { return }
+                    if dx < 0, tab < 3 { selectTab(tab + 1) }
+                    if dx > 0, tab > 0 { selectTab(tab - 1) }
+                }
+        )
     }
 
     private func openSettings() {
@@ -272,7 +286,23 @@ struct MainTabView: View {
                 .foregroundStyle(index == tab ? Palette.text : Palette.textSecondary)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 8)
-                .background(index == tab ? Palette.cardAlt : Color.clear, in: Capsule())
+                .background {
+                    if index == tab {
+                        Capsule()
+                            .fill(.ultraThinMaterial)
+                            .overlay {
+                                Capsule().fill(
+                                    LinearGradient(
+                                        colors: [.white.opacity(0.14), .clear],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                            }
+                            .overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1))
+                            .matchedGeometryEffect(id: "selectedTab", in: tabNamespace)
+                    }
+                }
                 .overlay(Capsule().stroke(index == tab ? Palette.stroke : Color.clear, lineWidth: 1))
                 .overlay(alignment: .topTrailing) {
                     if badge > 0 {
