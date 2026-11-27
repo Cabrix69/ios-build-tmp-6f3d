@@ -181,7 +181,6 @@ struct WalletCardsView: View {
                     cardList
                 } else {
                     cardStack
-                    hint
                 }
             }
             .padding(.horizontal, 18)
@@ -387,19 +386,6 @@ struct WalletCardsView: View {
             }
         }
         .frame(height: 230 + 46 * CGFloat(max(visible.count - 1, 0)) + 16)
-    }
-
-    private var hint: some View {
-        HStack(spacing: 7) {
-            Image(systemName: "hand.draw")
-                .font(.system(size: 11, weight: .semibold))
-            Text(filteredCards.count > 1
-                 ? "Trascina verso l'alto la carta in cima per girare. Tocca per espandere."
-                 : "Tocca la carta per espanderla.")
-                .font(.system(size: 11))
-        }
-        .foregroundStyle(Palette.textTertiary)
-        .padding(.top, 2)
     }
 
     private func syncOrder() {
