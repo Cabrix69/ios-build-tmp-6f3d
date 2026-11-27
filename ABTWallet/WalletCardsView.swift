@@ -151,7 +151,7 @@ struct WalletCardsView: View {
             }
         }
         if onlyFavorites {
-            list = list.filter { store.isFavorite(coinID(for: $0.id)) }
+            list = list.filter { store.isFavorite(store.cardFavoriteKey($0.id)) }
         }
         switch sort {
         case .manual:
@@ -316,18 +316,23 @@ struct WalletCardsView: View {
                     AssetCardFace(card: card)
                         .frame(height: 190)
                         .shadow(color: Color.black.opacity(0.3), radius: 14, y: 8)
+                        .overlay(alignment: .topTrailing) {
+                            CardFavoriteButton(isOn: store.isFavorite(store.cardFavoriteKey(card.id))) {
+                                store.toggleFavorite(store.cardFavoriteKey(card.id))
+                                Haptics.tap()
+                            }
+                            .offset(x: 6, y: -8)
+                        }
                         .onTapGesture {
                             Haptics.tap()
                             withAnimation(.easeOut(duration: 0.18)) { expandedID = card.id }
                         }
                         .contextMenu {
-                            if !coinID(for: card.id).isEmpty {
-                                Button {
-                                    store.toggleFavorite(coinID(for: card.id))
-                                    Haptics.tap()
-                                } label: {
-                                    Label(store.isFavorite(coinID(for: card.id)) ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti", systemImage: "star")
-                                }
+                            Button {
+                                store.toggleFavorite(store.cardFavoriteKey(card.id))
+                                Haptics.tap()
+                            } label: {
+                                Label(store.isFavorite(store.cardFavoriteKey(card.id)) ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti", systemImage: "star")
                             }
                             Button {
                                 withAnimation(Motion.smooth) {
@@ -407,6 +412,16 @@ struct WalletCardsView: View {
                     .offset(y: CGFloat(index) * 46 + (index == 0 ? dragOffset : 0))
                     .zIndex(Double(100 - index))
                     .shadow(color: Color.black.opacity(index == 0 ? 0.34 : 0.18), radius: 16, y: 10)
+                    .overlay(alignment: .topTrailing) {
+                        if index == 0 {
+                            CardFavoriteButton(isOn: store.isFavorite(store.cardFavoriteKey(card.id))) {
+                                store.toggleFavorite(store.cardFavoriteKey(card.id))
+                                Haptics.tap()
+                            }
+                            .padding(.top, 10)
+                            .padding(.trailing, 10)
+                        }
+                    }
                     .onTapGesture {
                         if index == 0 {
                             Haptics.tap()
@@ -737,10 +752,26 @@ struct ExpandedAssetCard: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            FlippableCardFace(card: card)
-                .frame(height: 230)
-                .overlay(alignment: .trailing) { contactlessButton }
-                .shadow(color: Color.black.opacity(0.35), radius: 18, y: 12)
+            Group {
+                // Il design del catalogo (con la carta girevole) vale solo per la multivaluta:
+                // le altre carte restano con il loro logo e il loro colore.
+                if card.id == LiquidityCard.id {
+                    FlippableCardFace(card: card)
+                } else {
+                    AssetCardFace(card: card)
+                }
+            }
+            .frame(height: 230)
+            .overlay(alignment: .trailing) { contactlessButton }
+            .overlay(alignment: .topTrailing) {
+                CardFavoriteButton(isOn: store.isFavorite(store.cardFavoriteKey(card.id))) {
+                    store.toggleFavorite(store.cardFavoriteKey(card.id))
+                    Haptics.tap()
+                }
+                .offset(x: 6, y: -8)
+                .padding(.top, 4)
+            }
+            .shadow(color: Color.black.opacity(0.35), radius: 18, y: 12)
 
             VStack(spacing: 0) {
                 detailRow("Quantità", Fmt.amount(card.amount, decimals: 8) + " " + card.symbol)

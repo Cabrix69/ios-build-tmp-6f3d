@@ -1253,6 +1253,12 @@ final class AppStore: ObservableObject {
 
     // MARK: Preferiti
 
+    /// Chiave dei preferiti per una carta: il coinID per gli asset, una chiave fissa per la liquidità.
+    func cardFavoriteKey(_ cardID: UUID) -> String {
+        if cardID == LiquidityCard.id { return "abt.cash" }
+        return positions.first { $0.id == cardID }?.coinID ?? cardID.uuidString
+    }
+
     func isFavorite(_ coinID: String) -> Bool {
         return favoriteIDs.contains(coinID)
     }

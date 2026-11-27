@@ -184,6 +184,25 @@ private struct ContactlessMark: View {
     }
 }
 
+/// Bottone per mettere la carta nei preferiti.
+struct CardFavoriteButton: View {
+    let isOn: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isOn ? "star.fill" : "star")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(isOn ? Color(hex: 0xFFD60A) : Color.white.opacity(0.92))
+                .padding(7)
+                .background(Color.black.opacity(0.32), in: Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+        }
+        .buttonStyle(ABTPressableStyle())
+        .accessibilityLabel(isOn ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti")
+    }
+}
+
 private struct NetworkBadge: View {
     let network: CardNetwork?
     let ink: Color
