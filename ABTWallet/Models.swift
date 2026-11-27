@@ -472,6 +472,7 @@ final class AppStore: ObservableObject {
     // Liquidità multi-valuta e budget
     @Published var liquidityCurrency = ""
     @Published var categoryBudgets: [String: Double] = [:]
+    @Published var liquidityCardDesignID = "visa-classic"
     @Published var faceIDEnabled = false
     @Published var hideBalances = false
     @Published var currency = "usd"
@@ -574,6 +575,7 @@ final class AppStore: ObservableObject {
         var holdingsNewsOnly: Bool?
         var liquidityCurrency: String?
         var categoryBudgets: [String: Double]?
+        var liquidityCardDesignID: String?
     }
 
     init() {
@@ -2003,7 +2005,8 @@ final class AppStore: ObservableObject {
             reconciledIDs: reconciledIDs,
             holdingsNewsOnly: holdingsNewsOnly,
             liquidityCurrency: liquidityCurrency,
-            categoryBudgets: categoryBudgets
+            categoryBudgets: categoryBudgets,
+            liquidityCardDesignID: liquidityCardDesignID
         )
         do {
             return try JSONEncoder().encode(snapshot)
@@ -2069,6 +2072,7 @@ final class AppStore: ObservableObject {
         holdingsNewsOnly = snapshot.holdingsNewsOnly ?? false
         liquidityCurrency = snapshot.liquidityCurrency ?? ""
         categoryBudgets = snapshot.categoryBudgets ?? [:]
+        liquidityCardDesignID = snapshot.liquidityCardDesignID ?? "visa-classic"
         L10n.apply(language)
         currency = snapshot.currency
         accentHex = snapshot.accentHex ?? ThemeConfig.defaultAccent
@@ -2120,6 +2124,17 @@ final class AppStore: ObservableObject {
     /// Saldo di liquidità espresso nella valuta della carta.
     var liquidityBalance: Double {
         return cashBalance * liquidityRate
+    }
+
+    /// Design scelto dal catalogo per la carta multivaluta.
+    var liquidityCardDesign: CardDesign {
+        return CardDesign.find(liquidityCardDesignID) ?? CardCatalog.default
+    }
+
+    func setLiquidityCardDesign(_ id: String) {
+        guard CardDesign.find(id) != nil else { return }
+        liquidityCardDesignID = id
+        persist()
     }
 
     func setLiquidityCurrency(_ code: String) {

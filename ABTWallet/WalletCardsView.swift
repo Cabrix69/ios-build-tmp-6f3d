@@ -28,6 +28,8 @@ struct AssetCard: Identifiable, Hashable {
     let isFrozen: Bool
     /// Circuito bancario (solo carta multivaluta, letto dal BIN della carta dei fondi).
     let network: CardNetwork?
+    /// Design scelto dal catalogo (solo carta multivaluta).
+    let design: CardDesign?
 
     var addressLabel: String {
         address.isEmpty ? "Nessun indirizzo" : Fmt.shortAddress(address, keep: 6)
@@ -100,7 +102,8 @@ struct WalletCardsView: View {
                 nickname: store.nickname(for: LiquidityCard.id),
                 colorOverride: store.cardColor(LiquidityCard.id),
                 isFrozen: store.isCardFrozen(LiquidityCard.id),
-                network: store.activeCardNetwork
+                network: store.activeCardNetwork,
+                design: store.liquidityCardDesign
             ))
         }
         list.append(contentsOf: store.positions.map { position in
@@ -123,7 +126,8 @@ struct WalletCardsView: View {
                 nickname: store.nickname(for: position.id),
                 colorOverride: store.cardColor(position.id),
                 isFrozen: store.isCardFrozen(position.id),
-                network: nil
+                network: nil,
+                design: nil
             )
         })
         return list
@@ -469,11 +473,12 @@ struct WalletCardsView: View {
 struct AssetCardFace: View {
     let card: AssetCard
     @ObservedObject private var logos = AssetLogoStore.shared
-    @ObservedObject private var art = LiquidityCardArt.shared
 
-    private var showsCustomArt: Bool {
-        return card.id == LiquidityCard.id && art.image != nil
-    }
+    private var design: CardDesign? { card.design }
+    private var ink: Color { design?.ink ?? theme.ink }
+    private var secondaryInk: Color { design?.secondaryInk ?? ink.opacity(0.66) }
+    private var gradient: LinearGradient { design?.gradient ?? theme.gradient }
+    private var layout: CardDesign.Layout { design?.layout ?? .classic }
 
     private var theme: AssetCardTheme {
         AssetCardTheme(
@@ -488,21 +493,7 @@ struct AssetCardFace: View {
         let theme = self.theme
         ZStack {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(theme.gradient)
-
-            if let picture = art.image, showsCustomArt {
-                Image(uiImage: picture)
-                    .resizable()
-                    .scaledToFill()
-                    .overlay(
-                        LinearGradient(
-                            colors: [Color.black.opacity(0.52), Color.black.opacity(0.18)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .allowsHitTesting(false)
-            }
+                .fill(gradient)
 
             logo(theme)
 
@@ -601,7 +592,7 @@ struct AssetCardFace: View {
                 // La carta della liquidità non ha un logo remoto: usa la sigla della valuta.
                 Text(card.symbol)
                     .font(.system(size: proxy.size.height * 0.9, weight: .black, design: .rounded))
-                    .foregroundStyle(theme.ink)
+                    .foregroundStyle(ink)
                     .opacity(0.14)
                     .blur(radius: 1.2)
                     .position(x: proxy.size.width * 0.9, y: proxy.size.height * 0.5)
@@ -611,24 +602,24 @@ struct AssetCardFace: View {
     }
 
     private func content(_ theme: AssetCardTheme) -> some View {
-        let ink = theme.ink
+        let letterColor = design.map { Color(hex: $0.topHex) } ?? theme.base
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 9) {
                 ZStack {
                     Circle().fill(ink.opacity(0.9)).frame(width: 30, height: 30)
                     Text("A")
                         .font(.system(size: 16, weight: .black, design: .rounded))
-                        .foregroundStyle(theme.base)
+                        .foregroundStyle(letterColor)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text("ABT WALLET")
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(2.2)
                         .foregroundStyle(ink)
-                    Text((card.nickname.isEmpty ? card.chainLabel : card.nickname).uppercased())
+                    Text((card.nickname.isEmpty ? (design?.name ?? card.chainLabel) : card.nickname).uppercased())
                         .font(.system(size: 9, weight: .semibold))
                         .tracking(1.1)
-                        .foregroundStyle(ink.opacity(0.66))
+                        .foregroundStyle(secondaryInk)
                 }
                 Spacer()
                 if let network = card.network {
@@ -657,23 +648,25 @@ struct AssetCardFace: View {
                     .overlay(Capsule().stroke(ink.opacity(0.22), lineWidth: 1))
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: layout == .minimal ? 4 : 8)
 
-            Text("QUANTITÀ EFFETTIVA")
-                .font(.system(size: 8, weight: .bold))
-                .tracking(1.4)
-                .foregroundStyle(ink.opacity(0.6))
-                .padding(.bottom, 3)
-            Text(Fmt.amount(card.amount, decimals: card.amount < 1 ? 8 : 4) + " " + card.symbol)
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
-                .foregroundStyle(ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.45)
-            Text(Fmt.fiat(card.fiatValue))
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(ink.opacity(0.84))
-                .monospacedDigit()
-                .padding(.top, 1)
+            if layout != .minimal {
+                Text(card.id == LiquidityCard.id ? "SALDO" : "QUANTITÀ EFFETTIVA")
+                    .font(.system(size: 8, weight: .bold))
+                    .tracking(1.4)
+                    .foregroundStyle(secondaryInk)
+                    .padding(.bottom, 3)
+                Text(Fmt.amount(card.amount, decimals: card.amount < 1 ? 8 : 4) + " " + card.symbol)
+                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                Text(Fmt.fiat(card.fiatValue))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(ink.opacity(0.84))
+                    .monospacedDigit()
+                    .padding(.top, 1)
+            }
 
             HStack(spacing: 6) {
                 Image(systemName: "creditcard")
@@ -682,8 +675,8 @@ struct AssetCardFace: View {
                     .font(.system(size: 12, weight: .semibold, design: .monospaced))
                     .tracking(1.2)
             }
-            .foregroundStyle(ink.opacity(0.78))
-            .padding(.top, 7)
+            .foregroundStyle(ink.opacity(0.8))
+            .padding(.top, layout == .minimal ? 10 : 7)
 
             Spacer(minLength: 8)
 
@@ -697,7 +690,7 @@ struct AssetCardFace: View {
                     Text("TITOLARE")
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1.3)
-                        .foregroundStyle(ink.opacity(0.6))
+                        .foregroundStyle(secondaryInk)
                     HStack(spacing: 5) {
                         Text(card.username)
                             .font(.system(size: 12, weight: .semibold))
@@ -710,17 +703,19 @@ struct AssetCardFace: View {
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("INDIRIZZO WALLET")
+                    Text(design == nil ? "INDIRIZZO WALLET" : "CIRCUITO")
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1.3)
-                        .foregroundStyle(ink.opacity(0.6))
-                    Text(card.addressLabel)
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundStyle(secondaryInk)
+                    Text(design == nil ? card.addressLabel : (card.network?.name ?? "ABT Pay"))
+                        .font(.system(size: 11, weight: .medium, design: design == nil ? .monospaced : .default))
                         .foregroundStyle(ink)
                         .lineLimit(1)
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: layout == .centered ? .center : .leading)
+        .multilineTextAlignment(layout == .centered ? .center : .leading)
         .padding(18)
     }
 }
