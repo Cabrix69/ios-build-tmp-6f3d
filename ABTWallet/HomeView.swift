@@ -170,13 +170,13 @@ struct MainTabView: View {
                 Button {
                     showTools = true
                 } label: {
-                    Label("Strumenti portafoglio", systemImage: "wrench.and.screwdriver.fill")
+                    Label(L10n.t("Strumenti portafoglio"), systemImage: "wrench.and.screwdriver.fill")
                 }
                 Button {
                     store.lock()
                     Haptics.warning()
                 } label: {
-                    Label("Blocca app", systemImage: "lock")
+                    Label(L10n.t("Blocca app"), systemImage: "lock")
                 }
             }
 
@@ -227,10 +227,10 @@ struct MainTabView: View {
 
     private var tabSubtitle: String {
         switch tab {
-        case 0: return "Acquisti"
-        case 1: return "Liquidità"
-        case 2: return "News live"
-        default: return "Carte e pass"
+        case 0: return L10n.t("Acquisti")
+        case 1: return L10n.t("Liquidità")
+        case 2: return L10n.t("News live")
+        default: return L10n.t("Carte e pass")
         }
     }
 
@@ -238,7 +238,7 @@ struct MainTabView: View {
         HStack(spacing: 6) {
             tabButton(L10n.t("Home", "Home"), index: 0)
             tabButton(L10n.t("Liquidità", "Cash"), index: 1)
-            tabButton("News", index: 2, badge: store.unseenNewsCount)
+            tabButton(L10n.t("News"), index: 2, badge: store.unseenNewsCount)
             tabButton(L10n.t("Carte", "Cards"), index: 3)
         }
         .padding(4)
@@ -376,7 +376,7 @@ struct HomeTab: View {
                         .foregroundStyle(store.profit >= 0 ? Palette.positive : Palette.negative)
                     ChangePill(percent: store.profitPercent, compact: true)
                 } else {
-                    Text("Nessun acquisto registrato")
+                    Text(L10n.t("Nessun acquisto registrato"))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -387,7 +387,7 @@ struct HomeTab: View {
             }
             .padding(.top, 6)
 
-            Text("Liquidità disponibile: " + (store.hideBalances ? "••••" : Fmt.fiat(store.cashBalance)))
+            Text(L10n.t("Liquidità disponibile") + ": " + (store.hideBalances ? "••••" : Fmt.fiat(store.cashBalance)))
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Palette.textTertiary)
                 .padding(.top, 8)

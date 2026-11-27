@@ -25,13 +25,13 @@ struct CashForm: View {
     }
 
     private var name: String {
-        return mode == .add ? "Aggiungi" : "Rimuovi"
+        return mode == .add ? L10n.t("Aggiungi") : L10n.t("Rimuovi")
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("Importo (\(Fmt.code.uppercased()))")
+                Text(L10n.t("Importo") + " (\(Fmt.code.uppercased()))")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Palette.textSecondary)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -66,7 +66,7 @@ struct CashForm: View {
             }
 
             VStack(alignment: .leading, spacing: 7) {
-                Text("Nota (opzionale)")
+                Text(L10n.t("Nota (opzionale)"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Palette.textSecondary)
                 TextField("", text: $note, prompt: Text("es. contanti sul conto").foregroundStyle(Palette.textTertiary))
@@ -82,7 +82,7 @@ struct CashForm: View {
                 InlineBanner(kind: .error, message: "Non puoi rimuovere più di \(Fmt.fiat(store.cashBalance)).")
             }
 
-            Button("\(name) al saldo") {
+            Button(mode == .add ? L10n.t("Aggiungi al saldo") : L10n.t("Rimuovi dal saldo")) {
                 let rate = store.displayRate > 0 ? store.displayRate : 1
                 let delta = (mode == .add ? amount : -amount) / rate
                 store.addCash(delta, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -93,7 +93,7 @@ struct CashForm: View {
             .disabled(amount <= 0 || (mode == .remove && amount > availableDisplay))
             .opacity(amount > 0 && !(mode == .remove && amount > availableDisplay) ? 1 : 0.45)
 
-            Text("Saldo attuale: " + Fmt.fiat(store.cashBalance))
+            Text(L10n.t("Saldo attuale") + ": " + Fmt.fiat(store.cashBalance))
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.textTertiary)
                 .frame(maxWidth: .infinity)
@@ -181,7 +181,7 @@ struct CashTab: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Disponibilità")
+            Text(L10n.t("Disponibilità"))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Palette.textTertiary)
             Text(store.hideBalances ? "••••••" : Fmt.fiat(store.cashTotal))
@@ -191,9 +191,9 @@ struct CashTab: View {
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
             HStack(spacing: 6) {
-                Text("Contanti " + (store.hideBalances ? "••••" : Fmt.fiat(store.cashBalance)))
+                Text(L10n.t("Contanti") + " " + (store.hideBalances ? "••••" : Fmt.fiat(store.cashBalance)))
                 Text("·")
-                Text("Indirizzi " + (store.watchValue.map { store.hideBalances ? "••••" : Fmt.fiat($0) } ?? "—"))
+                Text(L10n.t("Indirizzi") + " " + (store.watchValue.map { store.hideBalances ? "••••" : Fmt.fiat($0) } ?? "—"))
             }
             .font(.system(size: 11))
             .foregroundStyle(Palette.textTertiary)
@@ -209,7 +209,7 @@ struct CashTab: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "plus")
-                    Text("Aggiungi contanti")
+                    Text(L10n.t("Aggiungi contanti"))
                 }
             }
             .buttonStyle(ABTPrimaryButtonStyle())
@@ -217,7 +217,7 @@ struct CashTab: View {
             Button {
                 showRemove = true
             } label: {
-                Text("Rimuovi")
+                Text(L10n.t("Rimuovi"))
             }
             .buttonStyle(ABTSecondaryButtonStyle())
         }

@@ -326,7 +326,7 @@ struct SectionHeader: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(title)
+            Text(L10n.t(title))
                 .font(.system(size: 19, weight: .bold))
                 .foregroundStyle(Palette.text)
             if action != nil {
@@ -500,11 +500,11 @@ struct SheetShell<Content: View>: View {
         VStack(spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
+                    Text(L10n.t(title))
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Palette.text)
                     if let subtitle = subtitle {
-                        Text(subtitle)
+                        Text(L10n.t(subtitle))
                             .font(.system(size: 12))
                             .foregroundStyle(Palette.textSecondary)
                     }
@@ -537,7 +537,7 @@ struct SettingsCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title.uppercased())
+            Text(L10n.t(title).uppercased())
                 .font(.system(size: 11, weight: .bold))
                 .tracking(1.2)
                 .foregroundStyle(Palette.textTertiary)
@@ -570,11 +570,11 @@ struct SettingsRow: View {
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
+                    Text(L10n.t(title))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(Palette.text)
                     if let subtitle {
-                        Text(subtitle)
+                        Text(L10n.t(subtitle))
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
                             .lineLimit(1)
@@ -582,7 +582,7 @@ struct SettingsRow: View {
                 }
                 Spacer()
                 if let trailing = trailing {
-                    Text(trailing)
+                    Text(L10n.t(trailing))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Palette.textSecondary)
                 }

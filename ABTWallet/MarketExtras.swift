@@ -181,7 +181,7 @@ struct MarketPulseCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
-                Text("PANORAMICA MERCATO")
+                Text(L10n.t("PANORAMICA MERCATO"))
                     .font(.system(size: 10, weight: .bold))
                     .tracking(1.1)
                     .foregroundStyle(Palette.textTertiary)
@@ -194,7 +194,7 @@ struct MarketPulseCard: View {
             HStack(alignment: .top, spacing: 12) {
                 if let fear = store.fearGreed {
                     stat(
-                        title: "Sentiment",
+                        title: L10n.t("Sentiment"),
                         value: "\(fear.value)",
                         note: fear.italianLabel,
                         color: fear.color
@@ -202,13 +202,13 @@ struct MarketPulseCard: View {
                 }
                 if let global = store.globalMarket {
                     stat(
-                        title: "Cap. globale",
+                        title: L10n.t("Cap. globale"),
                         value: Fmt.compact(global.marketCapUSD),
                         note: Fmt.percent(global.change24h) + " 24h",
                         color: global.change24h >= 0 ? Palette.positive : Palette.negative
                     )
                     stat(
-                        title: "Dominanza",
+                        title: L10n.t("Dominanza"),
                         value: String(format: "BTC %.1f%%", global.btcDominance),
                         note: String(format: "ETH %.1f%%", global.ethDominance),
                         color: Palette.text
@@ -227,7 +227,7 @@ struct MarketPulseCard: View {
                         Image(systemName: "flame.fill")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Color(hex: 0xFF9F43))
-                        Text("Migliore 24h")
+                        Text(L10n.t("Migliore 24h"))
                             .font(.system(size: 11))
                             .foregroundStyle(Palette.textSecondary)
                         Text(coin.symbolUpper)

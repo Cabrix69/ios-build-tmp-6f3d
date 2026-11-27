@@ -208,7 +208,7 @@ struct WalletCardsView: View {
                         HStack(spacing: 5) {
                             Image(systemName: onlyFavorites ? "star.fill" : "star")
                                 .font(.system(size: 10, weight: .bold))
-                            Text("Preferiti")
+                            Text(L10n.t("Preferiti"))
                                 .font(.system(size: 11, weight: .semibold))
                         }
                         .foregroundStyle(onlyFavorites ? .white : Palette.textSecondary)
@@ -219,12 +219,12 @@ struct WalletCardsView: View {
                     .buttonStyle(ABTPressableStyle())
 
                     Menu {
-                        Button("Tutte le carte") { withAnimation(Motion.smooth) { cardLimit = 0 } }
-                        Button("Prime 5") { withAnimation(Motion.smooth) { cardLimit = 5 } }
-                        Button("Prime 10") { withAnimation(Motion.smooth) { cardLimit = 10 } }
-                        Button("Prime 20") { withAnimation(Motion.smooth) { cardLimit = 20 } }
+                        Button(L10n.t("Tutte le carte")) { withAnimation(Motion.smooth) { cardLimit = 0 } }
+                        Button(L10n.t("Prime 5")) { withAnimation(Motion.smooth) { cardLimit = 5 } }
+                        Button(L10n.t("Prime 10")) { withAnimation(Motion.smooth) { cardLimit = 10 } }
+                        Button(L10n.t("Prime 20")) { withAnimation(Motion.smooth) { cardLimit = 20 } }
                     } label: {
-                        filterChip("Mostra: " + (cardLimit == 0 ? "tutte" : "\(cardLimit)"), active: cardLimit > 0)
+                        filterChip(L10n.t("Mostra") + ": " + (cardLimit == 0 ? L10n.t("Tutte") : "\(cardLimit)"), active: cardLimit > 0)
                     }
 
                     Menu {
@@ -241,7 +241,7 @@ struct WalletCardsView: View {
                             }
                         }
                     } label: {
-                        filterChip("Ordina: " + sort.shortLabel, active: sort != .manual)
+                        filterChip(L10n.t("Ordina") + ": " + sort.shortLabel, active: sort != .manual)
                     }
 
                     if onlyFavorites || cardLimit > 0 || sort != .manual {
@@ -253,7 +253,7 @@ struct WalletCardsView: View {
                             }
                             Haptics.tap()
                         } label: {
-                            filterChip("Azzera", active: false)
+                            filterChip(L10n.t("Azzera"), active: false)
                         }
                     }
                 }
@@ -310,7 +310,7 @@ struct WalletCardsView: View {
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("CARTE")
+                Text(L10n.t("CARTE"))
                     .font(.system(size: 22, weight: .heavy))
                     .tracking(1.6)
                     .foregroundStyle(Palette.text)
@@ -320,7 +320,7 @@ struct WalletCardsView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 3) {
-                Text("TOTALE")
+                Text(L10n.t("TOTALE"))
                     .font(.system(size: 9, weight: .bold))
                     .tracking(1.2)
                     .foregroundStyle(Palette.textTertiary)
@@ -335,9 +335,11 @@ struct WalletCardsView: View {
     }
 
     private var subtitle: String {
-        guard !cards.isEmpty else { return "Pass portafoglio" }
+        guard !cards.isEmpty else { return L10n.t("Pass portafoglio") }
         if query.trimmingCharacters(in: .whitespaces).isEmpty {
-            return cards.count == 1 ? "1 asset · tocca per espandere" : "\(cards.count) asset · trascina per riordinare"
+            return cards.count == 1
+                ? "1 " + L10n.t("asset · tocca per espandere")
+                : "\(cards.count) " + L10n.t("asset · trascina per riordinare")
         }
         return "\(filteredCards.count) di \(cards.count) asset"
     }

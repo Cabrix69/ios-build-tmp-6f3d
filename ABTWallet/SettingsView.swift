@@ -35,10 +35,11 @@ struct SettingsView: View {
     @State private var showNotifications = false
     @State private var showOwnerNews = false
     @State private var showGlobalRanking = false
+    @State private var showLanguage = false
     @AppStorage("abt.globalRanking.enabled") private var globalRankingEnabled = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.8") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.9") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -69,6 +70,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showGlobalRanking) {
             GlobalRankingSettingsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showLanguage) {
+            LanguagePickerView().environmentObject(store)
         }
         .sheet(isPresented: $showWatch) {
             WatchListView().environmentObject(store)
@@ -352,9 +356,7 @@ struct SettingsView: View {
             }
             divider
             SettingsRow(icon: "globe", title: "Lingua", trailing: languageLabel) {
-                let values = ["system", "it", "en"]
-                let index = values.firstIndex(of: store.language) ?? 0
-                store.setLanguage(values[(index + 1) % values.count])
+                showLanguage = true
             }
             divider
             SettingsRow(icon: "percent", title: "Costo conversione", trailing: String(format: "%.2f%%", store.conversionFeePercent)) {
@@ -545,7 +547,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.8 (25)")
+                    Text("Versione 2.9 (26)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -596,11 +598,7 @@ struct SettingsView: View {
     }
 
     private var languageLabel: String {
-        switch store.language {
-        case "it": return "Italiano"
-        case "en": return "English"
-        default: return "Sistema"
-        }
+        L10n.label(for: store.language)
     }
 
     private var ratePreview: String {

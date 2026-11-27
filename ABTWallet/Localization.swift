@@ -1,19 +1,241 @@
 import Foundation
+import SwiftUI
 
-/// Localizzazione leggera: italiano e inglese per la navigazione e i flussi principali.
+/// Localizzazione leggera ma completa delle parti condivise dell'interfaccia.
+/// La chiave è la stringa italiana: se una traduzione manca resta l'italiano.
 enum L10n {
-    static var code: String = Locale.current.language.languageCode?.identifier == "it" ? "it" : "en"
+    static let supported = ["it", "en", "es", "fr", "de"]
+
+    static var code: String = detected()
 
     static func apply(_ setting: String) {
-        switch setting {
-        case "it": code = "it"
-        case "en": code = "en"
-        default:
-            code = Locale.current.language.languageCode?.identifier == "it" ? "it" : "en"
+        let value = setting.lowercased()
+        if supported.contains(value) {
+            code = value
+        } else {
+            code = detected()
         }
     }
 
+    private static func detected() -> String {
+        let language = Locale.current.language.languageCode?.identifier ?? "en"
+        return supported.contains(language) ? language : "en"
+    }
+
+    static func t(_ italian: String) -> String {
+        guard code != "it" else { return italian }
+        return table[italian]?[code] ?? italian
+    }
+
+    /// Compatibilità con le chiamate esistenti IT/EN.
     static func t(_ italian: String, _ english: String) -> String {
-        return code == "en" ? english : italian
+        guard code != "it" else { return italian }
+        if code == "en" { return table[italian]?["en"] ?? english }
+        return table[italian]?[code] ?? english
+    }
+
+    static let names: [(code: String, label: String)] = [
+        ("system", "Sistema"),
+        ("it", "Italiano"),
+        ("en", "English"),
+        ("es", "Español"),
+        ("fr", "Français"),
+        ("de", "Deutsch")
+    ]
+
+    static func label(for setting: String) -> String {
+        names.first(where: { $0.code == setting })?.label ?? "Sistema"
+    }
+
+    private static let table: [String: [String: String]] = [
+        // Navigazione e barra superiore
+        "Home": ["en": "Home", "es": "Inicio", "fr": "Accueil", "de": "Start"],
+        "Liquidità": ["en": "Cash", "es": "Liquidez", "fr": "Liquidités", "de": "Guthaben"],
+        "Carte": ["en": "Cards", "es": "Tarjetas", "fr": "Cartes", "de": "Karten"],
+        "News": ["en": "News", "es": "Noticias", "fr": "Actualités", "de": "News"],
+        "News live": ["en": "Live news", "es": "Noticias en vivo", "fr": "Actus en direct", "de": "Live-News"],
+        "Acquisti": ["en": "Purchases", "es": "Compras", "fr": "Achats", "de": "Käufe"],
+        "Carte e pass": ["en": "Cards & passes", "es": "Tarjetas y pases", "fr": "Cartes et pass", "de": "Karten & Pässe"],
+        "Strumenti portafoglio": ["en": "Portfolio tools", "es": "Herramientas del portafolio", "fr": "Outils du portefeuille", "de": "Portfolio-Werkzeuge"],
+        "Blocca app": ["en": "Lock app", "es": "Bloquear app", "fr": "Verrouiller l'app", "de": "App sperren"],
+        "Aggiornato ora": ["en": "Updated now", "es": "Actualizado ahora", "fr": "Mis à jour", "de": "Gerade aktualisiert"],
+
+        // Home
+        "Fondi": ["en": "Funds", "es": "Fondos", "fr": "Fonds", "de": "Einzahlen"],
+        "Posizione": ["en": "Position", "es": "Posición", "fr": "Position", "de": "Position"],
+        "Mercati": ["en": "Markets", "es": "Mercados", "fr": "Marchés", "de": "Märkte"],
+        "Converti": ["en": "Convert", "es": "Convertir", "fr": "Convertir", "de": "Umtauschen"],
+        "Nessun acquisto registrato": ["en": "No purchases yet", "es": "Sin compras registradas", "fr": "Aucun achat enregistré", "de": "Keine Käufe erfasst"],
+        "Liquidità disponibile": ["en": "Available cash", "es": "Liquidez disponible", "fr": "Liquidités disponibles", "de": "Verfügbares Guthaben"],
+        "Preferiti": ["en": "Favorites", "es": "Favoritos", "fr": "Favoris", "de": "Favoriten"],
+        "I tuoi acquisti": ["en": "Your purchases", "es": "Tus compras", "fr": "Vos achats", "de": "Deine Käufe"],
+        "PANORAMICA MERCATO": ["en": "MARKET OVERVIEW", "es": "PANORAMA DE MERCADO", "fr": "APERÇU DU MARCHÉ", "de": "MARKTÜBERBLICK"],
+        "Sentiment": ["en": "Sentiment", "es": "Sentimiento", "fr": "Sentiment", "de": "Stimmung"],
+        "Cap. globale": ["en": "Global cap", "es": "Cap. global", "fr": "Capitalisation", "de": "Marktkap."],
+        "Dominanza": ["en": "Dominance", "es": "Dominancia", "fr": "Dominance", "de": "Dominanz"],
+        "Migliore 24h": ["en": "Top 24h", "es": "Mejor 24 h", "fr": "Meilleur 24 h", "de": "Top 24 h"],
+
+        // Contanti
+        "Aggiungi contanti": ["en": "Add cash", "es": "Añadir efectivo", "fr": "Ajouter des liquidités", "de": "Bargeld hinzufügen"],
+        "Rimuovi contanti": ["en": "Remove cash", "es": "Retirar efectivo", "fr": "Retirer des liquidités", "de": "Bargeld entfernen"],
+        "Saldo dichiarato da te": ["en": "Balance you declared", "es": "Saldo declarado por ti", "fr": "Solde déclaré par vous", "de": "Selbst angegebenes Guthaben"],
+        "Prima collega una carta": ["en": "Connect a card first", "es": "Conecta una tarjeta primero", "fr": "Connectez d'abord une carte", "de": "Zuerst eine Karte verbinden"],
+        "Nota (opzionale)": ["en": "Note (optional)", "es": "Nota (opcional)", "fr": "Note (facultatif)", "de": "Notiz (optional)"],
+        "Aggiungi al saldo": ["en": "Add to balance", "es": "Añadir al saldo", "fr": "Ajouter au solde", "de": "Zum Guthaben hinzufügen"],
+        "Rimuovi dal saldo": ["en": "Remove from balance", "es": "Retirar del saldo", "fr": "Retirer du solde", "de": "Vom Guthaben abziehen"],
+        "Saldo attuale": ["en": "Current balance", "es": "Saldo actual", "fr": "Solde actuel", "de": "Aktuelles Guthaben"],
+
+        // Carte
+        "Cerca valuta o asset": ["en": "Search currency or asset", "es": "Buscar moneda o activo", "fr": "Rechercher une devise ou un actif", "de": "Währung oder Asset suchen"],
+        "Nessuna carta": ["en": "No cards", "es": "Ninguna tarjeta", "fr": "Aucune carte", "de": "Keine Karten"],
+        "Gestisci carta": ["en": "Manage card", "es": "Gestionar tarjeta", "fr": "Gérer la carte", "de": "Karte verwalten"],
+        "Blocca carta": ["en": "Lock card", "es": "Bloquear tarjeta", "fr": "Verrouiller la carte", "de": "Karte sperren"],
+        "Sblocca carta": ["en": "Unlock card", "es": "Desbloquear tarjeta", "fr": "Déverrouiller la carte", "de": "Karte entsperren"],
+        "Ordina": ["en": "Sort", "es": "Ordenar", "fr": "Trier", "de": "Sortieren"],
+        "Azzera": ["en": "Reset", "es": "Restablecer", "fr": "Réinitialiser", "de": "Zurücksetzen"],
+        "Tutte le carte": ["en": "All cards", "es": "Todas las tarjetas", "fr": "Toutes les cartes", "de": "Alle Karten"],
+        "Prime 5": ["en": "First 5", "es": "Primeras 5", "fr": "5 premières", "de": "Erste 5"],
+        "Prime 10": ["en": "First 10", "es": "Primeras 10", "fr": "10 premières", "de": "Erste 10"],
+        "Prime 20": ["en": "First 20", "es": "Primeras 20", "fr": "20 premières", "de": "Erste 20"],
+        "Mostra": ["en": "Show", "es": "Mostrar", "fr": "Afficher", "de": "Anzeigen"],
+
+        // Pagamenti (stringhe già localizzate)
+        "Attiva e paga": ["en": "Activate and pay", "es": "Activar y pagar", "fr": "Activer et payer", "de": "Aktivieren und zahlen"],
+        "Carta": ["en": "Card", "es": "Tarjeta", "fr": "Carte", "de": "Karte"],
+        "Categoria": ["en": "Category", "es": "Categoría", "fr": "Catégorie", "de": "Kategorie"],
+        "Cerca un asset": ["en": "Search an asset", "es": "Buscar un activo", "fr": "Rechercher un actif", "de": "Asset suchen"],
+        "Condividi": ["en": "Share", "es": "Compartir", "fr": "Partager", "de": "Teilen"],
+        "Continua": ["en": "Continue", "es": "Continuar", "fr": "Continuer", "de": "Weiter"],
+        "DOPO IL PAGAMENTO": ["en": "AFTER PAYMENT", "es": "DESPUÉS DEL PAGO", "fr": "APRÈS LE PAIEMENT", "de": "NACH DER ZAHLUNG"],
+        "Data": ["en": "Date", "es": "Fecha", "fr": "Date", "de": "Datum"],
+        "Disponibile": ["en": "Available", "es": "Disponible", "fr": "Disponible", "de": "Verfügbar"],
+        "Dividi su due carte": ["en": "Split across two cards", "es": "Dividir en dos tarjetas", "fr": "Répartir sur deux cartes", "de": "Auf zwei Karten aufteilen"],
+        "Esercente (opzionale)": ["en": "Merchant (optional)", "es": "Comercio (opcional)", "fr": "Commerçant (facultatif)", "de": "Händler (optional)"],
+        "Esercente": ["en": "Merchant", "es": "Comercio", "fr": "Commerçant", "de": "Händler"],
+        "Fatto": ["en": "Done", "es": "Hecho", "fr": "Terminé", "de": "Fertig"],
+        "Importo": ["en": "Amount", "es": "Importe", "fr": "Montant", "de": "Betrag"],
+        "Modifica importo": ["en": "Edit amount", "es": "Cambiar importe", "fr": "Modifier le montant", "de": "Betrag ändern"],
+        "Paga contactless": ["en": "Pay contactless", "es": "Pagar sin contacto", "fr": "Payer sans contact", "de": "Kontaktlos zahlen"],
+        "Pagamento completato": ["en": "Payment complete", "es": "Pago completado", "fr": "Paiement effectué", "de": "Zahlung abgeschlossen"],
+        "Pagamento contactless": ["en": "Contactless payment", "es": "Pago sin contacto", "fr": "Paiement sans contact", "de": "Kontaktlose Zahlung"],
+        "Pass": ["en": "Pass", "es": "Pase", "fr": "Pass", "de": "Pass"],
+        "QUANTO VUOI PAGARE?": ["en": "HOW MUCH DO YOU WANT TO PAY?", "es": "¿CUÁNTO QUIERES PAGAR?", "fr": "COMBIEN VOULEZ-VOUS PAYER ?", "de": "WIE VIEL MÖCHTEST DU ZAHLEN?"],
+        "Ricevuta di pagamento": ["en": "Payment receipt", "es": "Recibo de pago", "fr": "Reçu de paiement", "de": "Zahlungsbeleg"],
+        "Seconda carta": ["en": "Second card", "es": "Segunda tarjeta", "fr": "Deuxième carte", "de": "Zweite Karte"],
+        "Titolare": ["en": "Holder", "es": "Titular", "fr": "Titulaire", "de": "Inhaber"],
+        "Importo superiore al disponibile della carta.": ["en": "Amount exceeds the card balance.", "es": "El importe supera el saldo de la tarjeta.", "fr": "Le montant dépasse le solde de la carte.", "de": "Der Betrag übersteigt das Kartenguthaben."],
+        "Inserisci un importo maggiore di zero.": ["en": "Enter an amount greater than zero.", "es": "Introduce un importe mayor que cero.", "fr": "Saisissez un montant supérieur à zéro.", "de": "Gib einen Betrag größer als null ein."],
+        "La seconda carta non copre la sua parte.": ["en": "The second card can't cover its share.", "es": "La segunda tarjeta no cubre su parte.", "fr": "La deuxième carte ne couvre pas sa part.", "de": "Die zweite Karte deckt ihren Anteil nicht."],
+
+        // Impostazioni
+        "Impostazioni": ["en": "Settings", "es": "Ajustes", "fr": "Réglages", "de": "Einstellungen"],
+        "Sicurezza": ["en": "Security", "es": "Seguridad", "fr": "Sécurité", "de": "Sicherheit"],
+        "Aspetto": ["en": "Appearance", "es": "Apariencia", "fr": "Apparence", "de": "Darstellung"],
+        "Preferenze": ["en": "Preferences", "es": "Preferencias", "fr": "Préférences", "de": "Präferenzen"],
+        "Dati": ["en": "Data", "es": "Datos", "fr": "Données", "de": "Daten"],
+        "Info": ["en": "Info", "es": "Información", "fr": "Infos", "de": "Info"],
+        "Cambia codice": ["en": "Change code", "es": "Cambiar código", "fr": "Changer le code", "de": "Code ändern"],
+        "PIN pagamenti": ["en": "Payment PIN", "es": "PIN de pagos", "fr": "PIN de paiement", "de": "Zahlungs-PIN"],
+        "Blocco automatico": ["en": "Auto-lock", "es": "Bloqueo automático", "fr": "Verrouillage auto", "de": "Automatische Sperre"],
+        "Nascondi saldi": ["en": "Hide balances", "es": "Ocultar saldos", "fr": "Masquer les soldes", "de": "Salden ausblenden"],
+        "Avviso screenshot": ["en": "Screenshot alert", "es": "Aviso de captura", "fr": "Alerte capture d'écran", "de": "Screenshot-Hinweis"],
+        "Lingua": ["en": "Language", "es": "Idioma", "fr": "Langue", "de": "Sprache"],
+        "Interfaccia dell'app": ["en": "App interface", "es": "Interfaz de la app", "fr": "Interface de l'app", "de": "App-Oberfläche"],
+        "Valuta": ["en": "Currency", "es": "Moneda", "fr": "Devise", "de": "Währung"],
+        "Metodo costi": ["en": "Cost method", "es": "Método de coste", "fr": "Méthode de coût", "de": "Kostenmethode"],
+        "Costo conversione": ["en": "Conversion fee", "es": "Comisión de conversión", "fr": "Frais de conversion", "de": "Umtauschgebühr"],
+        "Tema": ["en": "Theme", "es": "Tema", "fr": "Thème", "de": "Design"],
+        "Notifiche news": ["en": "News notifications", "es": "Notificaciones de noticias", "fr": "Notifications d'actualités", "de": "News-Benachrichtigungen"],
+        "Cerca utenti": ["en": "Find users", "es": "Buscar usuarios", "fr": "Rechercher des utilisateurs", "de": "Nutzer suchen"],
+        "Classifica globale": ["en": "Global ranking", "es": "Clasificación global", "fr": "Classement mondial", "de": "Globale Rangliste"],
+        "Pagamenti": ["en": "Payments", "es": "Pagos", "fr": "Paiements", "de": "Zahlungen"],
+        "Allocazione target": ["en": "Target allocation", "es": "Asignación objetivo", "fr": "Allocation cible", "de": "Zielallokation"],
+        "Backup cifrato": ["en": "Encrypted backup", "es": "Copia de seguridad cifrada", "fr": "Sauvegarde chiffrée", "de": "Verschlüsseltes Backup"],
+        "Indirizzi collegati": ["en": "Linked addresses", "es": "Direcciones vinculadas", "fr": "Adresses liées", "de": "Verknüpfte Adressen"],
+        "Avvisi di prezzo": ["en": "Price alerts", "es": "Alertas de precio", "fr": "Alertes de prix", "de": "Preisalarme"],
+        "Stato notifiche": ["en": "Notification status", "es": "Estado de notificaciones", "fr": "État des notifications", "de": "Benachrichtigungsstatus"],
+        "Posizioni": ["en": "Positions", "es": "Posiciones", "fr": "Positions", "de": "Positionen"],
+        "Esporta CSV": ["en": "Export CSV", "es": "Exportar CSV", "fr": "Exporter CSV", "de": "CSV exportieren"],
+        "Esporta report PDF": ["en": "Export PDF report", "es": "Exportar informe PDF", "fr": "Exporter le rapport PDF", "de": "PDF-Bericht exportieren"],
+        "Importa CSV": ["en": "Import CSV", "es": "Importar CSV", "fr": "Importer CSV", "de": "CSV importieren"],
+        "Azzera tutti i dati": ["en": "Erase all data", "es": "Borrar todos los datos", "fr": "Effacer toutes les données", "de": "Alle Daten löschen"],
+        "Strumenti": ["en": "Tools", "es": "Herramientas", "fr": "Outils", "de": "Werkzeuge"],
+        "Trading e mercati": ["en": "Trading & markets", "es": "Trading y mercados", "fr": "Trading et marchés", "de": "Trading & Märkte"],
+        "Ordini, regole e analisi": ["en": "Orders, rules and analysis", "es": "Órdenes, reglas y análisis", "fr": "Ordres, règles et analyses", "de": "Orders, Regeln und Analysen"],
+        "Social": ["en": "Social", "es": "Social", "fr": "Social", "de": "Sozial"],
+        "Persone e profilo": ["en": "People and profile", "es": "Personas y perfil", "fr": "Personnes et profil", "de": "Personen und Profil"],
+        "Owner": ["en": "Owner", "es": "Propietario", "fr": "Propriétaire", "de": "Owner"],
+        "Messaggio agli utenti": ["en": "Message to users", "es": "Mensaje a los usuarios", "fr": "Message aux utilisateurs", "de": "Nachricht an Nutzer"],
+        "Sistema": ["en": "System", "es": "Sistema", "fr": "Système", "de": "System"],
+
+        // Blocco e onboarding
+        "Sblocca": ["en": "Unlock", "es": "Desbloquear", "fr": "Déverrouiller", "de": "Entsperren"],
+        "Non ho il codice": ["en": "I don't have the code", "es": "No tengo el código", "fr": "Je n'ai pas le code", "de": "Ich habe den Code nicht"],
+        "Salva codice e continua": ["en": "Save code and continue", "es": "Guardar código y continuar", "fr": "Enregistrer le code et continuer", "de": "Code speichern und fortfahren"],
+        "Codice a 6 cifre": ["en": "6-digit code", "es": "Código de 6 cifras", "fr": "Code à 6 chiffres", "de": "6-stelliger Code"],
+        "Disponibilità": ["en": "Availability", "es": "Disponibilidad", "fr": "Disponibilité", "de": "Verfügbarkeit"],
+        "Contanti": ["en": "Cash", "es": "Efectivo", "fr": "Espèces", "de": "Bargeld"],
+        "Indirizzi": ["en": "Addresses", "es": "Direcciones", "fr": "Adresses", "de": "Adressen"],
+        "Movimenti": ["en": "Transactions", "es": "Movimientos", "fr": "Opérations", "de": "Bewegungen"],
+        "Cerca nei movimenti": ["en": "Search transactions", "es": "Buscar en movimientos", "fr": "Rechercher dans les opérations", "de": "Bewegungen durchsuchen"],
+        "Rimuovi": ["en": "Remove", "es": "Retirar", "fr": "Retirer", "de": "Entfernen"],
+        "Aggiungi": ["en": "Add", "es": "Añadir", "fr": "Ajouter", "de": "Hinzufügen"],
+        "CARTE": ["en": "CARDS", "es": "TARJETAS", "fr": "CARTES", "de": "KARTEN"],
+        "TOTALE": ["en": "TOTAL", "es": "TOTAL", "fr": "TOTAL", "de": "GESAMT"],
+        "Pass portafoglio": ["en": "Wallet pass", "es": "Pase del portafoglio", "fr": "Pass du portefeuille", "de": "Wallet-Pass"],
+        "Porta in cima": ["en": "Bring to top", "es": "Traer al frente", "fr": "Mettre en haut", "de": "Nach oben"],
+        "Cerca una crypto": ["en": "Search a crypto", "es": "Buscar una cripto", "fr": "Rechercher une crypto", "de": "Krypto suchen"],
+        "asset · trascina per riordinare": ["en": "assets · drag to reorder", "es": "activos · arrastra para ordenar", "fr": "actifs · glissez pour réordonner", "de": "Assets · zum Sortieren ziehen"],
+        "asset · tocca per espandere": ["en": "asset · tap to expand", "es": "activo · toca para expandir", "fr": "actif · touchez pour développer", "de": "Asset · zum Erweitern tippen"]
+    ]
+}
+
+extension String {
+    var l10n: String { L10n.t(self) }
+}
+
+// MARK: - Selettore lingua
+
+struct LanguagePickerView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        SheetShell(title: L10n.t("Lingua"), subtitle: L10n.t("Interfaccia dell'app")) {
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(L10n.names.enumerated()), id: \.element.code) { index, option in
+                        Button {
+                            store.setLanguage(option.code)
+                            Haptics.tap()
+                        } label: {
+                            HStack(spacing: 12) {
+                                Text(option.label)
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Palette.text)
+                                Spacer()
+                                if store.language == option.code {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 13, weight: .bold))
+                                        .foregroundStyle(Palette.accentBright)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(ABTPressableStyle())
+                        if index < L10n.names.count - 1 {
+                            Rectangle().fill(Palette.stroke).frame(height: 1)
+                        }
+                    }
+                }
+                .padding(.horizontal, 4)
+                .abtCard()
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 26)
+            }
+        }
     }
 }
