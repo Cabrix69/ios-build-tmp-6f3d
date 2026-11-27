@@ -51,21 +51,21 @@ struct WalletCardsView: View {
 
         var label: String {
             switch self {
-            case .manual: return "Ordine manuale"
-            case .quantityAsc: return "Quantità: dalla più piccola"
-            case .quantityDesc: return "Quantità: dalla più grande"
-            case .valueAsc: return "Valore: dal più piccolo"
-            case .valueDesc: return "Valore: dal più grande"
+            case .manual: return L10n.t("Ordine manuale")
+            case .quantityAsc: return L10n.t("Quantità: dalla più piccola")
+            case .quantityDesc: return L10n.t("Quantità: dalla più grande")
+            case .valueAsc: return L10n.t("Valore: dal più piccolo")
+            case .valueDesc: return L10n.t("Valore: dal più grande")
             }
         }
 
         var shortLabel: String {
             switch self {
-            case .manual: return "manuale"
-            case .quantityAsc: return "quantità ↑"
-            case .quantityDesc: return "quantità ↓"
-            case .valueAsc: return "valore ↑"
-            case .valueDesc: return "valore ↓"
+            case .manual: return L10n.t("manuale")
+            case .quantityAsc: return L10n.t("quantità ↑")
+            case .quantityDesc: return L10n.t("quantità ↓")
+            case .valueAsc: return L10n.t("valore ↑")
+            case .valueDesc: return L10n.t("valore ↓")
             }
         }
     }

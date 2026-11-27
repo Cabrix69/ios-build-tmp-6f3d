@@ -186,7 +186,23 @@ enum L10n {
         "Porta in cima": ["en": "Bring to top", "es": "Traer al frente", "fr": "Mettre en haut", "de": "Nach oben"],
         "Cerca una crypto": ["en": "Search a crypto", "es": "Buscar una cripto", "fr": "Rechercher une crypto", "de": "Krypto suchen"],
         "asset · trascina per riordinare": ["en": "assets · drag to reorder", "es": "activos · arrastra para ordenar", "fr": "actifs · glissez pour réordonner", "de": "Assets · zum Sortieren ziehen"],
-        "asset · tocca per espandere": ["en": "asset · tap to expand", "es": "activo · toca para expandir", "fr": "actif · touchez pour développer", "de": "Asset · zum Erweitern tippen"]
+        "asset · tocca per espandere": ["en": "asset · tap to expand", "es": "activo · toca para expandir", "fr": "actif · touchez pour développer", "de": "Asset · zum Erweitern tippen"],
+        "Tutte": ["en": "All", "es": "Todas", "fr": "Toutes", "de": "Alle"],
+        "Attivo": ["en": "Active", "es": "Activo", "fr": "Actif", "de": "Aktiv"],
+        "Disattivo": ["en": "Off", "es": "Desactivado", "fr": "Désactivé", "de": "Inaktiv"],
+        "Sì": ["en": "Yes", "es": "Sí", "fr": "Oui", "de": "Ja"],
+        "No": ["en": "No", "es": "No", "fr": "Non", "de": "Nein"],
+        "Immediato": ["en": "Immediate", "es": "Inmediato", "fr": "Immédiat", "de": "Sofort"],
+        "Ordine manuale": ["en": "Manual order", "es": "Orden manual", "fr": "Ordre manuel", "de": "Manuelle Reihenfolge"],
+        "Quantità: dalla più piccola": ["en": "Quantity: smallest first", "es": "Cantidad: de menor a mayor", "fr": "Quantité : croissante", "de": "Menge: aufsteigend"],
+        "Quantità: dalla più grande": ["en": "Quantity: largest first", "es": "Cantidad: de mayor a menor", "fr": "Quantité : décroissante", "de": "Menge: absteigend"],
+        "Valore: dal più piccolo": ["en": "Value: lowest first", "es": "Valor: de menor a mayor", "fr": "Valeur : croissante", "de": "Wert: aufsteigend"],
+        "Valore: dal più grande": ["en": "Value: highest first", "es": "Valor: de mayor a menor", "fr": "Valeur : décroissante", "de": "Wert: absteigend"],
+        "manuale": ["en": "manual", "es": "manual", "fr": "manuel", "de": "manuell"],
+        "quantità ↑": ["en": "quantity ↑", "es": "cantidad ↑", "fr": "quantité ↑", "de": "Menge ↑"],
+        "quantità ↓": ["en": "quantity ↓", "es": "cantidad ↓", "fr": "quantité ↓", "de": "Menge ↓"],
+        "valore ↑": ["en": "value ↑", "es": "valor ↑", "fr": "valeur ↑", "de": "Wert ↑"],
+        "valore ↓": ["en": "value ↓", "es": "valor ↓", "fr": "valeur ↓", "de": "Wert ↓"]
     ]
 }
 
