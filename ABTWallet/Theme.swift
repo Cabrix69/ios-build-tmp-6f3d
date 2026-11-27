@@ -287,7 +287,7 @@ extension View {
     /// Riempimento translucido senza `glassEffect`: serve per blocchi e controlli
     /// che stanno già dentro una superficie in vetro, dove un secondo vetro
     /// annidato risulta più opaco e "sporco" (iOS 26).
-    func abtFlat<S: Shape>(_ shape: S) -> some View {
+    func abtFlat<S: InsettableShape>(_ shape: S) -> some View {
         self
             .background(Palette.card.opacity(0.55), in: shape)
             .overlay(shape.strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
