@@ -40,7 +40,7 @@ struct SettingsView: View {
     @AppStorage("abt.globalRanking.enabled") private var globalRankingEnabled = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.13") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.14") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -234,6 +234,10 @@ struct SettingsView: View {
             divider
             SettingsRow(icon: "envelope.badge", title: "Recupera password o codice", trailing: "Email") {
                 showRecovery = true
+            }
+            divider
+            SettingsRow(icon: "externaldrive.badge.checkmark", title: "Account sul server", trailing: accountSyncLabel) {
+                Task { await store.syncAccount() }
             }
             divider
             SettingsRow(icon: "lock.square", title: "PIN pagamenti", trailing: store.hasPaymentPIN ? "Attivo" : "No") {
@@ -555,7 +559,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.13 (30)")
+                    Text("Versione 2.14 (31)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -619,6 +623,13 @@ struct SettingsView: View {
 
     private var divider: some View {
         Rectangle().fill(Palette.stroke).frame(height: 1)
+    }
+
+    private var accountSyncLabel: String {
+        if store.profile.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Serve un'email" }
+        if store.accountSyncError != nil { return "Da riprovare" }
+        if store.accountSyncedAt != nil { return "Salvato" }
+        return "In attesa"
     }
 
     private var lockLabel: String {

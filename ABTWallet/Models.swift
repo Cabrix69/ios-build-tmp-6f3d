@@ -472,6 +472,11 @@ final class AppStore: ObservableObject {
     @Published var lockDelay = 0
     @Published var backgroundImage: UIImage?
 
+    // Account sul server
+    @Published var accountSyncedAt: Date?
+    @Published var accountSyncError: String?
+    private var pendingAccountSync: Task<Void, Never>?
+
     // Cambi
     @Published var fxRates: [String: Double] = ["USD": 1]
     @Published var fxUpdated: Date?
@@ -1891,6 +1896,16 @@ final class AppStore: ObservableObject {
     // MARK: Persistence
 
     func persist() {
+        guard let data = encodedSnapshot() else { return }
+        do {
+            try data.write(to: dataURL, options: .atomic)
+        } catch {
+            print("ABT: salvataggio fallito - \(error.localizedDescription)")
+        }
+        queueAccountSync()
+    }
+
+    private func encodedSnapshot() -> Data? {
         let snapshot = Snapshot(
             profile: profile,
             positions: positions,
@@ -1957,10 +1972,10 @@ final class AppStore: ObservableObject {
             holdingsNewsOnly: holdingsNewsOnly
         )
         do {
-            let data = try JSONEncoder().encode(snapshot)
-            try data.write(to: dataURL, options: .atomic)
+            return try JSONEncoder().encode(snapshot)
         } catch {
             print("ABT: salvataggio fallito - \(error.localizedDescription)")
+            return nil
         }
     }
 
@@ -2050,5 +2065,55 @@ final class AppStore: ObservableObject {
         if let data = try? Data(contentsOf: avatarURL), let image = UIImage(data: data) {
             avatar = image
         }
+    }
+
+    // MARK: Account sul server
+
+    /// Aspetta che l'utente smetta di modificare prima di inviare i dati.
+    private func queueAccountSync() {
+        guard !profile.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        pendingAccountSync?.cancel()
+        pendingAccountSync = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            guard !Task.isCancelled else { return }
+            await self?.syncAccount()
+        }
+    }
+
+    /// Invia subito al server profilo e dati del portafoglio.
+    func syncAccount() async {
+        let email = profile.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !email.isEmpty, let data = encodedSnapshot() else { return }
+        do {
+            try await AccountSyncService.save(email: email, snapshot: data)
+            accountSyncedAt = Date()
+            accountSyncError = nil
+        } catch {
+            let failure = error as? AccountSyncService.Failure
+            if failure?.code == "account_token_mismatch" {
+                accountSyncError = "Questo account è già collegato a un altro dispositivo."
+            } else {
+                accountSyncError = failure?.message ?? "Salvataggio sul server non riuscito."
+            }
+        }
+    }
+
+    /// Ripristina profilo e portafoglio ricevuti dal server dopo una reinstallazione.
+    @discardableResult
+    func restoreAccount(from data: Data, token: String) -> Bool {
+        guard (try? JSONDecoder().decode(Snapshot.self, from: data)) != nil else { return false }
+        do {
+            try data.write(to: dataURL, options: .atomic)
+        } catch {
+            return false
+        }
+        AccountSyncService.remember(token: token)
+        load()
+        hasProfile = true
+        isUnlocked = true
+        accountSyncedAt = Date()
+        accountSyncError = nil
+        persist()
+        return true
     }
 }

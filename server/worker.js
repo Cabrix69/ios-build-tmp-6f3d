@@ -38,8 +38,15 @@ async function ensureSchema(env) {
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS recovery_codes (id TEXT PRIMARY KEY, email TEXT NOT NULL, code_hash TEXT NOT NULL, ip TEXT, attempts INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)"
   ).run();
+  const recoveryColumns = await env.DB.prepare("PRAGMA table_info(recovery_codes)").all();
+  if (!(recoveryColumns.results || []).some((column) => column.name === "restore_nonce_hash")) {
+    await env.DB.prepare("ALTER TABLE recovery_codes ADD COLUMN restore_nonce_hash TEXT").run();
+  }
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS profiles (token_hash TEXT PRIMARY KEY, name TEXT NOT NULL, value_usd REAL NOT NULL, currency TEXT NOT NULL, updated_at TEXT NOT NULL)"
+  ).run();
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS accounts (email TEXT PRIMARY KEY, token_hash TEXT NOT NULL, payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
   ).run();
   schemaReady = true;
 }
@@ -90,6 +97,40 @@ function randomCode() {
 async function recoveryHash(env, email, code) {
   const pepper = clamp(env.RECOVERY_PEPPER, 200) || "abt-wallet-recovery-v1";
   return sha256Hex(`${pepper}:${email}:${code}`);
+}
+
+// MARK: account utente (backup sul server)
+
+const ACCOUNT_MAX_BYTES = 600000;
+const RESTORE_TOKEN_TTL_MS = 15 * 60 * 1000;
+
+function randomToken() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hmacHex(env, text) {
+  const pepper = clamp(env.ACCOUNT_PEPPER, 200) || clamp(env.RECOVERY_PEPPER, 200) || "abt-wallet-recovery-v1";
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pepper), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
+  return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function makeRestoreToken(env, email, nonce) {
+  const expires = Date.now() + RESTORE_TOKEN_TTL_MS;
+  return `${expires}.${nonce}.${await hmacHex(env, `restore:${email}.${expires}.${nonce}`)}`;
+}
+
+async function readRestoreToken(env, email, token) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) return null;
+  const [rawExpires, nonce, signature] = parts;
+  const expires = Number(rawExpires);
+  if (!Number.isFinite(expires) || expires < Date.now()) return null;
+  if (!/^[a-f0-9]{32}$/.test(nonce)) return null;
+  const expected = await hmacHex(env, `restore:${email}.${expires}.${nonce}`);
+  return expected === signature ? { nonce } : null;
 }
 
 function recoveryEmailHTML(code, email) {
@@ -316,8 +357,97 @@ export default {
         await env.DB.prepare("UPDATE recovery_codes SET attempts = attempts + 1 WHERE id = ?").bind(row.id).run();
         return json({ error: "codice non corretto", attemptsLeft: Math.max(0, RECOVERY_MAX_ATTEMPTS - row.attempts - 1) }, 400);
       }
-      await env.DB.prepare("UPDATE recovery_codes SET used = 1 WHERE id = ?").bind(row.id).run();
-      return json({ ok: true, email });
+      const nonceBytes = new Uint8Array(16);
+      crypto.getRandomValues(nonceBytes);
+      const nonce = [...nonceBytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+      await env.DB.prepare("UPDATE recovery_codes SET used = 1, restore_nonce_hash = ? WHERE id = ?")
+        .bind(await sha256Hex(nonce), row.id)
+        .run();
+      return json({ ok: true, email, restoreToken: await makeRestoreToken(env, email, nonce) });
+    }
+
+    // Backup del profilo: l'app invia lo snapshot del portafoglio a ogni modifica.
+    if (url.pathname === "/api/account/save" && request.method === "POST") {
+      let payload = {};
+      try {
+        payload = await request.json();
+      } catch (error) {
+        return json({ error: "json non valido" }, 400);
+      }
+      const email = normalizeEmail(payload.email);
+      const token = clamp(payload.token, 128);
+      if (!email) return json({ error: "indirizzo email non valido" }, 400);
+      if (token.length < 32) return json({ error: "credenziale account non valida" }, 400);
+      if (!payload.payload || typeof payload.payload !== "object") {
+        return json({ error: "dati account non validi" }, 400);
+      }
+      const serialized = JSON.stringify(payload.payload);
+      if (serialized.length > ACCOUNT_MAX_BYTES) {
+        return json({ error: "dati account troppo grandi", code: "payload_too_large" }, 413);
+      }
+
+      const tokenHash = await sha256Hex(token);
+      const now = new Date().toISOString();
+      const existing = await env.DB.prepare("SELECT token_hash FROM accounts WHERE email = ?").bind(email).first();
+      if (existing) {
+        if (existing.token_hash !== tokenHash) {
+          return json({ error: "account collegato a un altro dispositivo", code: "account_token_mismatch" }, 409);
+        }
+        await env.DB.prepare("UPDATE accounts SET payload = ?, updated_at = ? WHERE email = ?")
+          .bind(serialized, now, email)
+          .run();
+      } else {
+        await env.DB.prepare(
+          "INSERT INTO accounts (email, token_hash, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?)"
+        )
+          .bind(email, tokenHash, serialized, now, now)
+          .run();
+      }
+      return json({ ok: true, updatedAt: now });
+    }
+
+    // Ripristino dopo reinstallazione: serve un restoreToken ottenuto verificando il codice via email.
+    if (url.pathname === "/api/account/restore" && request.method === "POST") {
+      let payload = {};
+      try {
+        payload = await request.json();
+      } catch (error) {
+        return json({ error: "json non valido" }, 400);
+      }
+      const email = normalizeEmail(payload.email);
+      const restoreToken = clamp(payload.restoreToken, 200);
+      if (!email) return json({ error: "indirizzo email non valido" }, 400);
+      const parsed = await readRestoreToken(env, email, restoreToken);
+      if (!parsed) {
+        return json({ error: "verifica email scaduta: richiedi un nuovo codice", code: "restore_token_invalid" }, 403);
+      }
+      const session = await env.DB.prepare(
+        "SELECT id FROM recovery_codes WHERE email = ? AND restore_nonce_hash = ? AND used = 1 ORDER BY created_at DESC LIMIT 1"
+      )
+        .bind(email, await sha256Hex(parsed.nonce))
+        .first();
+      if (!session) {
+        return json({ error: "codice già usato: richiedine uno nuovo", code: "restore_token_invalid" }, 403);
+      }
+      const row = await env.DB.prepare("SELECT payload, updated_at FROM accounts WHERE email = ?").bind(email).first();
+      if (!row) {
+        return json({ error: "nessun account salvato per questa email", code: "account_not_found" }, 404);
+      }
+      let data = null;
+      try {
+        data = JSON.parse(row.payload);
+      } catch (error) {
+        data = null;
+      }
+      if (!data) return json({ error: "dati account non leggibili", code: "account_corrupted" }, 500);
+
+      // Il token di ripristino vale una sola volta.
+      await env.DB.prepare("UPDATE recovery_codes SET restore_nonce_hash = NULL WHERE id = ?").bind(session.id).run();
+      const token = randomToken();
+      await env.DB.prepare("UPDATE accounts SET token_hash = ? WHERE email = ?")
+        .bind(await sha256Hex(token), email)
+        .run();
+      return json({ ok: true, email, token, payload: data, savedAt: row.updated_at });
     }
 
     if (url.pathname === "/api/claim" && request.method === "POST") {

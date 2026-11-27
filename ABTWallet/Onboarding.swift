@@ -20,14 +20,17 @@ struct OnboardingView: View {
     @State private var avatarImage: UIImage?
     @State private var pickerItem: PhotosPickerItem?
     @State private var useFaceID = true
+    @State private var showRestore = false
 
     var body: some View {
         Group {
             switch step {
             case .welcome:
-                WelcomeStep {
+                WelcomeStep(onContinue: {
                     withAnimation(.easeInOut(duration: 0.2)) { step = .profile }
-                }
+                }, onRestore: {
+                    showRestore = true
+                })
             case .profile:
                 profileForm
             case .biometrics:
@@ -36,6 +39,10 @@ struct OnboardingView: View {
         }
         .abtScreen()
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showRestore) {
+            AccountRecoveryView(mode: .restore)
+                .environmentObject(store)
+        }
     }
 
     private var profileForm: some View {
@@ -256,6 +263,7 @@ struct OnboardingView: View {
 
 private struct WelcomeStep: View {
     var onContinue: () -> Void
+    var onRestore: () -> Void
 
     private let features: [(String, String, String)] = [
         ("chart.line.uptrend.xyaxis", "Prezzi in tempo reale", "Dati di mercato CoinGecko aggiornati automaticamente."),
@@ -308,6 +316,9 @@ private struct WelcomeStep: View {
             Spacer(minLength: 24)
             Button("Inizia", action: onContinue)
                 .buttonStyle(ABTPrimaryButtonStyle())
+
+            Button("Ho già un account", action: onRestore)
+                .buttonStyle(ABTSecondaryButtonStyle())
                 .padding(.bottom, 24)
         }
         .padding(.horizontal, 24)
