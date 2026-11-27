@@ -318,12 +318,11 @@ private struct WelcomeStep: View {
 
 struct LockView: View {
     @EnvironmentObject private var store: AppStore
+    @AppStorage("abt.code.configured") private var codeConfigured = false
     @State private var code = ""
-    @State private var showLegacy = false
-    @State private var legacy = ""
-    @State private var needsNewCode = false
-    @State private var newCode = ""
-    @State private var newCodeConfirm = ""
+    @State private var currentSecret = ""
+    @State private var setupCode = ""
+    @State private var setupConfirm = ""
     @State private var error: String?
     @State private var isAuthenticating = false
     @State private var showReset = false
@@ -332,6 +331,39 @@ struct LockView: View {
     @State private var now = Date()
 
     var body: some View {
+        Group {
+            if codeConfigured {
+                unlockScreen
+            } else {
+                setupScreen
+            }
+        }
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { date in
+            now = date
+            if let until = lockedUntil, until <= date {
+                lockedUntil = nil
+                error = nil
+            }
+        }
+        .alert("Ripartire da zero?", isPresented: $showReset) {
+            Button("Elimina e ricomincia", role: .destructive) {
+                store.resetAll()
+                Haptics.success()
+            }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("Verranno eliminati il profilo, il codice salvato e i dati di questo portafoglio sul dispositivo, così potrai creare un nuovo account.")
+        }
+        .abtScreen()
+        .preferredColorScheme(.dark)
+        .onAppear {
+            if codeConfigured && store.faceIDEnabled && Biometrics.available {
+                authenticate()
+            }
+        }
+    }
+
+    private var unlockScreen: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 30)
             AvatarView(image: store.avatar, initials: store.initials, size: 74)
@@ -391,56 +423,6 @@ struct LockView: View {
                     .padding(.top, 4)
                 }
 
-                if needsNewCode {
-                    VStack(spacing: 8) {
-                        Text("Password precedente verificata: scegli il nuovo codice a 6 cifre.")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Palette.textSecondary)
-                            .multilineTextAlignment(.center)
-                        SecureField("", text: $newCode, prompt: Text("Nuovo codice").foregroundStyle(Palette.textTertiary))
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.center)
-                            .font(.system(size: 18, weight: .bold, design: .monospaced))
-                            .foregroundStyle(Palette.text)
-                            .padding(.vertical, 12)
-                            .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        SecureField("", text: $newCodeConfirm, prompt: Text("Conferma codice").foregroundStyle(Palette.textTertiary))
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.center)
-                            .font(.system(size: 18, weight: .bold, design: .monospaced))
-                            .foregroundStyle(Palette.text)
-                            .padding(.vertical, 12)
-                            .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        Button("Salva codice e sblocca") {
-                            saveNewCode()
-                        }
-                        .buttonStyle(ABTPrimaryButtonStyle())
-                    }
-                    .padding(.top, 6)
-                } else if showLegacy {
-                    VStack(spacing: 8) {
-                        SecureField("", text: $legacy, prompt: Text("Password precedente").foregroundStyle(Palette.textTertiary))
-                            .font(.system(size: 15))
-                            .foregroundStyle(Palette.text)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
-                            .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        Button("Converti in codice a 6 cifre") {
-                            convertLegacy()
-                        }
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Palette.accentBright)
-                    }
-                    .padding(.top, 6)
-                } else {
-                    Button("Ho una password precedente") {
-                        showLegacy = true
-                    }
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Palette.textTertiary)
-                    .padding(.top, 4)
-                }
-
                 Button("Non ho il codice") {
                     showReset = true
                 }
@@ -459,29 +441,77 @@ struct LockView: View {
 
             Spacer()
         }
-        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { date in
-            now = date
-            if let until = lockedUntil, until <= date {
-                lockedUntil = nil
-                error = nil
+    }
+
+    private var setupScreen: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                AvatarView(image: store.avatar, initials: store.initials, size: 74)
+                    .padding(.top, 40)
+                Text(store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(Palette.text)
+                    .padding(.top, 14)
+                Text("Prima di entrare imposta il codice a 6 cifre che userai per sbloccare l'app.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Palette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 4)
+                    .padding(.horizontal, 28)
+
+                VStack(spacing: 10) {
+                    setupField("Codice o password attuale", $currentSecret, numeric: false)
+                    setupField("Nuovo codice a 6 cifre", $setupCode, numeric: true)
+                    setupField("Conferma nuovo codice", $setupConfirm, numeric: true)
+
+                    if let error = error {
+                        Text(error)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.negative)
+                            .multilineTextAlignment(.center)
+                    }
+
+                    Button("Salva codice e continua") {
+                        completeFirstSetup()
+                    }
+                    .buttonStyle(ABTPrimaryButtonStyle())
+                    .disabled(setupCode.count < 6 || setupConfirm.count < 6 || currentSecret.isEmpty)
+                    .opacity(setupCode.count < 6 || setupConfirm.count < 6 || currentSecret.isEmpty ? 0.5 : 1)
+
+                    Text("Se arrivi da una versione con password, inseriscila qui una sola volta: verrà sostituita dal codice.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Palette.textTertiary)
+                        .multilineTextAlignment(.center)
+
+                    Button("Non ho il codice") {
+                        showReset = true
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.textSecondary)
+                    .padding(.top, 8)
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 26)
+                .padding(.bottom, 30)
             }
         }
-        .alert("Ripartire da zero?", isPresented: $showReset) {
-            Button("Elimina e ricomincia", role: .destructive) {
-                store.resetAll()
-                Haptics.success()
+    }
+
+    private func setupField(_ title: String, _ text: Binding<String>, numeric: Bool) -> some View {
+        SecureField("", text: text, prompt: Text(title).foregroundStyle(Palette.textTertiary))
+            .keyboardType(numeric ? .numberPad : .default)
+            .multilineTextAlignment(.center)
+            .font(.system(size: numeric ? 22 : 16, weight: .bold, design: numeric ? .monospaced : .default))
+            .foregroundStyle(Palette.text)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+            .onChange(of: text.wrappedValue) { _, value in
+                guard numeric else { return }
+                let filtered = String(value.filter { $0.isNumber }.prefix(6))
+                if filtered != value { text.wrappedValue = filtered }
             }
-            Button("Annulla", role: .cancel) {}
-        } message: {
-            Text("Verranno eliminati il profilo, il codice salvato e i dati di questo portafoglio sul dispositivo, così potrai creare un nuovo account.")
-        }
-        .abtScreen()
-        .preferredColorScheme(.dark)
-        .onAppear {
-            if store.faceIDEnabled && Biometrics.available {
-                authenticate()
-            }
-        }
     }
 
     private var lockoutRemaining: Int {
@@ -512,37 +542,41 @@ struct LockView: View {
         }
     }
 
-    private func convertLegacy() {
-        guard store.unlock(with: legacy) else {
-            error = "Password precedente errata."
+    private func completeFirstSetup() {
+        guard lockoutRemaining == 0 else { return }
+        guard setupCode.count == 6, setupCode.allSatisfy({ $0.isNumber }) else {
+            error = "Il nuovo codice deve avere esattamente 6 cifre."
+            return
+        }
+        guard setupCode == setupConfirm else {
+            error = "I codici non coincidono."
+            return
+        }
+        guard !currentSecret.isEmpty else {
+            error = "Inserisci il codice o la password attuale."
+            return
+        }
+        guard store.unlock(with: currentSecret) else {
+            failedAttempts += 1
+            error = "Codice o password attuale errato."
             Haptics.warning()
             return
         }
         store.isUnlocked = false
-        needsNewCode = true
+        guard store.changePassword(current: currentSecret, new: setupCode) else {
+            error = "Impossibile aggiornare il codice."
+            return
+        }
+        codeConfigured = true
+        currentSecret = ""
+        setupCode = ""
+        setupConfirm = ""
+        code = ""
         error = nil
-        Haptics.tap()
-    }
-
-    private func saveNewCode() {
-        guard newCode.count == 6, newCode.allSatisfy({ $0.isNumber }) else {
-            error = "Il codice deve avere esattamente 6 cifre."
-            return
-        }
-        guard newCode == newCodeConfirm else {
-            error = "I codici non coincidono."
-            return
-        }
-        guard store.changePassword(current: legacy, new: newCode) else {
-            error = "Password precedente errata."
-            Haptics.warning()
-            return
-        }
-        code = newCode
-        legacy = ""
-        needsNewCode = false
-        showLegacy = false
-        unlock()
+        failedAttempts = 0
+        UserDefaults.standard.set(0, forKey: "abt.failed.unlocks")
+        store.isUnlocked = true
+        Haptics.success()
     }
 
     private func authenticate() {

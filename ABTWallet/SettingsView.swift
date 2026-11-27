@@ -36,7 +36,7 @@ struct SettingsView: View {
     @State private var showOwnerNews = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.4") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.5") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -536,7 +536,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.4 (21)")
+                    Text("Versione 2.5 (22)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }

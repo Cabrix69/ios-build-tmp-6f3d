@@ -662,6 +662,7 @@ final class AppStore: ObservableObject {
     func createProfile(username: String, email: String = "", code: String, faceID: Bool, avatar image: UIImage?) {
         profile = Profile(username: username, email: email, createdAt: Date())
         Keychain.savePassword(code, for: "primary")
+        UserDefaults.standard.set(true, forKey: "abt.code.configured")
         hasProfile = true
         faceIDEnabled = faceID && Biometrics.available
         if let image = image {
@@ -698,6 +699,7 @@ final class AppStore: ObservableObject {
     func changePassword(current: String, new: String) -> Bool {
         guard Keychain.verify(current, for: "primary") else { return false }
         Keychain.savePassword(new, for: "primary")
+        UserDefaults.standard.set(true, forKey: "abt.code.configured")
         return true
     }
 
@@ -1458,6 +1460,7 @@ final class AppStore: ObservableObject {
         roundUpJarUSD = 0
         reconciledIDs = []
         Keychain.deletePassword(for: "primary")
+        UserDefaults.standard.set(false, forKey: "abt.code.configured")
         try? FileManager.default.removeItem(at: avatarURL)
         avatar = nil
         persist()
@@ -1899,6 +1902,7 @@ final class AppStore: ObservableObject {
             // iOS conserva il Portachiavi anche dopo la disinstallazione: senza dati salvati
             // una password orfana bloccherebbe l'app chiedendone una che non esiste più.
             Keychain.deletePassword(for: "primary")
+            UserDefaults.standard.set(false, forKey: "abt.code.configured")
             hasProfile = false
             return
         }
