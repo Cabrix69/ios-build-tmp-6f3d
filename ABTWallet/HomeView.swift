@@ -67,9 +67,11 @@ struct MainTabView: View {
             await store.refreshRates()
             await store.refreshMarkets()
             await store.refreshNews()
+            await store.refreshAnnouncements()
             await store.refreshExtras()
             // Aggiornamento automatico ogni 60 secondi: un solo ciclo al minuto
             // evita richieste e ridisegni continui che rendevano l'app laggosa.
+            var announcementTick = 0
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 60_000_000_000)
                 if Task.isCancelled { break }
@@ -78,6 +80,8 @@ struct MainTabView: View {
                 await store.refreshNews()
                 await store.refreshExtras(force: true)
                 await store.refreshMarkets(force: true)
+                announcementTick += 1
+                if announcementTick % 5 == 0 { await store.refreshAnnouncements() }
             }
         }
         .sheet(isPresented: $showSettings) {
@@ -313,6 +317,12 @@ struct HomeTab: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 18)
 
+                if !store.announcements.isEmpty {
+                    AnnouncementBanner(announcements: store.announcements)
+                        .padding(.horizontal, 18)
+                        .padding(.top, 14)
+                }
+
                 MarketPulseCard()
                     .padding(.horizontal, 18)
                     .padding(.top, 14)
@@ -338,6 +348,7 @@ struct HomeTab: View {
         }
         .refreshable {
             await store.refreshMarkets(force: true)
+            await store.refreshAnnouncements()
         }
         .sheet(item: $editing) { position in
             AddPositionView(editing: position).environmentObject(store)

@@ -33,9 +33,10 @@ struct SettingsView: View {
     @State private var showDataManagement = false
     @State private var showSounds = false
     @State private var showNotifications = false
+    @State private var showOwnerNews = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.3") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.4") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -44,6 +45,7 @@ struct SettingsView: View {
                         .foregroundStyle(Palette.textTertiary)
                         .frame(maxWidth: .infinity)
                     securityCard
+                    ownerCard
                     appearanceCard
                     AppIconCard()
                     preferencesCard
@@ -59,6 +61,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showChangePassword) {
             ChangePasswordView().environmentObject(store)
+        }
+        .sheet(isPresented: $showOwnerNews) {
+            OwnerAnnouncementsView().environmentObject(store)
         }
         .sheet(isPresented: $showWatch) {
             WatchListView().environmentObject(store)
@@ -242,6 +247,17 @@ struct SettingsView: View {
             }
             .tint(Palette.accent)
             .padding(.vertical, 8)
+        }
+    }
+
+    @ViewBuilder
+    private var ownerCard: some View {
+        if store.profile.isOwner {
+            SettingsCard(title: "Owner") {
+                SettingsRow(icon: "megaphone.fill", title: "Messaggio agli utenti", trailing: "News") {
+                    showOwnerNews = true
+                }
+            }
         }
     }
 
@@ -520,7 +536,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.3 (20)")
+                    Text("Versione 2.4 (21)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }

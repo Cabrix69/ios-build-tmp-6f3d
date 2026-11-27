@@ -394,6 +394,7 @@ final class AppStore: ObservableObject {
     @Published var history: [ValueSnapshot] = []
     @Published var priceAlerts: [PriceAlert] = []
     @Published var newsItems: [NewsItem] = []
+    @Published var announcements: [Announcement] = []
     @Published var newsLastUpdate: Date?
     @Published var newsLastReadAt: Date?
     @Published var newsError: String?

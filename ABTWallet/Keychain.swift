@@ -59,6 +59,25 @@ enum Keychain {
     static func deletePassword(for account: String) {
         SecItemDelete(query(for: account) as CFDictionary)
     }
+
+    // Segreto riutilizzabile (es. chiave owner del server annunci), non un hash.
+    static func saveSecret(_ secret: String, for account: String) {
+        SecItemDelete(query(for: account) as CFDictionary)
+        var attributes = query(for: account)
+        attributes[kSecValueData as String] = Data(secret.utf8)
+        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        SecItemAdd(attributes as CFDictionary, nil)
+    }
+
+    static func readSecret(for account: String) -> String? {
+        var request = query(for: account)
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
 }
 
 // MARK: - Biometrics
