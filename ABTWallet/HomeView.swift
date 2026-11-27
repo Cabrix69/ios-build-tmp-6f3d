@@ -19,7 +19,6 @@ struct MainTabView: View {
     @State private var showTools = false
     @AppStorage("abt.tourSeen") private var tourSeen = false
     @State private var showTour = false
-    @State private var cardsUnlocked = false
     @Namespace private var tabNamespace
 
     var body: some View {
@@ -212,27 +211,14 @@ struct MainTabView: View {
     }
 
     private func selectTab(_ index: Int) {
-        // Ritoccare il tab già aperto non fa nulla: niente Face ID a ripetizione.
+        // Ritoccare il tab già aperto non fa nulla.
         guard index != tab else {
             Haptics.tap()
             return
         }
-        func open() {
-            withAnimation(.easeOut(duration: 0.16)) { tab = index }
-            if index == 2 { store.markNewsSeen() }
-            Haptics.tap()
-        }
-        // Face ID solo la prima volta che si entra nelle carte in questa sessione.
-        if index == 3 && store.faceIDEnabled && Biometrics.available && !cardsUnlocked {
-            Task {
-                if await Biometrics.authenticate(reason: "Apri le carte") {
-                    cardsUnlocked = true
-                    open()
-                }
-            }
-        } else {
-            open()
-        }
+        withAnimation(.easeOut(duration: 0.16)) { tab = index }
+        if index == 2 { store.markNewsSeen() }
+        Haptics.tap()
     }
 
     private var appVersionPill: String {
