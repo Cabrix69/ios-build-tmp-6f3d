@@ -492,8 +492,9 @@ struct AssetCardFace: View {
     var body: some View {
         let theme = self.theme
         ZStack {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(gradient)
+            CardBackdrop(gradient: gradient,
+                         backdrop: design?.backdrop ?? .mesh,
+                         ink: ink)
 
             logo(theme)
 
@@ -736,7 +737,7 @@ struct ExpandedAssetCard: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            AssetCardFace(card: card)
+            FlippableCardFace(card: card)
                 .frame(height: 230)
                 .overlay(alignment: .trailing) { contactlessButton }
                 .shadow(color: Color.black.opacity(0.35), radius: 18, y: 12)

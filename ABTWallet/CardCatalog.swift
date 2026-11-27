@@ -7,20 +7,35 @@ import UIKit
 /// dal contrasto, così i dati restano leggibili su ogni fondo.
 struct CardDesign: Identifiable, Hashable, Codable {
     enum Layout: String, Codable, CaseIterable {
-        /// Numero in mezzo, titolare e scadenza in basso (formato classico).
+        /// Chip in alto, nome in basso a sinistra, importo in basso a destra.
         case classic
-        /// Solo numero e titolare, molto spazio vuoto.
+        /// Nome in alto, importo grande al centro, niente chip.
         case minimal
-        /// Numero e titolare centrati.
+        /// Nome e importo centrati, chip in alto al centro.
         case centered
+        /// Nome in alto, importo grande a sinistra, circuito in basso a destra.
+        case stacked
 
         var label: String {
             switch self {
             case .classic: return "Classico"
             case .minimal: return "Minimal"
             case .centered: return "Centrato"
+            case .stacked: return "Verticale"
             }
         }
+    }
+
+    /// Sfondo grafico della carta, disegnato in codice (nessuna immagine esterna).
+    enum Backdrop: String, Codable, CaseIterable {
+        case mesh
+        case wave
+        case brushed
+        case holographic
+        case carbon
+        case grid
+        case marble
+        case metal
     }
 
     let id: String
@@ -31,6 +46,33 @@ struct CardDesign: Identifiable, Hashable, Codable {
     let topHex: UInt32
     let bottomHex: UInt32
     let layout: Layout
+    var backdrop: Backdrop = .mesh
+    var showsChip: Bool = true
+    var showsContactless: Bool = true
+
+    init(id: String,
+         name: String,
+         issuer: String,
+         network: CardNetwork?,
+         category: String,
+         topHex: UInt32,
+         bottomHex: UInt32,
+         layout: Layout,
+         backdrop: Backdrop = .mesh,
+         showsChip: Bool = true,
+         showsContactless: Bool = true) {
+        self.id = id
+        self.name = name
+        self.issuer = issuer
+        self.network = network
+        self.category = category
+        self.topHex = topHex
+        self.bottomHex = bottomHex
+        self.layout = layout
+        self.backdrop = backdrop
+        self.showsChip = showsChip
+        self.showsContactless = showsContactless
+    }
 
     var gradient: LinearGradient {
         LinearGradient(
@@ -84,43 +126,43 @@ enum CardCatalog {
 
     static let all: [CardDesign] = [
         // Circuiti
-        CardDesign(id: "visa-classic", name: "Visa Classic", issuer: "Visa", network: .visa, category: "Circuiti", topHex: 0x2C6BED, bottomHex: 0x0B2E7A, layout: .classic),
-        CardDesign(id: "mastercard-standard", name: "Mastercard Standard", issuer: "Mastercard", network: .mastercard, category: "Circuiti", topHex: 0xE8453C, bottomHex: 0x7A1208, layout: .classic),
-        CardDesign(id: "amex-classic", name: "American Express", issuer: "American Express", network: .amex, category: "Circuiti", topHex: 0x3AA0F0, bottomHex: 0x00386E, layout: .classic),
-        CardDesign(id: "discover-classic", name: "Discover", issuer: "Discover", network: .discover, category: "Circuiti", topHex: 0xFF9B4A, bottomHex: 0xB23A00, layout: .classic),
-        CardDesign(id: "jcb-classic", name: "JCB", issuer: "JCB", network: .jcb, category: "Circuiti", topHex: 0x4A86D8, bottomHex: 0x072E63, layout: .classic),
-        CardDesign(id: "unionpay-classic", name: "UnionPay", issuer: "UnionPay", network: .unionPay, category: "Circuiti", topHex: 0xE23B48, bottomHex: 0x6B0713, layout: .classic),
-        CardDesign(id: "diners-classic", name: "Diners Club", issuer: "Diners Club", network: .diners, category: "Circuiti", topHex: 0x4FA8D8, bottomHex: 0x0A3B57, layout: .classic),
-        CardDesign(id: "maestro-classic", name: "Maestro", issuer: "Maestro", network: .maestro, category: "Circuiti", topHex: 0x3BB5E8, bottomHex: 0x0A4C7A, layout: .classic),
-        CardDesign(id: "mir-classic", name: "Mir", issuer: "Mir", network: .mir, category: "Circuiti", topHex: 0x2FA97A, bottomHex: 0x0A3A2A, layout: .classic),
-        CardDesign(id: "rupay-classic", name: "RuPay", issuer: "RuPay", network: .rupay, category: "Circuiti", topHex: 0x2AA98A, bottomHex: 0x0A3A33, layout: .classic),
+        CardDesign(id: "visa-classic", name: "Visa Classic", issuer: "Visa", network: .visa, category: "Circuiti", topHex: 0x2C6BED, bottomHex: 0x0B2E7A, layout: .classic, backdrop: .mesh),
+        CardDesign(id: "mastercard-standard", name: "Mastercard Standard", issuer: "Mastercard", network: .mastercard, category: "Circuiti", topHex: 0xE8453C, bottomHex: 0x7A1208, layout: .classic, backdrop: .wave),
+        CardDesign(id: "amex-classic", name: "American Express", issuer: "American Express", network: .amex, category: "Circuiti", topHex: 0x3AA0F0, bottomHex: 0x00386E, layout: .classic, backdrop: .mesh),
+        CardDesign(id: "discover-classic", name: "Discover", issuer: "Discover", network: .discover, category: "Circuiti", topHex: 0xFF9B4A, bottomHex: 0xB23A00, layout: .classic, backdrop: .wave),
+        CardDesign(id: "jcb-classic", name: "JCB", issuer: "JCB", network: .jcb, category: "Circuiti", topHex: 0x4A86D8, bottomHex: 0x072E63, layout: .classic, backdrop: .grid),
+        CardDesign(id: "unionpay-classic", name: "UnionPay", issuer: "UnionPay", network: .unionPay, category: "Circuiti", topHex: 0xE23B48, bottomHex: 0x6B0713, layout: .classic, backdrop: .wave),
+        CardDesign(id: "diners-classic", name: "Diners Club", issuer: "Diners Club", network: .diners, category: "Circuiti", topHex: 0x4FA8D8, bottomHex: 0x0A3B57, layout: .classic, backdrop: .brushed),
+        CardDesign(id: "maestro-classic", name: "Maestro", issuer: "Maestro", network: .maestro, category: "Circuiti", topHex: 0x3BB5E8, bottomHex: 0x0A4C7A, layout: .classic, backdrop: .wave),
+        CardDesign(id: "mir-classic", name: "Mir", issuer: "Mir", network: .mir, category: "Circuiti", topHex: 0x2FA97A, bottomHex: 0x0A3A2A, layout: .classic, backdrop: .grid),
+        CardDesign(id: "rupay-classic", name: "RuPay", issuer: "RuPay", network: .rupay, category: "Circuiti", topHex: 0x2AA98A, bottomHex: 0x0A3A33, layout: .classic, backdrop: .wave),
 
         // Classiche
-        CardDesign(id: "classic-navy", name: "Blu notte", issuer: "ABT", network: nil, category: "Classiche", topHex: 0x2B3F6B, bottomHex: 0x0A1224, layout: .classic),
-        CardDesign(id: "classic-ink", name: "Inchiostro", issuer: "ABT", network: nil, category: "Classiche", topHex: 0x2A2F3A, bottomHex: 0x080A0F, layout: .classic),
-        CardDesign(id: "classic-sand", name: "Sabbia", issuer: "ABT", network: nil, category: "Classiche", topHex: 0xF2E4CE, bottomHex: 0xC7A87C, layout: .classic),
-        CardDesign(id: "classic-silver", name: "Argento", issuer: "ABT", network: nil, category: "Classiche", topHex: 0xF4F6F8, bottomHex: 0xB8C0CA, layout: .minimal),
+        CardDesign(id: "classic-navy", name: "Blu notte", issuer: "ABT", network: nil, category: "Classiche", topHex: 0x2B3F6B, bottomHex: 0x0A1224, layout: .classic, backdrop: .mesh),
+        CardDesign(id: "classic-ink", name: "Inchiostro", issuer: "ABT", network: nil, category: "Classiche", topHex: 0x2A2F3A, bottomHex: 0x080A0F, layout: .classic, backdrop: .carbon),
+        CardDesign(id: "classic-sand", name: "Sabbia", issuer: "ABT", network: nil, category: "Classiche", topHex: 0xF2E4CE, bottomHex: 0xC7A87C, layout: .classic, backdrop: .marble),
+        CardDesign(id: "classic-silver", name: "Argento", issuer: "ABT", network: nil, category: "Classiche", topHex: 0xF4F6F8, bottomHex: 0xB8C0CA, layout: .minimal, backdrop: .metal, showsChip: false),
 
         // Premium
-        CardDesign(id: "premium-gold", name: "Oro", issuer: "ABT", network: nil, category: "Premium", topHex: 0xF7E7A8, bottomHex: 0xA9812A, layout: .classic),
-        CardDesign(id: "premium-platinum", name: "Platino", issuer: "ABT", network: nil, category: "Premium", topHex: 0xE9EDF2, bottomHex: 0x8E9AA8, layout: .centered),
-        CardDesign(id: "premium-black", name: "Black", issuer: "ABT", network: nil, category: "Premium", topHex: 0x24262B, bottomHex: 0x05060A, layout: .centered),
-        CardDesign(id: "premium-emerald", name: "Smeraldo", issuer: "ABT", network: nil, category: "Premium", topHex: 0x2FA37B, bottomHex: 0x08362A, layout: .classic),
-        CardDesign(id: "premium-ruby", name: "Rubino", issuer: "ABT", network: nil, category: "Premium", topHex: 0xC2375B, bottomHex: 0x4A0A1C, layout: .classic),
+        CardDesign(id: "premium-gold", name: "Oro", issuer: "ABT", network: nil, category: "Premium", topHex: 0xF7E7A8, bottomHex: 0xA9812A, layout: .classic, backdrop: .metal),
+        CardDesign(id: "premium-platinum", name: "Platino", issuer: "ABT", network: nil, category: "Premium", topHex: 0xE9EDF2, bottomHex: 0x8E9AA8, layout: .centered, backdrop: .holographic),
+        CardDesign(id: "premium-black", name: "Black", issuer: "ABT", network: nil, category: "Premium", topHex: 0x24262B, bottomHex: 0x05060A, layout: .centered, backdrop: .carbon),
+        CardDesign(id: "premium-emerald", name: "Smeraldo", issuer: "ABT", network: nil, category: "Premium", topHex: 0x2FA37B, bottomHex: 0x08362A, layout: .classic, backdrop: .marble),
+        CardDesign(id: "premium-ruby", name: "Rubino", issuer: "ABT", network: nil, category: "Premium", topHex: 0xC2375B, bottomHex: 0x4A0A1C, layout: .classic, backdrop: .mesh),
 
         // Business
-        CardDesign(id: "business-steel", name: "Acciaio", issuer: "ABT", network: nil, category: "Business", topHex: 0x9AA6B2, bottomHex: 0x3A4652, layout: .minimal),
-        CardDesign(id: "business-graphite", name: "Grafite", issuer: "ABT", network: nil, category: "Business", topHex: 0x4A4F58, bottomHex: 0x14171C, layout: .minimal),
-        CardDesign(id: "business-corporate", name: "Corporate", issuer: "ABT", network: nil, category: "Business", topHex: 0x2E5C8A, bottomHex: 0x0C2338, layout: .classic),
+        CardDesign(id: "business-steel", name: "Acciaio", issuer: "ABT", network: nil, category: "Business", topHex: 0x9AA6B2, bottomHex: 0x3A4652, layout: .minimal, backdrop: .brushed),
+        CardDesign(id: "business-graphite", name: "Grafite", issuer: "ABT", network: nil, category: "Business", topHex: 0x4A4F58, bottomHex: 0x14171C, layout: .minimal, backdrop: .carbon),
+        CardDesign(id: "business-corporate", name: "Corporate", issuer: "ABT", network: nil, category: "Business", topHex: 0x2E5C8A, bottomHex: 0x0C2338, layout: .classic, backdrop: .grid),
 
         // Stili
-        CardDesign(id: "style-sunset", name: "Tramonto", issuer: "ABT", network: nil, category: "Stili", topHex: 0xFF8A5B, bottomHex: 0xC02D6A, layout: .centered),
-        CardDesign(id: "style-ocean", name: "Oceano", issuer: "ABT", network: nil, category: "Stili", topHex: 0x4ADEDE, bottomHex: 0x1B3B8F, layout: .classic),
-        CardDesign(id: "style-forest", name: "Foresta", issuer: "ABT", network: nil, category: "Stili", topHex: 0x4CAF7A, bottomHex: 0x123B26, layout: .minimal),
-        CardDesign(id: "style-violet", name: "Viola", issuer: "ABT", network: nil, category: "Stili", topHex: 0x9B6BFF, bottomHex: 0x2C1466, layout: .classic),
-        CardDesign(id: "style-neon", name: "Neon", issuer: "ABT", network: nil, category: "Stili", topHex: 0x9CFF4A, bottomHex: 0x1F6B00, layout: .centered),
-        CardDesign(id: "style-rose", name: "Rosa", issuer: "ABT", network: nil, category: "Stili", topHex: 0xFFC2D6, bottomHex: 0xD6708F, layout: .minimal),
-        CardDesign(id: "style-desert", name: "Deserto", issuer: "ABT", network: nil, category: "Stili", topHex: 0xE8B98A, bottomHex: 0x8A5A2B, layout: .classic),
+        CardDesign(id: "style-sunset", name: "Tramonto", issuer: "ABT", network: nil, category: "Stili", topHex: 0xFF8A5B, bottomHex: 0xC02D6A, layout: .centered, backdrop: .mesh),
+        CardDesign(id: "style-ocean", name: "Oceano", issuer: "ABT", network: nil, category: "Stili", topHex: 0x4ADEDE, bottomHex: 0x1B3B8F, layout: .classic, backdrop: .wave),
+        CardDesign(id: "style-forest", name: "Foresta", issuer: "ABT", network: nil, category: "Stili", topHex: 0x4CAF7A, bottomHex: 0x123B26, layout: .minimal, backdrop: .marble),
+        CardDesign(id: "style-violet", name: "Viola", issuer: "ABT", network: nil, category: "Stili", topHex: 0x9B6BFF, bottomHex: 0x2C1466, layout: .classic, backdrop: .mesh),
+        CardDesign(id: "style-neon", name: "Neon", issuer: "ABT", network: nil, category: "Stili", topHex: 0x9CFF4A, bottomHex: 0x1F6B00, layout: .centered, backdrop: .grid),
+        CardDesign(id: "style-rose", name: "Rosa", issuer: "ABT", network: nil, category: "Stili", topHex: 0xFFC2D6, bottomHex: 0xD6708F, layout: .minimal, backdrop: .marble),
+        CardDesign(id: "style-desert", name: "Deserto", issuer: "ABT", network: nil, category: "Stili", topHex: 0xE8B98A, bottomHex: 0x8A5A2B, layout: .classic, backdrop: .brushed),
         CardDesign(id: "style-midnight", name: "Mezzanotte", issuer: "ABT", network: nil, category: "Stili", topHex: 0x1B2B5E, bottomHex: 0x05070F, layout: .centered)
     ]
 
@@ -136,8 +178,7 @@ struct CardDesignPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(design.gradient)
+                CardBackdrop(gradient: design.gradient, backdrop: design.backdrop, ink: design.ink, cornerRadius: 12)
 
                 HStack {
                     Text("ABT")
