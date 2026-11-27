@@ -79,6 +79,8 @@ enum CardNetwork: String, CaseIterable, Hashable, Codable {
         if [5018, 5020, 5038, 6304, 6759, 6761, 6762, 6763].contains(four) { return .maestro }
         if six >= 622126 && six <= 622925 { return .discover }
         if four >= 6440 && four <= 6499 { return .discover }
+        // Discover 6011 viene prima di RuPay 60, altrimenti il prefisso 60 lo coprirebbe.
+        if six >= 601100 && six <= 601199 { return .discover }
         if six >= 652100 && six <= 652299 { return .rupay }
         if six >= 810000 && six <= 817199 { return .unionPay }
 
