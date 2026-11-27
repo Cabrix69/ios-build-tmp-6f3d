@@ -134,15 +134,8 @@ struct PortfolioToolsView: View {
     }
 
     private func row(_ item: Tool) -> some View {
-        SettingsRow(icon: item.icon, title: item.title, trailing: nil) {
+        SettingsRow(icon: item.icon, title: item.title, subtitle: item.subtitle) {
             tool = item
-        }
-        .overlay(alignment: .bottomLeading) {
-            Text(item.subtitle)
-                .font(.system(size: 9))
-                .foregroundStyle(Palette.textTertiary)
-                .offset(x: 36, y: -7)
-                .allowsHitTesting(false)
         }
     }
 }

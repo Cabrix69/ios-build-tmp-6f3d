@@ -556,6 +556,7 @@ struct SettingsRow: View {
     let icon: String
     let title: String
     var trailing: String? = nil
+    var subtitle: String? = nil
     var action: () -> Void
 
     var body: some View {
@@ -568,9 +569,17 @@ struct SettingsRow: View {
                     .font(.system(size: 15))
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 24)
-                Text(title)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Palette.text)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Palette.text)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.system(size: 10))
+                            .foregroundStyle(Palette.textTertiary)
+                            .lineLimit(1)
+                    }
+                }
                 Spacer()
                 if let trailing = trailing {
                     Text(trailing)
