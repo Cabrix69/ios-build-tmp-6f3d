@@ -528,7 +528,8 @@ struct ContactlessPayView: View {
                     receiptRow(L10n.t("Titolare", "Holder"), selectedCard.username)
                 }
                 .padding(.horizontal, 14)
-                .abtCard()
+                // Dentro il pannello in vetro: blocco translucido, niente secondo vetro.
+                .abtFlatCard()
 
                 HStack(spacing: 10) {
                     ShareLink(item: receiptText) {
@@ -537,7 +538,7 @@ struct ContactlessPayView: View {
                             .foregroundStyle(Palette.text)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .abtGlass(Capsule(), interactive: true)
+                            .abtFlat(Capsule())
                     }
 
                     Button {

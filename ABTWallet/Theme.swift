@@ -284,6 +284,19 @@ extension View {
             .overlay(shape.stroke(Palette.stroke.opacity(0.9), lineWidth: 1))
     }
 
+    /// Riempimento translucido senza `glassEffect`: serve per blocchi e controlli
+    /// che stanno già dentro una superficie in vetro, dove un secondo vetro
+    /// annidato risulta più opaco e "sporco" (iOS 26).
+    func abtFlat<S: Shape>(_ shape: S) -> some View {
+        self
+            .background(Palette.card.opacity(0.55), in: shape)
+            .overlay(shape.strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+    }
+
+    func abtFlatCard(radius: CGFloat = 20) -> some View {
+        abtFlat(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+
     func abtScreen() -> some View {
         self.background {
             ZStack {
