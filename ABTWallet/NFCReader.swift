@@ -73,7 +73,7 @@ final class NFCReader: NSObject, ObservableObject {
     /// Interpreta il payload: `abt://pay?merchant=Bar&amount=12,50` oppure testo semplice.
     private static func request(from message: NFCNDEFMessage) -> NFCRequest? {
         for record in message.records {
-            if let (text?, _) = record.wellKnownTypeTextPayload(), !text.isEmpty {
+            if case let (text?, _) = record.wellKnownTypeTextPayload(), !text.isEmpty {
                 return request(from: text)
             }
             if let url = record.wellKnownTypeURIPayload() {
