@@ -17,7 +17,16 @@ extension View {
             }
         } else {
             self
-                .background { shape.fill(.ultraThinMaterial) }
+                .background {
+                    ZStack {
+                        shape.fill(.ultraThinMaterial)
+                        // Il tint deve restare visibile anche senza Liquid Glass:
+                        // altrimenti i bottoni colorati (es. paga) perdono il colore.
+                        if let tint {
+                            shape.fill(tint.opacity(0.88))
+                        }
+                    }
+                }
                 .overlay {
                     shape.fill(
                         LinearGradient(
@@ -79,7 +88,6 @@ struct AssetSearchBar: View {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity)
             .abtGlass(Capsule(), interactive: true)
-            .clipShape(Capsule())
         }
         .buttonStyle(ABTPressableStyle())
         .background(Color.clear)

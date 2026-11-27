@@ -17,10 +17,14 @@ jobs:
         run: |
           set -euo pipefail
           NEWEST=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
-          if [ -n "$NEWEST" ]; then
-            sudo xcode-select -s "$NEWEST"
+          if [ -z "$NEWEST" ]; then
+            echo "error: serve Xcode 26 (SDK iOS 26) per compilare Liquid Glass"
+            ls -d /Applications/Xcode*.app 2>/dev/null || true
+            exit 1
           fi
+          sudo xcode-select -s "$NEWEST"
           xcodebuild -version
+          xcodebuild -showsdks | grep -q iphoneos26 || { echo "error: SDK iOS 26 non disponibile"; exit 1; }
 
       - name: Build ABT Wallet
         run: |

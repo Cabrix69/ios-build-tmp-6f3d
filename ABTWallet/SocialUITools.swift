@@ -612,7 +612,7 @@ struct OnboardingTourView: View {
             }
             .padding(22)
             .frame(maxWidth: 340)
-            .abtGlass(RoundedRectangle(cornerRadius: 26, style: .continuous), interactive: true)
+            .abtGlass(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .padding(.horizontal, 24)
         }
     }

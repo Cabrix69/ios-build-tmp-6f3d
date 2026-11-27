@@ -555,7 +555,8 @@ struct ContactlessPayView: View {
             }
             .padding(20)
             .frame(maxWidth: .infinity)
-            .abtGlass(RoundedRectangle(cornerRadius: 28, style: .continuous), interactive: true)
+            // Pannello statico: la glass interattiva lo farebbe rimbalzare al tocco.
+            .abtGlass(RoundedRectangle(cornerRadius: 28, style: .continuous))
 
             Spacer()
         }
