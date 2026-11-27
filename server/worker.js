@@ -36,6 +36,9 @@ async function ensureSchema(env) {
     "CREATE TABLE IF NOT EXISTS config (name TEXT PRIMARY KEY, value TEXT NOT NULL)"
   ).run();
   await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS recovery_codes (id TEXT PRIMARY KEY, email TEXT NOT NULL, code_hash TEXT NOT NULL, ip TEXT, attempts INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)"
+  ).run();
+  await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS profiles (token_hash TEXT PRIMARY KEY, name TEXT NOT NULL, value_usd REAL NOT NULL, currency TEXT NOT NULL, updated_at TEXT NOT NULL)"
   ).run();
   schemaReady = true;
@@ -64,6 +67,105 @@ function base64ToBytes(value) {
 
 function clamp(value, max) {
   return String(value == null ? "" : value).trim().slice(0, max);
+}
+
+// MARK: recupero accesso
+
+const RECOVERY_TTL_MS = 10 * 60 * 1000;
+const RECOVERY_RESEND_MS = 45 * 1000;
+const RECOVERY_MAX_ATTEMPTS = 5;
+const RECOVERY_HOURLY_LIMIT = 5;
+
+function normalizeEmail(value) {
+  const email = clamp(value, 254).toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : null;
+}
+
+function randomCode() {
+  const bytes = new Uint32Array(1);
+  crypto.getRandomValues(bytes);
+  return String(bytes[0] % 1000000).padStart(6, "0");
+}
+
+async function recoveryHash(env, email, code) {
+  const pepper = clamp(env.RECOVERY_PEPPER, 200) || "abt-wallet-recovery-v1";
+  return sha256Hex(`${pepper}:${email}:${code}`);
+}
+
+function recoveryEmailHTML(code, email) {
+  const safeCode = escapeHTML(code);
+  return `<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>ABT Wallet · codice di verifica</title></head>
+<body style="margin:0;padding:0;background:#05070D;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#05070D;padding:34px 12px;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#0C111C;border:1px solid #1D2942;border-radius:24px;">
+<tr><td style="background:#1B5CFF;background-image:linear-gradient(135deg,#1B5CFF 0%,#0B2E7A 100%);padding:24px 26px;border-radius:23px 23px 0 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td width="46" style="vertical-align:middle;"><div style="width:42px;height:42px;border-radius:13px;background:#FFFFFF;text-align:center;line-height:42px;font-size:24px;font-weight:800;color:#1B5CFF;">A</div></td>
+<td style="padding-left:12px;vertical-align:middle;"><div style="font-size:17px;font-weight:700;color:#FFFFFF;">ABT Wallet</div><div style="font-size:10px;font-weight:700;letter-spacing:1.6px;color:#C9DBFF;margin-top:3px;">RECUPERO ACCESSO</div></td>
+<td align="right" style="vertical-align:middle;"><span style="display:inline-block;padding:5px 10px;border:1px solid #8FB5FF;border-radius:999px;font-size:10px;font-weight:600;color:#FFFFFF;">SICURO</span></td>
+</tr></table>
+</td></tr>
+<tr><td style="padding:30px 26px 0;">
+<div style="font-size:22px;font-weight:700;color:#F4F7FF;letter-spacing:-.3px;">Il tuo codice di verifica</div>
+<p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:#A9B6CF;">Hai chiesto di reimpostare il codice a 6 cifre del tuo ABT Wallet. Inserisci questo codice nell'app per continuare.</p>
+</td></tr>
+<tr><td style="padding:22px 26px 0;" align="center">
+<div style="background:#111A2B;border:1px dashed #2E4670;border-radius:18px;padding:20px 10px;">
+<div style="font-family:'SF Mono',SFMono-Regular,ui-monospace,Menlo,Consolas,monospace;font-size:34px;font-weight:700;letter-spacing:9px;color:#F4F7FF;">${safeCode}</div>
+<div style="margin-top:9px;font-size:11px;font-weight:700;letter-spacing:.7px;color:#7FB2FF;">SCADE TRA 10 MINUTI</div>
+</div>
+</td></tr>
+<tr><td style="padding:18px 26px 0;">
+<p style="margin:0;font-size:12px;line-height:1.6;color:#7C8AA6;">Il codice è valido una sola volta. Se non hai richiesto tu il recupero, ignora questa email: nessuno può accedere all'account senza il codice.</p>
+</td></tr>
+<tr><td style="padding:20px 26px 0;"><div style="height:1px;background:#1D2942;"></div></td></tr>
+<tr><td style="padding:16px 26px 26px;">
+<p style="margin:0;font-size:11px;line-height:1.6;color:#6C7A96;">Inviata a <span style="color:#A9B6CF;">${escapeHTML(email)}</span> · ABT Wallet<br>Non condividere questo codice con nessuno.</p>
+</td></tr>
+</table>
+<p style="max-width:560px;margin:16px auto 0;font-size:10px;line-height:1.5;color:#4E5B73;text-align:center;">ABT Wallet · Portafoglio personale · Messaggio automatico, non rispondere.</p>
+</td></tr>
+</table>
+</body></html>`;
+}
+
+async function sendRecoveryEmail(env, to, code) {
+  const senderEmail = clamp(env.SENDER_EMAIL, 254);
+  if (!senderEmail) throw new Error("SENDER_EMAIL non configurata");
+  const senderName = clamp(env.SENDER_NAME, 60) || "ABT Wallet";
+  const subject = `ABT Wallet · ${code} è il tuo codice di verifica`;
+  const html = recoveryEmailHTML(code, to);
+  const text = `ABT Wallet\n\nIl tuo codice di verifica: ${code}\nScade tra 10 minuti.\n\nSe non hai richiesto il recupero, ignora questa email e non condividere il codice.`;
+
+  if (env.RESEND_API_KEY) {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${env.RESEND_API_KEY}` },
+      body: JSON.stringify({ from: `${senderName} <${senderEmail}>`, to: [to], subject, html, text })
+    });
+    if (!response.ok) throw new Error(`resend ${response.status}`);
+    return;
+  }
+
+  if (env.BREVO_API_KEY) {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json", "api-key": env.BREVO_API_KEY },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+        textContent: text
+      })
+    });
+    if (!response.ok) throw new Error(`brevo ${response.status}`);
+    return;
+  }
+
+  throw new Error("provider email non configurato");
 }
 
 function escapeHTML(value) {
@@ -126,6 +228,96 @@ export default {
 
     if (url.pathname === "/api/health") {
       return json({ ok: true, service: "abt-announcements", time: new Date().toISOString() });
+    }
+
+    if (url.pathname === "/api/recovery/request" && request.method === "POST") {
+      let payload = {};
+      try {
+        payload = await request.json();
+      } catch (error) {
+        return json({ error: "json non valido" }, 400);
+      }
+      const email = normalizeEmail(payload.email);
+      if (!email) return json({ error: "indirizzo email non valido" }, 400);
+      if (!(env.RESEND_API_KEY || env.BREVO_API_KEY) || !clamp(env.SENDER_EMAIL, 254)) {
+        return json({ error: "servizio email non ancora attivo", code: "email_not_configured" }, 503);
+      }
+
+      const now = Date.now();
+      const ip = clamp(request.headers.get("cf-connecting-ip") || "", 64);
+      const recent = await env.DB.prepare(
+        "SELECT created_at FROM recovery_codes WHERE email = ? ORDER BY created_at DESC LIMIT 1"
+      )
+        .bind(email)
+        .first();
+      if (recent) {
+        const elapsed = now - Date.parse(recent.created_at);
+        if (elapsed < RECOVERY_RESEND_MS) {
+          return json({ error: "attendi prima di richiedere un nuovo codice", retryAfter: Math.ceil((RECOVERY_RESEND_MS - elapsed) / 1000) }, 429);
+        }
+      }
+      const hourly = await env.DB.prepare(
+        "SELECT COUNT(*) AS total FROM recovery_codes WHERE (email = ? OR ip = ?) AND created_at > ?"
+      )
+        .bind(email, ip, new Date(now - 3600 * 1000).toISOString())
+        .first();
+      if (hourly && hourly.total >= RECOVERY_HOURLY_LIMIT) {
+        return json({ error: "troppe richieste: riprova più tardi", retryAfter: 600 }, 429);
+      }
+
+      const code = randomCode();
+      const item = {
+        id: crypto.randomUUID(),
+        email,
+        code_hash: await recoveryHash(env, email, code),
+        ip,
+        created_at: new Date(now).toISOString(),
+        expires_at: new Date(now + RECOVERY_TTL_MS).toISOString()
+      };
+      await env.DB.prepare(
+        "INSERT INTO recovery_codes (id, email, code_hash, ip, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)"
+      )
+        .bind(item.id, item.email, item.code_hash, item.ip, item.created_at, item.expires_at)
+        .run();
+      try {
+        await sendRecoveryEmail(env, email, code);
+      } catch (error) {
+        await env.DB.prepare("DELETE FROM recovery_codes WHERE id = ?").bind(item.id).run();
+        return json({ error: "invio email non riuscito" }, 502);
+      }
+      await env.DB.prepare("DELETE FROM recovery_codes WHERE expires_at < ?")
+        .bind(new Date(now - 86400 * 1000).toISOString())
+        .run();
+      return json({ ok: true, expiresIn: 600 });
+    }
+
+    if (url.pathname === "/api/recovery/verify" && request.method === "POST") {
+      let payload = {};
+      try {
+        payload = await request.json();
+      } catch (error) {
+        return json({ error: "json non valido" }, 400);
+      }
+      const email = normalizeEmail(payload.email);
+      const code = String(payload.code || "").trim();
+      if (!email || !/^\d{6}$/.test(code)) return json({ error: "dati non validi" }, 400);
+
+      const row = await env.DB.prepare(
+        "SELECT id, code_hash, attempts, expires_at FROM recovery_codes WHERE email = ? AND used = 0 ORDER BY created_at DESC LIMIT 1"
+      )
+        .bind(email)
+        .first();
+      if (!row) return json({ error: "nessun codice attivo: richiedine uno nuovo" }, 400);
+      if (Date.parse(row.expires_at) < Date.now()) return json({ error: "codice scaduto: richiedine uno nuovo" }, 400);
+      if (row.attempts >= RECOVERY_MAX_ATTEMPTS) {
+        return json({ error: "troppi tentativi: richiedi un nuovo codice" }, 429);
+      }
+      if (row.code_hash !== (await recoveryHash(env, email, code))) {
+        await env.DB.prepare("UPDATE recovery_codes SET attempts = attempts + 1 WHERE id = ?").bind(row.id).run();
+        return json({ error: "codice non corretto", attemptsLeft: Math.max(0, RECOVERY_MAX_ATTEMPTS - row.attempts - 1) }, 400);
+      }
+      await env.DB.prepare("UPDATE recovery_codes SET used = 1 WHERE id = ?").bind(row.id).run();
+      return json({ ok: true, email });
     }
 
     if (url.pathname === "/api/claim" && request.method === "POST") {

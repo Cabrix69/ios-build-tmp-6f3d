@@ -329,6 +329,7 @@ struct LockView: View {
     @State private var failedAttempts = UserDefaults.standard.integer(forKey: "abt.failed.unlocks")
     @State private var lockedUntil: Date?
     @State private var now = Date()
+    @State private var showRecovery = false
 
     var body: some View {
         Group {
@@ -353,6 +354,9 @@ struct LockView: View {
             Button("Annulla", role: .cancel) {}
         } message: {
             Text("Verranno eliminati il profilo, il codice salvato e i dati di questo portafoglio sul dispositivo, così potrai creare un nuovo account.")
+        }
+        .sheet(isPresented: $showRecovery) {
+            AccountRecoveryView().environmentObject(store)
         }
         .abtScreen()
         .preferredColorScheme(.dark)
@@ -423,12 +427,23 @@ struct LockView: View {
                     .padding(.top, 4)
                 }
 
-                Button("Non ho il codice") {
+                Button {
+                    showRecovery = true
+                    Haptics.tap()
+                } label: {
+                    Label("Recupera con email", systemImage: "envelope.badge")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.accentBright)
+                }
+                .buttonStyle(ABTPressableStyle())
+                .padding(.top, 8)
+
+                Button("Non ho accesso all'email") {
                     showReset = true
                 }
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Palette.textSecondary)
-                .padding(.top, 14)
+                .padding(.top, 12)
             }
             .padding(.horizontal, 24)
             .padding(.top, 30)
@@ -483,7 +498,7 @@ struct LockView: View {
                         .foregroundStyle(Palette.textTertiary)
                         .multilineTextAlignment(.center)
 
-                    Button("Non ho il codice") {
+                    Button("Non ho accesso all'email") {
                         showReset = true
                     }
                     .font(.system(size: 12, weight: .medium))

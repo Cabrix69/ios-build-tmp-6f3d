@@ -9,6 +9,7 @@ struct SettingsView: View {
 
     @State private var showEditProfile = false
     @State private var showChangePassword = false
+    @State private var showRecovery = false
     @State private var showWatch = false
     @State private var showReset = false
     @State private var showCurrency = false
@@ -39,7 +40,7 @@ struct SettingsView: View {
     @AppStorage("abt.globalRanking.enabled") private var globalRankingEnabled = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.12") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.13") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -64,6 +65,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showChangePassword) {
             ChangePasswordView().environmentObject(store)
+        }
+        .sheet(isPresented: $showRecovery) {
+            AccountRecoveryView().environmentObject(store)
         }
         .sheet(isPresented: $showOwnerNews) {
             OwnerAnnouncementsView().environmentObject(store)
@@ -226,6 +230,10 @@ struct SettingsView: View {
             divider
             SettingsRow(icon: "lock.rotation", title: "Cambia codice") {
                 showChangePassword = true
+            }
+            divider
+            SettingsRow(icon: "envelope.badge", title: "Recupera password o codice", trailing: "Email") {
+                showRecovery = true
             }
             divider
             SettingsRow(icon: "lock.square", title: "PIN pagamenti", trailing: store.hasPaymentPIN ? "Attivo" : "No") {
@@ -547,7 +555,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.12 (29)")
+                    Text("Versione 2.13 (30)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }

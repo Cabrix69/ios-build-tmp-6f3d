@@ -709,6 +709,15 @@ final class AppStore: ObservableObject {
         return true
     }
 
+    /// Recupero via email: l'utente ha dimostrato di possedere l'indirizzo del profilo.
+    func resetPassword(_ new: String) {
+        Keychain.savePassword(new, for: "primary")
+        UserDefaults.standard.set(true, forKey: "abt.code.configured")
+        UserDefaults.standard.set(0, forKey: "abt.failed.unlocks")
+        isUnlocked = true
+        persist()
+    }
+
     func unlock(with password: String) -> Bool {
         guard Keychain.verify(password, for: "primary") else { return false }
         isUnlocked = true
