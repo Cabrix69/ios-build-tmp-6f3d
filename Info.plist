@@ -24,7 +24,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>2.19</string>
 	<key>CFBundleVersion</key>
-	<string>37</string>
+	<string>38</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock your ABT wallet with Face ID.</string>
 	<key>NSMotionUsageDescription</key>

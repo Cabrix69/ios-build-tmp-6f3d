@@ -50,19 +50,26 @@ struct CardDesign: Identifiable, Hashable, Codable {
     }
 
     static func readableInk(on hexes: [UInt32]) -> Color {
-        var total = 0.0
-        for hex in hexes {
+        func linear(_ value: Double) -> Double {
+            return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        func luminance(_ hex: UInt32) -> Double {
             let r = Double((hex >> 16) & 0xFF) / 255
             let g = Double((hex >> 8) & 0xFF) / 255
             let b = Double(hex & 0xFF) / 255
-            func linear(_ value: Double) -> Double {
-                return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-            }
-            total += 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+            return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
         }
-        let luminance = total / Double(max(hexes.count, 1))
-        // Soglia scelta per avere almeno ~4.5:1 sia con testo bianco sia con testo scuro.
-        return luminance > 0.36 ? Color(hex: 0x080B10) : .white
+        func contrast(_ first: Double, _ second: Double) -> Double {
+            return (max(first, second) + 0.05) / (min(first, second) + 0.05)
+        }
+
+        let backgrounds = hexes.map(luminance)
+        let darkInk = luminance(0x080B10)
+        // Il colore del testo è quello che mantiene il contrasto migliore sul caso peggiore
+        // del gradiente: così resta leggibile sia nella zona chiara sia in quella scura.
+        let worstWithWhite = backgrounds.map { contrast(1.0, $0) }.min() ?? 21
+        let worstWithDark = backgrounds.map { contrast(darkInk, $0) }.min() ?? 21
+        return worstWithDark >= worstWithWhite ? Color(hex: 0x080B10) : .white
     }
 
     static func find(_ id: String) -> CardDesign? {
