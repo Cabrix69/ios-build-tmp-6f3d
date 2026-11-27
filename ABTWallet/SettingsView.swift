@@ -40,7 +40,7 @@ struct SettingsView: View {
     @AppStorage("abt.globalRanking.enabled") private var globalRankingEnabled = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.14") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.15") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -559,7 +559,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.14 (31)")
+                    Text("Versione 2.15 (32)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }

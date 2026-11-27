@@ -222,6 +222,8 @@ struct PaymentRecord: Codable, Identifiable, Hashable {
     var assetID: String? = nil
     var category: String? = nil
     var refunded: Bool? = nil
+    /// Controvalore in dollari realmente addebitato (utile per le valute diverse da USD).
+    var debitUSD: Double? = nil
 
     var formatted: String {
         return Fmt.currency(amount, code: currency, decimals: 2)
@@ -463,6 +465,10 @@ final class AppStore: ObservableObject {
     @Published var projectionRatePercent: Double = 10
     @Published var reconciledIDs: [String] = []
     @Published var holdingsNewsOnly = false
+
+    // Liquidità multi-valuta e budget
+    @Published var liquidityCurrency = ""
+    @Published var categoryBudgets: [String: Double] = [:]
     @Published var faceIDEnabled = false
     @Published var hideBalances = false
     @Published var currency = "usd"
@@ -562,6 +568,8 @@ final class AppStore: ObservableObject {
         var projectionRatePercent: Double?
         var reconciledIDs: [String]?
         var holdingsNewsOnly: Bool?
+        var liquidityCurrency: String?
+        var categoryBudgets: [String: Double]?
     }
 
     init() {
@@ -1107,7 +1115,7 @@ final class AppStore: ObservableObject {
         return savedNewsIDs.contains(id)
     }
 
-    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String, merchant: String = "", assetID: UUID? = nil, category: String = PaymentCategory.other.rawValue) {
+    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String, merchant: String = "", assetID: UUID? = nil, category: String = PaymentCategory.other.rawValue, debitUSD: Double? = nil) {
         let cleanMerchant = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
         payments.insert(
             PaymentRecord(
@@ -1118,7 +1126,8 @@ final class AppStore: ObservableObject {
                 last4: last4,
                 merchant: cleanMerchant.isEmpty ? nil : cleanMerchant,
                 assetID: assetID?.uuidString,
-                category: category
+                category: category,
+                debitUSD: debitUSD
             ),
             at: 0
         )
@@ -1137,7 +1146,8 @@ final class AppStore: ObservableObject {
             }
         } else {
             // Pagamenti senza carta collegata (es. ricorrenti) escono dalla liquidità.
-            cashEntries.insert(CashEntry(amount: -amount, note: "Pagamento \(cleanMerchant.isEmpty ? symbol : cleanMerchant)"), at: 0)
+            // Se l'importo è in una valuta diversa da quella del saldo usiamo il controvalore reale.
+            cashEntries.insert(CashEntry(amount: -(debitUSD ?? amount), note: "Pagamento \(cleanMerchant.isEmpty ? symbol : cleanMerchant)"), at: 0)
         }
         if roundUpEnabled {
             let display = amount * displayRate
@@ -1161,10 +1171,10 @@ final class AppStore: ObservableObject {
             if price > 0 {
                 positions[positionIndex].amount += toUSD(item.amount) / price
             } else {
-                cashEntries.insert(CashEntry(amount: item.amount, note: "Rimborso \(item.merchant ?? item.symbol)"), at: 0)
+                cashEntries.insert(CashEntry(amount: item.debitUSD ?? item.amount, note: "Rimborso \(item.merchant ?? item.symbol)"), at: 0)
             }
         } else {
-            cashEntries.insert(CashEntry(amount: item.amount, note: "Rimborso \(item.merchant ?? item.symbol)"), at: 0)
+            cashEntries.insert(CashEntry(amount: item.debitUSD ?? item.amount, note: "Rimborso \(item.merchant ?? item.symbol)"), at: 0)
         }
         persist()
     }
@@ -1969,7 +1979,9 @@ final class AppStore: ObservableObject {
             drawdownAlertPercent: drawdownAlertPercent,
             projectionRatePercent: projectionRatePercent,
             reconciledIDs: reconciledIDs,
-            holdingsNewsOnly: holdingsNewsOnly
+            holdingsNewsOnly: holdingsNewsOnly,
+            liquidityCurrency: liquidityCurrency,
+            categoryBudgets: categoryBudgets
         )
         do {
             return try JSONEncoder().encode(snapshot)
@@ -2033,6 +2045,8 @@ final class AppStore: ObservableObject {
         projectionRatePercent = snapshot.projectionRatePercent ?? 10
         reconciledIDs = snapshot.reconciledIDs ?? []
         holdingsNewsOnly = snapshot.holdingsNewsOnly ?? false
+        liquidityCurrency = snapshot.liquidityCurrency ?? ""
+        categoryBudgets = snapshot.categoryBudgets ?? [:]
         L10n.apply(language)
         currency = snapshot.currency
         accentHex = snapshot.accentHex ?? ThemeConfig.defaultAccent
@@ -2065,6 +2079,123 @@ final class AppStore: ObservableObject {
         if let data = try? Data(contentsOf: avatarURL), let image = UIImage(data: data) {
             avatar = image
         }
+    }
+
+    // MARK: Liquidità multi-valuta
+
+    /// Valuta in cui la carta liquidità spende di default.
+    var liquidityCode: String {
+        let code = liquidityCurrency.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        return code.isEmpty ? Fmt.code.uppercased() : code
+    }
+
+    var liquidityRate: Double {
+        let rate = CurrencyService.shared.rate(for: liquidityCode)
+        return rate > 0 ? rate : 1
+    }
+
+    /// Saldo di liquidità espresso nella valuta della carta.
+    var liquidityBalance: Double {
+        return cashBalance * liquidityRate
+    }
+
+    func setLiquidityCurrency(_ code: String) {
+        let clean = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        liquidityCurrency = clean.count == 3 ? clean : ""
+        persist()
+    }
+
+    /// Controvalore in dollari di un importo espresso in una qualsiasi valuta.
+    func usdValue(of amount: Double, in currency: String) -> Double {
+        let code = currency.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if code == "USD" || code.isEmpty { return amount }
+        let rate = CurrencyService.shared.rate(for: code)
+        return rate > 0 ? amount / rate : amount
+    }
+
+    /// Valute che puoi usare per pagare con la liquidità.
+    var liquidityCurrencies: [String] {
+        var codes = Set(fxRates.keys.map { $0.uppercased() })
+        codes.insert("USD")
+        codes.insert(Fmt.code.uppercased())
+        codes.insert(liquidityCode)
+        return codes.filter { !$0.isEmpty }.sorted()
+    }
+
+    // MARK: Budget per categoria
+
+    func budgetUSD(for category: String) -> Double {
+        return categoryBudgets[category] ?? 0
+    }
+
+    func setBudgetUSD(_ value: Double, for category: String) {
+        if value > 0 {
+            categoryBudgets[category] = value
+        } else {
+            categoryBudgets.removeValue(forKey: category)
+        }
+        persist()
+    }
+
+    var monthlyBudgetUSD: Double {
+        return categoryBudgets.values.reduce(0, +)
+    }
+
+    /// Speso nel mese corrente per categoria, convertito in dollari.
+    func spentUSD(category: String, monthOf date: Date = Date()) -> Double {
+        let calendar = Calendar.current
+        return payments
+            .filter {
+                PaymentCategory.from($0.category).rawValue == category
+                    && $0.refunded != true
+                    && calendar.isDate($0.date, equalTo: date, toGranularity: .month)
+            }
+            .reduce(0) { $0 + usdValue(of: $1.amount, in: $1.currency) }
+    }
+
+    var monthSpentUSD: Double {
+        return PaymentCategory.allCases.reduce(0) { $0 + spentUSD(category: $1.rawValue) }
+    }
+
+    /// Quanto del budget dovrebbe essere speso oggi per restare in linea.
+    func budgetPaceUSD(_ budget: Double, on date: Date = Date()) -> Double {
+        let calendar = Calendar.current
+        guard budget > 0,
+              let range = calendar.range(of: .day, in: .month, for: date) else { return 0 }
+        let day = calendar.component(.day, from: date)
+        return budget * Double(day) / Double(max(range.count, 1))
+    }
+
+    /// Abbonamenti e spese ricorrenti riconosciuti dallo storico pagamenti.
+    var detectedRecurringSpends: [RecurringSpend] {
+        var groups: [String: [PaymentRecord]] = [:]
+        for payment in payments where payment.refunded != true {
+            let name = (payment.merchant ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard name.count >= 2 else { continue }
+            groups[name, default: []].append(payment)
+        }
+        var result: [RecurringSpend] = []
+        for (name, items) in groups where items.count >= 2 {
+            let sorted = items.sorted { $0.date < $1.date }
+            var gaps: [Double] = []
+            for index in 1..<sorted.count {
+                gaps.append(sorted[index].date.timeIntervalSince(sorted[index - 1].date) / 86_400)
+            }
+            guard !gaps.isEmpty else { continue }
+            let averageGap = gaps.reduce(0, +) / Double(gaps.count)
+            guard averageGap >= 12, averageGap <= 45, let last = sorted.last else { continue }
+            let average = sorted.reduce(0.0) { $0 + usdValue(of: $1.amount, in: $1.currency) } / Double(sorted.count)
+            result.append(
+                RecurringSpend(
+                    merchant: name,
+                    amountUSD: average,
+                    count: sorted.count,
+                    cadenceDays: Int(averageGap.rounded()),
+                    lastDate: last.date
+                )
+            )
+        }
+        return result.sorted { $0.amountUSD > $1.amountUSD }
     }
 
     // MARK: Account sul server
@@ -2116,4 +2247,16 @@ final class AppStore: ObservableObject {
         persist()
         return true
     }
+}
+
+// MARK: - Spese ricorrenti
+
+/// Abbonamento o spesa ripetuta riconosciuta dallo storico dei pagamenti.
+struct RecurringSpend: Identifiable, Hashable {
+    var id: String { merchant.lowercased() }
+    let merchant: String
+    let amountUSD: Double
+    let count: Int
+    let cadenceDays: Int
+    let lastDate: Date
 }

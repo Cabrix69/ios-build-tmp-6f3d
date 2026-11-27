@@ -22,6 +22,7 @@ struct ContactlessPayView: View {
     @State private var splitEnabled = false
     @State private var splitPercent: Double = 50
     @State private var showPIN = false
+    @State private var payCurrency = ""
     @FocusState private var amountFocused: Bool
 
     private enum Phase {
@@ -44,13 +45,37 @@ struct ContactlessPayView: View {
         return Double(amountInput.replacingOccurrences(of: ",", with: ".")) ?? 0
     }
 
+    /// La carta liquidità spende la valuta scelta al momento del pagamento.
+    private var isLiquidity: Bool {
+        return selectedCard.id == LiquidityCard.id
+    }
+
+    private var paymentCurrency: String {
+        guard isLiquidity else { return Fmt.code.uppercased() }
+        let chosen = payCurrency.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        return chosen.isEmpty ? store.liquidityCode : chosen
+    }
+
+    private var paymentRate: Double {
+        let rate = CurrencyService.shared.rate(for: paymentCurrency)
+        return rate > 0 ? rate : 1
+    }
+
+    private var availableValue: Double {
+        return isLiquidity ? store.cashBalance * paymentRate : selectedCard.fiatValue * Fmt.rate
+    }
+
     private var amountText: String {
         guard let enteredAmount else { return "" }
-        return Fmt.currency(enteredAmount, code: Fmt.code, decimals: 2)
+        return Fmt.currency(enteredAmount, code: paymentCurrency, decimals: 2)
     }
 
     private var availableText: String {
-        return Fmt.currency(selectedCard.fiatValue * Fmt.rate, code: Fmt.code, decimals: 2)
+        return Fmt.currency(availableValue, code: paymentCurrency, decimals: 2)
+    }
+
+    private func spentUSD(_ amount: Double) -> Double {
+        return isLiquidity ? store.usdValue(of: amount, in: paymentCurrency) : store.toUSD(amount)
     }
 
     private var cardLast4: String {
@@ -62,7 +87,7 @@ struct ContactlessPayView: View {
     }
 
     private var splitActive: Bool {
-        return splitEnabled && secondCard != nil
+        return splitEnabled && secondCard != nil && !isLiquidity && secondCard?.id != LiquidityCard.id
     }
 
     private var splitSecondLast4: String {
@@ -260,13 +285,41 @@ struct ContactlessPayView: View {
                 }
             }
 
+            if isLiquidity {
+                VStack(spacing: 5) {
+                    Text(L10n.t("PAGHI IN", "PAYING IN"))
+                        .font(.system(size: 9, weight: .bold))
+                        .tracking(1.3)
+                        .foregroundStyle(.white.opacity(0.45))
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(store.liquidityCurrencies, id: \.self) { code in
+                                Button {
+                                    payCurrency = code
+                                    Haptics.tap()
+                                } label: {
+                                    Text(code)
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(paymentCurrency == code ? Color(hex: 0x05070C) : .white)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(Capsule().fill(paymentCurrency == code ? Color.white.opacity(0.9) : Color.white.opacity(0.1)))
+                                }
+                                .buttonStyle(ABTPressableStyle())
+                            }
+                        }
+                        .padding(.horizontal, 2)
+                    }
+                }
+            }
+
             Text(L10n.t("QUANTO VUOI PAGARE?", "HOW MUCH DO YOU WANT TO PAY?"))
                 .font(.system(size: 10, weight: .bold))
                 .tracking(1.6)
                 .foregroundStyle(.white.opacity(0.55))
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(Fmt.symbol(for: Fmt.code))
+                Text(Fmt.symbol(for: paymentCurrency.lowercased()))
                     .font(.system(size: 26, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.7))
                 TextField("", text: $amountInput, prompt: Text("0,00").foregroundStyle(.white.opacity(0.3)))
@@ -322,7 +375,7 @@ struct ContactlessPayView: View {
                 .padding(.horizontal, 2)
             }
 
-            if cards.count > 1 {
+            if cards.count > 1 && !isLiquidity && secondCard?.id != LiquidityCard.id {
                 VStack(spacing: 6) {
                     Toggle(isOn: $splitEnabled) {
                         Text(L10n.t("Dividi su due carte", "Split across two cards"))
@@ -574,11 +627,27 @@ struct ContactlessPayView: View {
             }
             .foregroundStyle(.white.opacity(0.5))
 
-            previewRow(
-                title: "Quantità " + selectedCard.symbol,
-                before: Fmt.amount(selectedCard.amount),
-                after: Fmt.amount(remainingQuantity(selectedCard, amount: previewFirstShare))
-            )
+            if isLiquidity {
+                let balance = store.cashBalance * paymentRate
+                previewRow(
+                    title: L10n.t("Saldo", "Balance") + " " + paymentCurrency,
+                    before: Fmt.currency(balance, code: paymentCurrency, decimals: 2),
+                    after: Fmt.currency(max(0, balance - previewFirstShare), code: paymentCurrency, decimals: 2)
+                )
+                if paymentCurrency != "USD" {
+                    previewRow(
+                        title: L10n.t("Addebito sul saldo", "Debited from balance"),
+                        before: Fmt.fiat(store.cashBalance),
+                        after: Fmt.fiat(max(0, store.cashBalance - spentUSD(amount)))
+                    )
+                }
+            } else {
+                previewRow(
+                    title: "Quantità " + selectedCard.symbol,
+                    before: Fmt.amount(selectedCard.amount),
+                    after: Fmt.amount(remainingQuantity(selectedCard, amount: previewFirstShare))
+                )
+            }
 
             if splitActive, let second = secondCard {
                 previewRow(
@@ -591,7 +660,7 @@ struct ContactlessPayView: View {
             previewRow(
                 title: "Totale",
                 before: Fmt.fiat(store.portfolioValue),
-                after: Fmt.fiat(max(0, store.portfolioValue - store.toUSD(amount)))
+                after: Fmt.fiat(max(0, store.portfolioValue - spentUSD(amount)))
             )
         }
         .padding(10)
@@ -635,7 +704,7 @@ struct ContactlessPayView: View {
         let second = splitActive ? secondCard : nil
         let secondShare = splitActive ? value - firstShare : 0
 
-        if firstShare > selectedCard.fiatValue * Fmt.rate + 0.01 {
+        if firstShare > availableValue + 0.01 {
             errorMessage = L10n.t("Importo superiore al disponibile della carta.", "Amount exceeds the card balance.")
             Haptics.warning()
             return
@@ -740,11 +809,12 @@ struct ContactlessPayView: View {
                     symbol: selectedCard.symbol,
                     image: selectedCard.imageURL,
                     amount: amount,
-                    currency: Fmt.code.uppercased(),
+                    currency: paymentCurrency,
                     last4: cardLast4,
                     merchant: merchant,
-                    assetID: selectedCard.id,
-                    category: category.rawValue
+                    assetID: isLiquidity ? nil : selectedCard.id,
+                    category: category.rawValue,
+                    debitUSD: isLiquidity ? store.usdValue(of: amount, in: paymentCurrency) : nil
                 )
             }
         }

@@ -3,6 +3,12 @@ import UIKit
 
 // MARK: - Dati carta
 
+/// Carta virtuale che spende la liquidità dichiarata, in una valuta scelta al pagamento.
+enum LiquidityCard {
+    static let id = UUID(uuidString: "A5E1D000-0000-4000-8000-000000000001")!
+    static let chainLabel = "Liquidità · multi-valuta"
+}
+
 struct AssetCard: Identifiable, Hashable {
     let id: UUID
     let symbol: String
@@ -72,7 +78,29 @@ struct WalletCardsView: View {
 
     private var cards: [AssetCard] {
         let username = store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username
-        return store.positions.map { position in
+        var list: [AssetCard] = []
+        if abs(store.cashBalance) > 0.005 || !store.cashEntries.isEmpty {
+            let code = store.liquidityCode
+            list.append(AssetCard(
+                id: LiquidityCard.id,
+                symbol: code,
+                name: L10n.t("Liquidità"),
+                amount: store.liquidityBalance,
+                fiatValue: store.cashBalance,
+                priceUSD: store.liquidityRate > 0 ? 1 / store.liquidityRate : 1,
+                username: username,
+                address: "",
+                chainLabel: LiquidityCard.chainLabel,
+                imageURL: "",
+                number: AssetCardNumber.number(for: LiquidityCard.id),
+                ownerTag: store.displayOwnerTag,
+                ownerTagColor: store.ownerTagColorHex,
+                nickname: store.nickname(for: LiquidityCard.id),
+                colorOverride: store.cardColor(LiquidityCard.id),
+                isFrozen: store.isCardFrozen(LiquidityCard.id)
+            ))
+        }
+        list.append(contentsOf: store.positions.map { position in
             let watch = store.watchAddresses.first { $0.chain.nativeCoinID == position.coinID }
                 ?? store.watchAddresses.first
             return AssetCard(
@@ -93,7 +121,8 @@ struct WalletCardsView: View {
                 colorOverride: store.cardColor(position.id),
                 isFrozen: store.isCardFrozen(position.id)
             )
-        }
+        })
+        return list
     }
 
     private var orderedCards: [AssetCard] {
@@ -285,11 +314,13 @@ struct WalletCardsView: View {
                             withAnimation(Motion.smooth) { expandedID = card.id }
                         }
                         .contextMenu {
-                            Button {
-                                store.toggleFavorite(coinID(for: card.id))
-                                Haptics.tap()
-                            } label: {
-                                Label(store.isFavorite(coinID(for: card.id)) ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti", systemImage: "star")
+                            if !coinID(for: card.id).isEmpty {
+                                Button {
+                                    store.toggleFavorite(coinID(for: card.id))
+                                    Haptics.tap()
+                                } label: {
+                                    Label(store.isFavorite(coinID(for: card.id)) ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti", systemImage: "star")
+                                }
                             }
                             Button {
                                 withAnimation(Motion.smooth) {
