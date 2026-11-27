@@ -278,12 +278,10 @@ struct ABTPressableStyle: ButtonStyle {
 
 extension View {
     func abtCard(radius: CGFloat = 20) -> some View {
-        self
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .stroke(Palette.stroke, lineWidth: 1)
-            )
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return self
+            .background { Color.clear.abtGlass(shape) }
+            .overlay(shape.stroke(Palette.stroke.opacity(0.9), lineWidth: 1))
     }
 
     func abtScreen() -> some View {

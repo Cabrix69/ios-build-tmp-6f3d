@@ -40,6 +40,35 @@ struct WalletCardsView: View {
     @State private var dragOffset: CGFloat = 0
     @State private var passCard: AssetCard?
     @State private var query = ""
+    @State private var onlyFavorites = false
+    @State private var cardLimit = 0
+    @State private var sort: CardSort = .manual
+
+    private enum CardSort: String, CaseIterable, Identifiable {
+        case manual, quantityAsc, quantityDesc, valueAsc, valueDesc
+
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .manual: return "Ordine manuale"
+            case .quantityAsc: return "Quantità: dalla più piccola"
+            case .quantityDesc: return "Quantità: dalla più grande"
+            case .valueAsc: return "Valore: dal più piccolo"
+            case .valueDesc: return "Valore: dal più grande"
+            }
+        }
+
+        var shortLabel: String {
+            switch self {
+            case .manual: return "manuale"
+            case .quantityAsc: return "quantità ↑"
+            case .quantityDesc: return "quantità ↓"
+            case .valueAsc: return "valore ↑"
+            case .valueDesc: return "valore ↓"
+            }
+        }
+    }
 
     private var cards: [AssetCard] {
         let username = store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username
@@ -76,12 +105,41 @@ struct WalletCardsView: View {
 
     private var filteredCards: [AssetCard] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !needle.isEmpty else { return orderedCards }
-        return orderedCards.filter {
-            $0.symbol.lowercased().contains(needle)
-                || $0.name.lowercased().contains(needle)
-                || $0.chainLabel.lowercased().contains(needle)
+        var list = orderedCards
+        if !needle.isEmpty {
+            list = list.filter {
+                $0.symbol.lowercased().contains(needle)
+                    || $0.name.lowercased().contains(needle)
+                    || $0.chainLabel.lowercased().contains(needle)
+            }
         }
+        if onlyFavorites {
+            list = list.filter { store.isFavorite(coinID(for: $0.id)) }
+        }
+        switch sort {
+        case .manual:
+            break
+        case .quantityAsc:
+            list.sort { $0.amount < $1.amount }
+        case .quantityDesc:
+            list.sort { $0.amount > $1.amount }
+        case .valueAsc:
+            list.sort { $0.fiatValue < $1.fiatValue }
+        case .valueDesc:
+            list.sort { $0.fiatValue > $1.fiatValue }
+        }
+        if cardLimit > 0 {
+            list = Array(list.prefix(cardLimit))
+        }
+        return list
+    }
+
+    private var showsList: Bool {
+        return !query.trimmingCharacters(in: .whitespaces).isEmpty || onlyFavorites || cardLimit > 0 || sort != .manual
+    }
+
+    private func coinID(for cardID: UUID) -> String {
+        return store.positions.first(where: { $0.id == cardID })?.coinID ?? ""
     }
 
     private var totalValueUSD: Double {
@@ -95,6 +153,7 @@ struct WalletCardsView: View {
 
                 if !cards.isEmpty {
                     SearchField(text: $query, placeholder: "Cerca valuta o asset")
+                    filtersBar
                 }
 
                 if cards.isEmpty {
@@ -118,9 +177,16 @@ struct WalletCardsView: View {
                     .transition(.scale(scale: 0.94).combined(with: .opacity))
                 } else if filteredCards.isEmpty {
                     noResults
+                } else if showsList {
+                    cardList
                 } else {
                     cardStack
                     hint
+                    if let top = filteredCards.first {
+                        CardTransactionsView(cardID: top.id, limit: 4)
+                            .environmentObject(store)
+                            .padding(.top, 4)
+                    }
                 }
             }
             .padding(.horizontal, 18)
@@ -134,6 +200,117 @@ struct WalletCardsView: View {
         }
         .sheet(item: $passCard) { card in
             AssetPassPreview(card: card).environmentObject(store)
+        }
+    }
+
+    private var filtersBar: some View {
+        VStack(spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: true) {
+                HStack(spacing: 7) {
+                    Button {
+                        withAnimation(Motion.quick) { onlyFavorites.toggle() }
+                        Haptics.tap()
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: onlyFavorites ? "star.fill" : "star")
+                                .font(.system(size: 10, weight: .bold))
+                            Text("Preferiti")
+                                .font(.system(size: 11, weight: .semibold))
+                        }
+                        .foregroundStyle(onlyFavorites ? .white : Palette.textSecondary)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 7)
+                        .background(onlyFavorites ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.cardAlt), in: Capsule())
+                    }
+                    .buttonStyle(ABTPressableStyle())
+
+                    Menu {
+                        Button("Tutte le carte") { withAnimation(Motion.smooth) { cardLimit = 0 } }
+                        Button("Prime 5") { withAnimation(Motion.smooth) { cardLimit = 5 } }
+                        Button("Prime 10") { withAnimation(Motion.smooth) { cardLimit = 10 } }
+                        Button("Prime 20") { withAnimation(Motion.smooth) { cardLimit = 20 } }
+                    } label: {
+                        filterChip("Mostra: " + (cardLimit == 0 ? "tutte" : "\(cardLimit)"), active: cardLimit > 0)
+                    }
+
+                    Menu {
+                        ForEach(CardSort.allCases) { option in
+                            Button {
+                                withAnimation(Motion.smooth) { sort = option }
+                                Haptics.tap()
+                            } label: {
+                                if sort == option {
+                                    Label(option.label, systemImage: "checkmark")
+                                } else {
+                                    Text(option.label)
+                                }
+                            }
+                        }
+                    } label: {
+                        filterChip("Ordina: " + sort.shortLabel, active: sort != .manual)
+                    }
+
+                    if onlyFavorites || cardLimit > 0 || sort != .manual {
+                        Button {
+                            withAnimation(Motion.smooth) {
+                                onlyFavorites = false
+                                cardLimit = 0
+                                sort = .manual
+                            }
+                            Haptics.tap()
+                        } label: {
+                            filterChip("Azzera", active: false)
+                        }
+                    }
+                }
+                .padding(.horizontal, 2)
+            }
+        }
+    }
+
+    private func filterChip(_ title: String, active: Bool) -> some View {
+        Text(title)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(active ? Palette.accentBright : Palette.textSecondary)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 7)
+            .background(active ? AnyShapeStyle(Palette.accentDim) : AnyShapeStyle(Palette.cardAlt), in: Capsule())
+            .overlay(Capsule().stroke(active ? Palette.accent.opacity(0.5) : Color.clear, lineWidth: 1))
+    }
+
+    private var cardList: some View {
+        LazyVStack(spacing: 14) {
+            ForEach(filteredCards) { card in
+                VStack(spacing: 10) {
+                    AssetCardFace(card: card)
+                        .frame(height: 190)
+                        .cardTilt()
+                        .shadow(color: Color.black.opacity(0.3), radius: 14, y: 8)
+                        .onTapGesture {
+                            Haptics.tap()
+                            withAnimation(Motion.smooth) { expandedID = card.id }
+                        }
+                        .contextMenu {
+                            Button {
+                                store.toggleFavorite(coinID(for: card.id))
+                                Haptics.tap()
+                            } label: {
+                                Label(store.isFavorite(coinID(for: card.id)) ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti", systemImage: "star")
+                            }
+                            Button {
+                                withAnimation(Motion.smooth) {
+                                    order.removeAll { $0 == card.id }
+                                    order.insert(card.id, at: 0)
+                                    persistOrder()
+                                }
+                            } label: {
+                                Label("Porta in cima", systemImage: "arrow.up.to.line")
+                            }
+                        }
+                    CardTransactionsView(cardID: card.id, limit: 3)
+                        .environmentObject(store)
+                }
+            }
         }
     }
 
@@ -158,6 +335,8 @@ struct WalletCardsView: View {
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(Motion.gentle, value: totalValueUSD)
             }
         }
     }
@@ -190,6 +369,7 @@ struct WalletCardsView: View {
             ForEach(Array(visible.enumerated()).reversed(), id: \.element.id) { index, card in
                 AssetCardFace(card: card)
                     .frame(height: 230)
+                    .cardTilt(index == 0 ? 18 : 8)
                     .scaleEffect(index == 0 ? 1 : 1 - CGFloat(index) * 0.045, anchor: .top)
                     .offset(y: CGFloat(index) * 46 + (index == 0 ? dragOffset : 0))
                     .zIndex(Double(100 - index))

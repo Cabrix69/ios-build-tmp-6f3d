@@ -206,6 +206,7 @@ struct ContactlessPayView: View {
 
             AssetCardFace(card: selectedCard)
                 .frame(height: 205)
+                .cardTilt(20)
                 .rotation3DEffect(
                     .degrees(appeared ? 0 : -26),
                     axis: (x: 1, y: 0, z: 0),

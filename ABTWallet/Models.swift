@@ -1395,6 +1395,7 @@ final class AppStore: ObservableObject {
         dailySummary = enabled
         persist()
         NotificationService.shared.scheduleDailySummary(enabled: enabled)
+        NotificationService.shared.scheduleWeeklySummary(enabled: enabled)
     }
 
     // MARK: History
@@ -1488,17 +1489,20 @@ final class AppStore: ObservableObject {
     func addRecurringPayment(_ item: RecurringPayment) {
         recurringPayments.insert(item, at: 0)
         persist()
+        NotificationService.shared.scheduleRecurringReminders(recurringPayments)
     }
 
     func removeRecurringPayment(_ id: UUID) {
         recurringPayments.removeAll { $0.id == id }
         persist()
+        NotificationService.shared.scheduleRecurringReminders(recurringPayments)
     }
 
     func toggleRecurringPayment(_ id: UUID) {
         guard let index = recurringPayments.firstIndex(where: { $0.id == id }) else { return }
         recurringPayments[index].enabled.toggle()
         persist()
+        NotificationService.shared.scheduleRecurringReminders(recurringPayments)
     }
 
     func runRecurringPayment(_ id: UUID) {

@@ -5,6 +5,7 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.abt.wallet.refresh</string>
+		<string>com.abt.wallet.processing</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
@@ -26,6 +27,8 @@
 	<string>17</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock your ABT wallet with Face ID.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Il giroscopio inclina le carte del portafoglio.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save the wallet icon you create to Photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -67,6 +70,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>processing</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>

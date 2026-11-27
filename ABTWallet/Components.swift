@@ -210,7 +210,7 @@ struct SearchField: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .background(Palette.card, in: Capsule())
+        .abtGlass(Capsule(), interactive: true)
         .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
     }
 }

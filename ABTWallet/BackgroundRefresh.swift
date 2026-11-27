@@ -3,10 +3,11 @@ import UIKit
 import BackgroundTasks
 import UserNotifications
 
-/// Registra il refresh in background: controlla avvisi di prezzo e nuove news
-/// quando iOS concede tempo di esecuzione (BGAppRefreshTask).
+/// Registra il refresh in background: controlla avvisi di prezzo e di movimento,
+/// aggiorna le news e riprogramma i promemoria quando iOS concede tempo di esecuzione.
 final class AppDelegate: NSObject, UIApplicationDelegate {
     static let refreshTaskID = "com.abt.wallet.refresh"
+    static let processingTaskID = "com.abt.wallet.processing"
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
@@ -18,16 +19,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             }
             Self.handle(refresh)
         }
-        if AppStore.shared.dailySummary
-            || !AppStore.shared.priceAlerts.isEmpty
-            || AppStore.shared.newsNotificationsEnabled {
-            NotificationService.shared.requestPermission()
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.processingTaskID, using: nil) { task in
+            guard let processing = task as? BGProcessingTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            Self.handleProcessing(processing)
         }
+        NotificationService.shared.authorizeIfNeeded()
+        Self.refreshSchedules()
         return true
     }
 
     func applicationDidEnterBackground(_ application: UIApplication) {
         Self.schedule()
+        Self.refreshSchedules()
     }
 
     func application(_ application: UIApplication,
@@ -48,6 +54,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         }
     }
 
+    /// Programma i promemoria locali che iOS consegna anche con l'app chiusa.
+    static func refreshSchedules() {
+        Task { @MainActor in
+            NotificationService.shared.scheduleDailySummary(enabled: AppStore.shared.dailySummary)
+            NotificationService.shared.scheduleWeeklySummary(enabled: AppStore.shared.dailySummary)
+            NotificationService.shared.scheduleRecurringReminders(AppStore.shared.recurringPayments)
+        }
+    }
+
     static func schedule() {
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: refreshTaskID)
         let request = BGAppRefreshTaskRequest(identifier: refreshTaskID)
@@ -57,9 +72,20 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         } catch {
             print("ABT: refresh in background non pianificato - \(error.localizedDescription)")
         }
+
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: processingTaskID)
+        let processing = BGProcessingTaskRequest(identifier: processingTaskID)
+        processing.requiresNetworkConnectivity = true
+        processing.requiresExternalPower = false
+        processing.earliestBeginDate = Date(timeIntervalSinceNow: 30 * 60)
+        do {
+            try BGTaskScheduler.shared.submit(processing)
+        } catch {
+            print("ABT: elaborazione in background non pianificata - \(error.localizedDescription)")
+        }
     }
 
-    private static func handle(_ task: BGAppRefreshTask) {
+    private static func run(_ task: BGTask) {
         schedule()
         let work = Task { @MainActor in
             await AppStore.shared.performBackgroundRefresh()
@@ -68,5 +94,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         task.expirationHandler = {
             work.cancel()
         }
+    }
+
+    private static func handle(_ task: BGAppRefreshTask) {
+        run(task)
+    }
+
+    private static func handleProcessing(_ task: BGProcessingTask) {
+        run(task)
     }
 }

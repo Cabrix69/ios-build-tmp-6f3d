@@ -144,17 +144,22 @@ extension AppStore {
     }
 
     /// Aggiornamento eseguito da BGTaskScheduler quando iOS concede tempo in background.
+    /// Controlla avvisi di prezzo e di movimento anche ad app chiusa, poi riprogramma i promemoria.
     func performBackgroundRefresh() async {
-        let alertIDs = Array(Set(priceAlerts.filter { $0.enabled }.map { $0.coinID }))
-        if !alertIDs.isEmpty {
-            var checked = false
-            if let prices = try? await MarketService.shared.simplePrices(ids: alertIDs, currency: "usd"),
+        let priceIDs = priceAlerts.filter { $0.enabled }.map { $0.coinID }
+        let moveIDs = moveAlerts.filter { $0.enabled }.map { $0.coinID }
+        let ids = Array(Set(priceIDs + moveIDs))
+
+        if !ids.isEmpty {
+            if let prices = try? await MarketService.shared.simplePrices(ids: ids, currency: "usd"),
                !prices.isEmpty {
+                applyBackgroundPrices(prices)
                 checkAlerts(prices: prices)
-                checked = true
-            }
-            if !checked {
-                let symbols = priceAlerts.filter { $0.enabled }.map { $0.symbol }
+            } else {
+                let symbols = Array(Set(
+                    priceAlerts.filter { $0.enabled }.map { $0.symbol }
+                        + moveAlerts.filter { $0.enabled }.map { $0.symbol }
+                ))
                 let ticker = await TickerService.shared.prices(forSymbols: symbols)
                 var mapped: [String: Double] = [:]
                 for alert in priceAlerts where alert.enabled {
@@ -162,13 +167,35 @@ extension AppStore {
                         mapped[alert.coinID] = price
                     }
                 }
+                for alert in moveAlerts where alert.enabled {
+                    if let price = ticker[alert.symbol.lowercased()], price > 0 {
+                        mapped[alert.coinID] = price
+                    }
+                }
                 if !mapped.isEmpty {
+                    applyBackgroundPrices(mapped)
                     checkAlerts(prices: mapped)
                 }
             }
         }
+
         await refreshNews()
         persist()
+        NotificationService.shared.scheduleRecurringReminders(recurringPayments)
+        NotificationService.shared.scheduleWeeklySummary(enabled: dailySummary)
+    }
+
+    /// Allinea i prezzi in memoria (anche se il listino non è ancora stato scaricato)
+    /// così gli avvisi di movimento possono essere valutati in background.
+    private func applyBackgroundPrices(_ prices: [String: Double]) {
+        var updated = coins
+        for (coinID, price) in prices where price > 0 {
+            if let index = updated.firstIndex(where: { $0.id == coinID }) {
+                updated[index] = updated[index].withPrice(price)
+            }
+        }
+        coins = updated
+        lastMarketUpdate = Date()
     }
 
     func refreshRates() async {

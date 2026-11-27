@@ -72,6 +72,64 @@ final class NotificationService: NSObject {
         let request = UNNotificationRequest(identifier: "abt.news.\(UUID().uuidString)", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
     }
+
+    // MARK: Promemoria programmati (arrivano anche ad app chiusa)
+
+    private let weeklyID = "abt.weekly.summary"
+    private let recurringPrefix = "abt.recurring."
+
+    func scheduleWeeklySummary(enabled: Bool) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [weeklyID])
+        guard enabled else { return }
+        requestPermission()
+        let content = UNMutableNotificationContent()
+        content.title = "Riepilogo settimanale"
+        content.body = "Andamento, pagamenti e conversioni degli ultimi 7 giorni."
+        content.sound = .default
+        content.threadIdentifier = "abt.summary"
+        var components = DateComponents()
+        components.weekday = 2
+        components.hour = 9
+        components.minute = 0
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+        center.add(UNNotificationRequest(identifier: weeklyID, content: content, trigger: trigger))
+    }
+
+    func scheduleRecurringReminders(_ items: [RecurringPayment]) {
+        let center = UNUserNotificationCenter.current()
+        let ids = items.map { recurringPrefix + $0.id.uuidString }
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        let active = items.filter { $0.enabled }
+        guard !active.isEmpty else { return }
+        requestPermission()
+        for item in active {
+            let content = UNMutableNotificationContent()
+            content.title = "Pagamento ricorrente"
+            content.body = "\(item.merchant): \(Fmt.currency(item.amount, code: item.currency, decimals: 2)) previsto oggi."
+            content.sound = .default
+            content.threadIdentifier = "abt.recurring"
+            var components = DateComponents()
+            components.day = min(max(item.dayOfMonth, 1), 28)
+            components.hour = 9
+            components.minute = 0
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+            center.add(UNNotificationRequest(identifier: recurringPrefix + item.id.uuidString, content: content, trigger: trigger))
+        }
+    }
+
+    /// Richiede di nuovo l'autorizzazione se l'utente non ha ancora risposto.
+    func authorizeIfNeeded(_ completion: (() -> Void)? = nil) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            if settings.authorizationStatus == .notDetermined {
+                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in
+                    completion?()
+                }
+            } else {
+                completion?()
+            }
+        }
+    }
 }
 
 extension NotificationService: UNUserNotificationCenterDelegate {

@@ -203,7 +203,7 @@ struct MainTabView: View {
 
     private func selectTab(_ index: Int) {
         func open() {
-            withAnimation(.easeInOut(duration: 0.16)) { tab = index }
+            withAnimation(Motion.smooth) { tab = index }
             if index == 2 { store.markNewsSeen() }
         }
         if index == 3 && store.faceIDEnabled && Biometrics.available {
@@ -355,6 +355,8 @@ struct HomeTab: View {
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
+                .contentTransition(.numericText())
+                .animation(Motion.gentle, value: store.portfolioValue)
 
             HStack(spacing: 8) {
                 if store.costBasis > 0 {
