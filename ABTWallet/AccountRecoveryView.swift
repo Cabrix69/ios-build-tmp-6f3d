@@ -164,11 +164,13 @@ struct AccountRecoveryView: View {
                     .padding(.vertical, 13)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+                    .disabled(!registeredEmail.isEmpty)
+                    .opacity(registeredEmail.isEmpty ? 1 : 0.75)
             }
 
-            Text(store.profile.email.isEmpty
-                 ? "Nel profilo non c'è un'email salvata: inseriscila qui, la salveremo dopo la verifica."
-                 : "Il codice arriva a questo indirizzo. Deve essere l'email salvata nel profilo ABT Wallet.")
+            Text(registeredEmail.isEmpty
+                 ? "Nel profilo non c'è un'email: per recuperare il codice serve un'email salvata. Puoi aggiungerla dalle impostazioni dopo aver sbloccato l'app."
+                 : "Per sicurezza il codice può essere inviato solo all'email salvata nel profilo. Se è sbagliata, aggiornala dalle impostazioni dopo aver sbloccato l'app.")
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -341,15 +343,25 @@ struct AccountRecoveryView: View {
 
     // MARK: Azioni
 
+    private var registeredEmail: String {
+        return store.profile.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
     private var isValidEmail: Bool {
-        let clean = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let clean = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !registeredEmail.isEmpty, clean == registeredEmail else { return false }
         return clean.contains("@") && clean.contains(".") && clean.count >= 6
     }
 
     private func sendCode() {
         let clean = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard clean.contains("@"), clean.contains(".") else {
-            error = "Inserisci un indirizzo email valido."
+        guard !registeredEmail.isEmpty else {
+            error = "Nel profilo non c'è un'email: non è possibile inviare il codice. Sblocca l'app con il codice attuale o reimposta l'account."
+            Haptics.warning()
+            return
+        }
+        guard clean == registeredEmail, clean.contains("@"), clean.contains(".") else {
+            error = "Puoi recuperare solo l'email salvata nel profilo: \(registeredEmail)."
             Haptics.warning()
             return
         }
@@ -392,9 +404,6 @@ struct AccountRecoveryView: View {
                 try await RecoveryService.verify(email: address, code: entered)
                 await MainActor.run {
                     isWorking = false
-                    if store.profile.email.isEmpty {
-                        store.updateEmail(address)
-                    }
                     withAnimation(Motion.quick) { step = .reset }
                     Haptics.success()
                 }
