@@ -4,6 +4,7 @@ import AudioToolbox
 
 /// Pagamento contactless in stile Apple Pay: importo, carta, biometria, suono e ricevuta.
 struct ContactlessPayView: View {
+    @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
 
     private let cards: [AssetCard]
@@ -282,6 +283,11 @@ struct ContactlessPayView: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.55))
 
+            if parsedAmount > 0 {
+                paymentPreview(amount: parsedAmount)
+                    .padding(.top, 2)
+            }
+
             TextField("", text: $merchant, prompt: Text(L10n.t("Esercente (opzionale)", "Merchant (optional)")).foregroundStyle(.white.opacity(0.3)))
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.white)
@@ -377,6 +383,11 @@ struct ContactlessPayView: View {
                             Text(selectedCard.symbol + " · " + (merchant.isEmpty ? L10n.t("Pagamento contactless", "Contactless payment") : merchant))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.6))
+
+            if let enteredAmount, enteredAmount > 0 {
+                paymentPreview(amount: enteredAmount)
+                    .padding(.top, 2)
+            }
 
             Text(errorMessage ?? statusLine)
                 .font(.system(size: 12, weight: .medium))
@@ -534,6 +545,82 @@ struct ContactlessPayView: View {
         lines.append(Fmt.dateGroup(Date()) + " · " + Fmt.time(Date()))
         lines.append(L10n.t("Titolare", "Holder") + ": " + selectedCard.username)
         return lines.joined(separator: "\n")
+    }
+
+    private var previewFirstShare: Double {
+        let value = enteredAmount ?? parsedAmount
+        return splitActive ? value * splitPercent / 100 : value
+    }
+
+    private var previewSecondShare: Double {
+        let value = enteredAmount ?? parsedAmount
+        return splitActive ? value - value * splitPercent / 100 : 0
+    }
+
+    private func remainingQuantity(_ card: AssetCard, amount: Double) -> Double {
+        guard card.priceUSD > 0 else { return card.amount }
+        return max(0, card.amount - store.toUSD(amount) / card.priceUSD)
+    }
+
+    private func paymentPreview(amount: Double) -> some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.down.right.circle.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                Text(L10n.t("DOPO IL PAGAMENTO", "AFTER PAYMENT"))
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1.2)
+                Spacer()
+            }
+            .foregroundStyle(.white.opacity(0.5))
+
+            previewRow(
+                title: "Quantità " + selectedCard.symbol,
+                before: Fmt.amount(selectedCard.amount),
+                after: Fmt.amount(remainingQuantity(selectedCard, amount: previewFirstShare))
+            )
+
+            if splitActive, let second = secondCard {
+                previewRow(
+                    title: "Quantità " + second.symbol,
+                    before: Fmt.amount(second.amount),
+                    after: Fmt.amount(remainingQuantity(second, amount: previewSecondShare))
+                )
+            }
+
+            previewRow(
+                title: "Totale",
+                before: Fmt.fiat(store.portfolioValue),
+                after: Fmt.fiat(max(0, store.portfolioValue - store.toUSD(amount)))
+            )
+        }
+        .padding(10)
+        .frame(maxWidth: 300)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Color.white.opacity(0.10), lineWidth: 1)
+        )
+    }
+
+    private func previewRow(title: String, before: String, after: String) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(.white.opacity(0.55))
+            Spacer(minLength: 6)
+            Text(before)
+                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.4))
+                .strikethrough(true, color: .white.opacity(0.3))
+            Image(systemName: "arrow.right")
+                .font(.system(size: 8, weight: .bold))
+                .foregroundStyle(.white.opacity(0.35))
+            Text(after)
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+        }
+        .monospacedDigit()
     }
 
     private func confirmAmount() {

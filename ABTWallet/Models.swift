@@ -395,6 +395,7 @@ final class AppStore: ObservableObject {
     @Published var priceAlerts: [PriceAlert] = []
     @Published var newsItems: [NewsItem] = []
     @Published var announcements: [Announcement] = []
+    @Published var globalProfiles: [GlobalProfile] = []
     @Published var newsLastUpdate: Date?
     @Published var newsLastReadAt: Date?
     @Published var newsError: String?
@@ -1077,6 +1078,22 @@ final class AppStore: ObservableObject {
             at: 0
         )
         if payments.count > 100 { payments.removeLast(payments.count - 100) }
+        // Il pagamento consuma davvero la carta: la quantità dell'asset scende.
+        if let assetID, let index = positions.firstIndex(where: { $0.id == assetID }) {
+            let price = livePrice(for: positions[index].coinID) ?? positions[index].lastPrice
+            if price > 0 {
+                let before = positions[index].amount
+                let quantity = toUSD(amount) / price
+                let remaining = max(0, before - quantity)
+                if before > 0 {
+                    positions[index].costBasis *= remaining / before
+                }
+                positions[index].amount = remaining
+            }
+        } else {
+            // Pagamenti senza carta collegata (es. ricorrenti) escono dalla liquidità.
+            cashEntries.insert(CashEntry(amount: -amount, note: "Pagamento \(cleanMerchant.isEmpty ? symbol : cleanMerchant)"), at: 0)
+        }
         if roundUpEnabled {
             let display = amount * displayRate
             let rounded = (display / 5).rounded(.up) * 5
@@ -1091,7 +1108,19 @@ final class AppStore: ObservableObject {
         guard payments[index].refunded != true else { return }
         let item = payments[index]
         payments[index].refunded = true
-        cashEntries.insert(CashEntry(amount: item.amount, note: "Rimborso \(item.merchant ?? item.symbol)"), at: 0)
+        // Il rimborso restituisce la quantità all'asset usato, oppure la liquidità.
+        if let raw = item.assetID,
+           let assetID = UUID(uuidString: raw),
+           let positionIndex = positions.firstIndex(where: { $0.id == assetID }) {
+            let price = livePrice(for: positions[positionIndex].coinID) ?? positions[positionIndex].lastPrice
+            if price > 0 {
+                positions[positionIndex].amount += toUSD(item.amount) / price
+            } else {
+                cashEntries.insert(CashEntry(amount: item.amount, note: "Rimborso \(item.merchant ?? item.symbol)"), at: 0)
+            }
+        } else {
+            cashEntries.insert(CashEntry(amount: item.amount, note: "Rimborso \(item.merchant ?? item.symbol)"), at: 0)
+        }
         persist()
     }
 

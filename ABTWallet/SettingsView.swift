@@ -34,9 +34,11 @@ struct SettingsView: View {
     @State private var showSounds = false
     @State private var showNotifications = false
     @State private var showOwnerNews = false
+    @State private var showGlobalRanking = false
+    @AppStorage("abt.globalRanking.enabled") private var globalRankingEnabled = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.5") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet 2.6") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
@@ -64,6 +66,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showOwnerNews) {
             OwnerAnnouncementsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showGlobalRanking) {
+            GlobalRankingSettingsView().environmentObject(store)
         }
         .sheet(isPresented: $showWatch) {
             WatchListView().environmentObject(store)
@@ -482,6 +487,10 @@ struct SettingsView: View {
                 showUsers = true
             }
             divider
+            SettingsRow(icon: "globe.europe.africa.fill", title: "Classifica globale", trailing: globalRankingEnabled ? "Attiva" : "No") {
+                showGlobalRanking = true
+            }
+            divider
             SettingsRow(icon: "wave.3.right", title: "Pagamenti", trailing: "\(store.payments.count)") {
                 showPayments = true
             }
@@ -536,7 +545,7 @@ struct SettingsView: View {
                     Text("ABT Wallet")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text("Versione 2.5 (22)")
+                    Text("Versione 2.6 (23)")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textTertiary)
                 }

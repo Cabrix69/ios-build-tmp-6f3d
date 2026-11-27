@@ -109,6 +109,25 @@ struct UserDirectoryView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     SearchField(text: $query, placeholder: "Cerca un utente")
 
+                    if !store.globalProfiles.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("CLASSIFICA GLOBALE")
+                                .font(.system(size: 10, weight: .bold))
+                                .tracking(1.2)
+                                .foregroundStyle(Palette.textTertiary)
+                            VStack(spacing: 0) {
+                                ForEach(Array(store.globalProfiles.prefix(10).enumerated()), id: \.element.id) { index, profile in
+                                    globalRow(index + 1, profile)
+                                    if index < min(10, store.globalProfiles.count) - 1 {
+                                        Rectangle().fill(Palette.stroke).frame(height: 1)
+                                    }
+                                }
+                            }
+                            .padding(.horizontal, 14)
+                            .abtCard()
+                        }
+                    }
+
                     if results.isEmpty {
                         VStack(spacing: 8) {
                             Image(systemName: "person.crop.circle.badge.questionmark")
@@ -137,6 +156,28 @@ struct UserDirectoryView: View {
                 .padding(.bottom, 26)
             }
         }
+        .task {
+            await store.refreshGlobalRanking()
+        }
+    }
+
+    private func globalRow(_ rank: Int, _ profile: GlobalProfile) -> some View {
+        HStack(spacing: 10) {
+            Text("#\(rank)")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(rank == 1 ? Palette.accentBright : Palette.textTertiary)
+                .frame(width: 28, alignment: .leading)
+            Text(profile.name)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+            Spacer()
+            Text(Fmt.fiat(profile.value_usd))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.textSecondary)
+                .monospacedDigit()
+        }
+        .padding(.vertical, 10)
     }
 
     private func row(_ account: DirectoryAccount) -> some View {
