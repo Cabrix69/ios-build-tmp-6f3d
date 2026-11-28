@@ -26,8 +26,7 @@ struct ContactlessPayView: View {
     @State private var amountMode: AmountMode = .value
     @State private var assetInput = ""
     @State private var coinFlying = false
-    @State private var dissolve = false
-    @State private var dissolveStart = Date()
+    @State private var cardFrame: CGRect = .zero
     @FocusState private var amountFocused: Bool
 
     private enum Phase {
@@ -187,13 +186,17 @@ struct ContactlessPayView: View {
                     .zIndex(4)
             }
 
-            if dissolve {
-                TechDissolveOverlay(start: dissolveStart)
-                    .allowsHitTesting(false)
-                    .zIndex(5)
+            if coinFlying {
+                CoinFlyView(
+                    imageURL: selectedCard.imageURL,
+                    symbol: selectedCard.symbol,
+                    start: CGPoint(x: cardFrame.midX, y: cardFrame.minY)
+                )
+                .allowsHitTesting(false)
+                .zIndex(6)
             }
-
         }
+        .onPreferenceChange(PayCardFrameKey.self) { cardFrame = $0 }
         .preferredColorScheme(.dark)
         .onAppear {
             withAnimation(.spring(response: 0.62, dampingFraction: 0.78)) { appeared = true }
@@ -277,6 +280,14 @@ struct ContactlessPayView: View {
 
             AssetCardFace(card: selectedCard)
                 .frame(height: 205)
+                .background(
+                    GeometryReader { geo in
+                        Color.clear.preference(
+                            key: PayCardFrameKey.self,
+                            value: geo.frame(in: .global)
+                        )
+                    }
+                )
                 .cardTilt(20)
                 .rotation3DEffect(
                     .degrees(appeared ? 0 : -26),
@@ -296,11 +307,6 @@ struct ContactlessPayView: View {
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
 
-            if coinFlying {
-                CoinFlyView(imageURL: selectedCard.imageURL, symbol: selectedCard.symbol)
-                    .allowsHitTesting(false)
-                    .zIndex(7)
-            }
         }
         .frame(height: 262)
     }
@@ -870,7 +876,6 @@ struct ContactlessPayView: View {
             phase = .ready
             errorMessage = nil
             receiptShown = false
-            dissolve = false
             coinFlying = false
         }
         amountFocused = true
@@ -901,17 +906,12 @@ struct ContactlessPayView: View {
         Sound.paymentSuccess()
         Haptics.success()
         withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .authorized }
-        // Dissolvenza "tech" a pixel e moneta 3D che sale in verticale.
-        dissolveStart = Date()
-        dissolve = true
+        // Moneta 3D che parte dalla carta e sale in verticale fino al bordo del telefono.
         coinFlying = true
         Task {
             try? await Task.sleep(nanoseconds: 1_300_000_000)
             await MainActor.run {
-                withAnimation(.easeOut(duration: 0.25)) {
-                    coinFlying = false
-                    dissolve = false
-                }
+                withAnimation(.easeOut(duration: 0.25)) { coinFlying = false }
             }
         }
         if let amount = enteredAmount {
@@ -1017,6 +1017,15 @@ struct TechDissolveOverlay: View {
     }
 }
 
+// MARK: - Posizione della carta
+
+private struct PayCardFrameKey: PreferenceKey {
+    static let defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        value = nextValue()
+    }
+}
+
 // MARK: - Moneta 3D verso la fotocamera
 
 /// Moneta con l'immagine dell'asset che parte dal centro del bordo superiore
@@ -1024,6 +1033,7 @@ struct TechDissolveOverlay: View {
 struct CoinFlyView: View {
     let imageURL: String
     let symbol: String
+    let start: CGPoint
 
     @ObservedObject private var logos = AssetLogoStore.shared
     @State private var animate = false
@@ -1060,22 +1070,20 @@ struct CoinFlyView: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            let cardTop = (proxy.size.height - 205) / 2
-            face
-                .rotation3DEffect(
-                    .degrees(-14),
-                    axis: (x: 0.25, y: 1, z: 0),
-                    perspective: 0.3
-                )
-                // Parte dal centro del bordo superiore della carta.
-                .position(x: proxy.size.width / 2, y: cardTop)
-                // Sale in verticale fuori dallo schermo, a dimensione reale.
-                .offset(y: animate ? -(cardTop + 110) : 0)
-                .onAppear {
-                    withAnimation(.easeIn(duration: 0.9)) { animate = true }
-                }
-        }
-        .task { logos.load(imageURL) }
+        face
+            .rotation3DEffect(
+                .degrees(-14),
+                axis: (x: 0.25, y: 1, z: 0),
+                perspective: 0.3
+            )
+            // Parte dal centro del bordo superiore della carta.
+            .position(start)
+            // Sale in verticale fino a uscire dal bordo superiore del telefono.
+            .offset(y: animate ? -(start.y + 140) : 0)
+            .onAppear {
+                withAnimation(.easeIn(duration: 0.95)) { animate = true }
+            }
+            .task { logos.load(imageURL) }
+            .ignoresSafeArea()
     }
 }
