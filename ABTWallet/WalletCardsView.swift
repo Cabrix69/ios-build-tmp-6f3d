@@ -408,14 +408,23 @@ struct WalletCardsView: View {
     }
 
     private var cardStack: some View {
-        let visible = Array(filteredCards.prefix(5))
+        // Solo tre carte disegnate insieme: meno ombre e sfocature, quindi meno lag.
+        let visible = Array(filteredCards.prefix(3))
         return ZStack(alignment: .top) {
             ForEach(Array(visible.enumerated()).reversed(), id: \.element.id) { index, card in
                 AssetCardFace(card: card)
                     .frame(height: 230)
                     .cardTilt(index == 0 ? 16 : 0)
                     .scaleEffect(index == 0 ? 1 : 1 - CGFloat(index) * 0.045, anchor: .top)
-                    .offset(y: CGFloat(index) * 46 + (index == 0 ? dragOffset : 0))
+                    .rotation3DEffect(
+                        .degrees(index == 0 ? Double(dragOffset / 14) : 9),
+                        axis: (x: 1, y: 0, z: 0),
+                        perspective: 0.62
+                    )
+                    .offset(
+                        x: CGFloat(index) * 3,
+                        y: CGFloat(index) * 46 + (index == 0 ? dragOffset : 0)
+                    )
                     .zIndex(Double(100 - index))
                     .shadow(color: Color.black.opacity(index == 0 ? 0.34 : 0.18), radius: 16, y: 10)
                     .overlay(alignment: .topTrailing) {
@@ -431,12 +440,13 @@ struct WalletCardsView: View {
                     .onTapGesture {
                         if index == 0 {
                             Haptics.tap()
-                            withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
+                            withAnimation(.spring(response: 0.46, dampingFraction: 0.78)) {
                                 expandedID = card.id
                             }
                         } else {
                             Haptics.tap()
-                            withAnimation(.spring(response: 0.26, dampingFraction: 0.85)) {
+                            // La carta sale in cima ruotando su se stessa: movimento nuovo, più fluido.
+                            withAnimation(.spring(response: 0.58, dampingFraction: 0.7)) {
                                 order.removeAll { $0 == card.id }
                                 order.insert(card.id, at: 0)
                                 persistOrder()
@@ -474,14 +484,14 @@ struct WalletCardsView: View {
                 guard isTop, expandedID == nil else { return }
                 if value.translation.height < -60 {
                     Haptics.tap()
-                    withAnimation(.spring(response: 0.26, dampingFraction: 0.82)) {
+                    withAnimation(.spring(response: 0.52, dampingFraction: 0.68)) {
                         order.removeAll { $0 == card.id }
                         order.append(card.id)
                         dragOffset = 0
                         persistOrder()
                     }
                 } else {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
                         dragOffset = 0
                     }
                 }
@@ -678,11 +688,13 @@ struct AssetCardFace: View {
                     .tracking(1.4)
                     .foregroundStyle(secondaryInk)
                     .padding(.bottom, 3)
-                Text(Fmt.amount(card.amount, decimals: card.amount < 1 ? 8 : 4) + " " + card.symbol)
+                Text(Fmt.amount(card.amount, decimals: 3) + " " + card.symbol)
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                     .foregroundStyle(ink)
+                    .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.45)
+                    .minimumScaleFactor(0.4)
+                    .allowsTightening(true)
                 Text(Fmt.fiat(card.fiatValue))
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(ink.opacity(0.84))

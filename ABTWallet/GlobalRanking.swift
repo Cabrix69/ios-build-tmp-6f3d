@@ -2,106 +2,47 @@ import Foundation
 import SwiftUI
 
 // MARK: - Modello
-
+// Profilo classifica globale: memorizzato localmente su questo dispositivo.
 struct GlobalProfile: Codable, Identifiable, Hashable {
     let name: String
     let value_usd: Double
     let currency: String?
-    let updated_at: String?
+    let created_at: String?
 
     var id: String {
-        return name + "|" + (updated_at ?? "") + "|" + String(value_usd)
+        return name + "|" + (created_at ?? "") + "|" + String(value_usd)
     }
 }
 
-// MARK: - Servizio
-
-enum GlobalRankingService {
-    private static var baseURL: URL { AnnouncementService.baseURL }
-
-    /// Token casuale del dispositivo: identifica la propria riga senza email.
-    static var token: String {
-        if let saved = Keychain.readSecret(for: "global.ranking.token"), !saved.isEmpty {
-            return saved
-        }
-        let generated = UUID().uuidString.replacingOccurrences(of: "-", with: "")
-            + UUID().uuidString.replacingOccurrences(of: "-", with: "")
-        Keychain.saveSecret(generated, for: "global.ranking.token")
-        return generated
-    }
-
-    private struct ListResponse: Decodable { let items: [GlobalProfile] }
-    private struct ServerError: Decodable { let error: String? }
-
-    static func fetch() async throws -> [GlobalProfile] {
-        guard let url = URL(string: "/api/profiles", relativeTo: baseURL) else { return [] }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 20
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw AnnouncementError.message("Classifica non disponibile.")
-        }
-        return try JSONDecoder().decode(ListResponse.self, from: data).items
-    }
-
-    static func publish(name: String, valueUSD: Double) async throws {
-        var request = try makeRequest(method: "POST")
-        request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: [
-            "name": name,
-            "valueUSD": valueUSD,
-            "currency": "USD"
-        ])
-        try await run(request)
-    }
-
-    static func remove() async throws {
-        var request = try makeRequest(method: "DELETE")
-        request.httpMethod = "DELETE"
-        try await run(request)
-    }
-
-    private static func makeRequest(method: String) throws -> URLRequest {
-        guard let url = URL(string: "/api/profiles", relativeTo: baseURL) else {
-            throw AnnouncementError.message("Indirizzo server non valido.")
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = method
-        request.timeoutInterval = 20
-        request.setValue(token, forHTTPHeaderField: "x-profile-token")
-        return request
-    }
-
-    private static func run(_ request: URLRequest) async throws {
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
-            throw AnnouncementError.message("Risposta server non valida.")
-        }
-        guard (200..<300).contains(http.statusCode) else {
-            let message = (try? JSONDecoder().decode(ServerError.self, from: data))?.error
-            throw AnnouncementError.message(message ?? "Errore server (\(http.statusCode)).")
-        }
-    }
-}
-
-// MARK: - Store
+// MARK: - Store (local-only)
 
 extension AppStore {
-    func refreshGlobalRanking() async {
-        if let items = try? await GlobalRankingService.fetch() {
-            globalProfiles = items
+    var localGlobalProfiles: [GlobalProfile] {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: "abt.localGlobalProfiles") else { return [] }
+            return (try? JSONDecoder().decode([GlobalProfile].self, from: data)) ?? []
         }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) {
+                UserDefaults.standard.set(data, forKey: "abt.localGlobalProfiles")
+            }
+            globalProfiles = newValue
+        }
+    }
+
+    /// Carica la classifica locale: nessun server.
+    func refreshGlobalRanking() async {
+        globalProfiles = localGlobalProfiles
     }
 }
 
-// MARK: - Impostazioni classifica
+// MARK: - Impostazioni classifica (locale)
 
 struct GlobalRankingSettingsView: View {
     @EnvironmentObject private var store: AppStore
 
     @AppStorage("abt.globalRanking.enabled") private var enabled = false
     @AppStorage("abt.globalRanking.name") private var name = ""
-    @State private var isSending = false
     @State private var status: String?
     @State private var isError = false
 
@@ -111,14 +52,14 @@ struct GlobalRankingSettingsView: View {
     }
 
     var body: some View {
-        SheetShell(title: "Classifica globale", subtitle: "Utenti reali, sincronizzata dal server") {
+        SheetShell(title: "Classifica globale", subtitle: "Dati salvati localmente su questo dispositivo") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Toggle(isOn: Binding(
                         get: { enabled },
                         set: { value in
                             enabled = value
-                            if value { push() } else { remove() }
+                            if value { addLocalProfile() }
                         }
                     )) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -148,30 +89,26 @@ struct GlobalRankingSettingsView: View {
                     }
 
                     Button {
-                        push()
+                        addLocalProfile()
                     } label: {
                         HStack(spacing: 8) {
-                            if isSending {
-                                ProgressView().tint(.white)
-                            } else {
-                                Image(systemName: "arrow.triangle.2.circlepath")
-                            }
-                            Text(isSending ? "Invio…" : "Pubblica ora")
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                            Text("Salva localmente")
                         }
                     }
                     .buttonStyle(ABTPrimaryButtonStyle())
-                    .disabled(isSending || effectiveName.isEmpty)
+                    .disabled(effectiveName.isEmpty)
 
                     if let status {
                         InlineBanner(kind: isError ? .error : .success, message: status)
                     }
 
-                    Text("Il nome e il valore vengono salvati sul server pubblico degli annunci. Nessuna email, nessun indirizzo, nessun movimento viene inviato. Puoi uscire dalla classifica in qualsiasi momento.")
+                    Text("Il nome e il valore vengono salvati solo su questo dispositivo. Nessun dato viene inviato a server.")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
 
                     if !store.globalProfiles.isEmpty {
-                        Text("TOP 10")
+                        Text("TOP 10 LOCALI")
                             .font(.system(size: 10, weight: .bold))
                             .tracking(1.2)
                             .foregroundStyle(Palette.textTertiary)
@@ -207,46 +144,28 @@ struct GlobalRankingSettingsView: View {
                 .padding(.bottom, 26)
             }
         }
-        .task {
-            await store.refreshGlobalRanking()
-        }
+        .task { await store.refreshGlobalRanking() }
     }
 
-    private func push() {
-        guard !isSending, !effectiveName.isEmpty else { return }
-        isSending = true
-        status = nil
-        Task {
-            do {
-                try await GlobalRankingService.publish(name: effectiveName, valueUSD: store.totalValue)
-                enabled = true
-                await store.refreshGlobalRanking()
-                status = "Posizione aggiornata: \(effectiveName) · \(Fmt.fiat(store.totalValue))"
-                isError = false
-                Haptics.success()
-            } catch {
-                status = error.localizedDescription
-                isError = true
-                Haptics.warning()
-            }
-            isSending = false
-        }
-    }
+    private func addLocalProfile() {
+        guard !effectiveName.isEmpty else { return }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        let profile = GlobalProfile(
+            name: effectiveName,
+            value_usd: store.totalValue,
+            currency: Fmt.code,
+            created_at: formatter.string(from: Date())
+        )
 
-    private func remove() {
-        isSending = true
-        status = nil
-        Task {
-            do {
-                try await GlobalRankingService.remove()
-                await store.refreshGlobalRanking()
-                status = "Non sei più in classifica."
-                isError = false
-            } catch {
-                status = error.localizedDescription
-                isError = true
-            }
-            isSending = false
-        }
+        var profiles = store.localGlobalProfiles
+        profiles.removeAll { $0.name.caseInsensitiveCompare(effectiveName) == .orderedSame }
+        profiles.insert(profile, at: 0)
+        if profiles.count > 50 { profiles = Array(profiles.prefix(50)) }
+        store.localGlobalProfiles = profiles
+
+        status = "Profilo salvato localmente: \(effectiveName) · \(Fmt.fiat(store.totalValue))"
+        isError = false
+        Haptics.success()
     }
 }

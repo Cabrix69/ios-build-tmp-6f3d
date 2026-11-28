@@ -482,11 +482,6 @@ final class AppStore: ObservableObject {
     @Published var lockDelay = 0
     @Published var backgroundImage: UIImage?
 
-    // Account sul server
-    @Published var accountSyncedAt: Date?
-    @Published var accountSyncError: String?
-    private var pendingAccountSync: Task<Void, Never>?
-
     // Cambi
     @Published var fxRates: [String: Double] = ["USD": 1]
     @Published var fxUpdated: Date?
@@ -799,6 +794,22 @@ final class AppStore: ObservableObject {
     }
 
     func addPosition(coin: Coin, amount: Double, costBasis: Double, date: Date, note: String) {
+        // Una sola card per asset: se il simbolo esiste già, somma invece di duplicare.
+        if let index = positions.firstIndex(where: {
+            $0.symbol.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == coin.symbolUpper.uppercased()
+        }) {
+            positions[index].amount += amount
+            positions[index].costBasis += costBasis
+            if coin.currentPrice > 0 { positions[index].lastPrice = coin.currentPrice }
+            if date > positions[index].date { positions[index].date = date }
+            if !note.isEmpty, note != "Import CSV" {
+                let existing = positions[index].note
+                positions[index].note = existing.isEmpty ? note : existing + " · " + note
+            }
+            persist()
+            return
+        }
+
         let position = Position(
             coinID: coin.id,
             symbol: coin.symbolUpper,
@@ -1499,49 +1510,49 @@ final class AppStore: ObservableObject {
 
     /// Unisce le posizioni duplicate dello stesso asset (es. dopo un import CSV
     /// che ha creato più card per lo stesso symbol con valori diversi).
-    /// Somma le quantità, i costi, e tiene la data e la nota più recenti.
+    /// Il confronto è per simbolo, così una sola card rappresenta l'asset.
     func mergeDuplicatePositions() {
-        var seen: [String: Int] = [:]
-        for (index, position) in positions.enumerated() {
-            let coinID = position.coinID
-            if let existing = seen[coinID] {
-                // Unisce la posizione corrente in quella esistente.
-                let existingPos = positions[existing]
-                let totalBefore = existingPos.amount
-                let newAmount = position.amount
-                let newCost = position.costBasis
+        let unique = Self.mergedBySymbol(positions)
+        guard unique.count != positions.count else { return }
+        positions = unique
+        persist()
+    }
 
-                if totalBefore > 0 && newAmount > 0 {
-                    // Scalo il costo in proporzione alla quantità.
-                    let mergedCost = existingPos.costBasis + newCost
-                    let mergedAmount = totalBefore + newAmount
-                    positions[existing].amount = mergedAmount
-                    positions[existing].costBasis = mergedCost
-                    positions[existing].lastPrice = max(existingPos.lastPrice, position.lastPrice)
-                    if position.date > existingPos.date {
-                        positions[existing].date = position.date
-                    }
-                    if !position.note.isEmpty && position.note != "Import CSV" {
-                        positions[existing].note = (existingPos.note.isEmpty ? "" : existingPos.note + " · ") + position.note
-                    }
-                } else if newAmount > 0 {
-                    positions[existing].amount += newAmount
-                    positions[existing].costBasis += newCost
-                }
-
-                // Rimuove la posizione duplicata.
-                positions.remove(at: index)
-                // Aggiorna l'indice dopo la rimozione.
-                for key in seen.keys {
-                    if seen[key]! > index {
-                        seen[key]! -= 1
-                    }
-                }
-                seen[coinID] = existing
-            } else {
-                seen[coinID] = index
+    /// Consolida le posizioni per simbolo senza toccare il disco.
+    /// Somma quantità e costi, tiene data e prezzo più recenti.
+    static func mergedBySymbol(_ list: [Position]) -> [Position] {
+        var unique: [Position] = []
+        var indexBySymbol: [String: Int] = [:]
+        for position in list {
+            let key = position.symbol.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            guard let existing = indexBySymbol[key] else {
+                indexBySymbol[key] = unique.count
+                unique.append(position)
+                continue
+            }
+            let previous = unique[existing]
+            unique[existing].amount = previous.amount + position.amount
+            unique[existing].costBasis = previous.costBasis + position.costBasis
+            unique[existing].lastPrice = max(previous.lastPrice, position.lastPrice)
+            if position.date > previous.date { unique[existing].date = position.date }
+            if !position.note.isEmpty, position.note != "Import CSV" {
+                unique[existing].note = previous.note.isEmpty ? position.note : previous.note + " · " + position.note
             }
         }
+        return unique
+    }
+
+    /// Svuota completamente il portafoglio: asset, liquidità e dati collegati.
+    /// Non tocca profilo, carte, impostazioni o storico pagamenti.
+    func clearAssetsAndLiquidity() {
+        positions = []
+        cashEntries = []
+        archivedPositions = []
+        stakingPositions = []
+        realizedGains = []
+        limitOrders = []
+        conversionRules = []
+        roundUpJarUSD = 0
         persist()
     }
 
@@ -1989,7 +2000,6 @@ final class AppStore: ObservableObject {
         } catch {
             print("ABT: salvataggio fallito - \(error.localizedDescription)")
         }
-        queueAccountSync()
     }
 
     private func encodedSnapshot() -> Data? {
@@ -2083,6 +2093,8 @@ final class AppStore: ObservableObject {
         }
         profile = snapshot.profile
         positions = snapshot.positions
+        // Consolida i duplicati salvati da versioni precedenti: una sola card per asset.
+        positions = Self.mergedBySymbol(positions)
         cashEntries = snapshot.cashEntries ?? []
         watchAddresses = snapshot.watchAddresses
         watchHoldings = snapshot.watchHoldings
@@ -2290,55 +2302,7 @@ final class AppStore: ObservableObject {
         return result.sorted { $0.amountUSD > $1.amountUSD }
     }
 
-    // MARK: Account sul server
-
-    /// Aspetta che l'utente smetta di modificare prima di inviare i dati.
-    private func queueAccountSync() {
-        guard !profile.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        pendingAccountSync?.cancel()
-        pendingAccountSync = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 1_200_000_000)
-            guard !Task.isCancelled else { return }
-            await self?.syncAccount()
-        }
-    }
-
-    /// Invia subito al server profilo e dati del portafoglio.
-    func syncAccount() async {
-        let email = profile.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !email.isEmpty, let data = encodedSnapshot() else { return }
-        do {
-            try await AccountSyncService.save(email: email, snapshot: data)
-            accountSyncedAt = Date()
-            accountSyncError = nil
-        } catch {
-            let failure = error as? AccountSyncService.Failure
-            if failure?.code == "account_token_mismatch" {
-                accountSyncError = "Questo account è già collegato a un altro dispositivo."
-            } else {
-                accountSyncError = failure?.message ?? "Salvataggio sul server non riuscito."
-            }
-        }
-    }
-
-    /// Ripristina profilo e portafoglio ricevuti dal server dopo una reinstallazione.
-    @discardableResult
-    func restoreAccount(from data: Data, token: String) -> Bool {
-        guard (try? JSONDecoder().decode(Snapshot.self, from: data)) != nil else { return false }
-        do {
-            try data.write(to: dataURL, options: .atomic)
-        } catch {
-            return false
-        }
-        AccountSyncService.remember(token: token)
-        load()
-        hasProfile = true
-        isUnlocked = true
-        accountSyncedAt = Date()
-        accountSyncError = nil
-        persist()
-        return true
-    }
+    // MARK: Account locale
 }
 
 // MARK: - Spese ricorrenti

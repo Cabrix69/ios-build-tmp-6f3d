@@ -173,36 +173,41 @@ enum Fmt {
     static func price(_ value: Double) -> String {
         let converted = value * rate
         let absValue = abs(converted)
-        if absValue > 0 && absValue < 0.0001 { return currency(converted, code: code, decimals: 8) }
-        if absValue < 0.01 { return currency(converted, code: code, decimals: 6) }
-        if absValue < 1 { return currency(converted, code: code, decimals: 4) }
-        return currency(converted, code: code, decimals: 2)
+        // Sotto 0,001 servono comunque più cifre: altrimenti il prezzo sembrerebbe zero.
+        if absValue > 0 && absValue < 0.001 { return currency(converted, code: code, decimals: 6) }
+        return currency(converted, code: code, decimals: 3)
     }
 
-    /// Formatta un importo adattandone i decimali alle dimensioni.
-    /// Per valori grandi (es. posizioni scalate a 2B) usa il minor numero di cifre
-    /// significative invece di stamparne tutte le zeri: questo evita che la carta
-    /// si allarghi troppo quando l'asset ha un moltiplicatore alto.
-    static func amount(_ value: Double, decimals: Int = 6) -> String {
+    /// Formatta un importo con al massimo 3 decimali.
+    /// Il numero di decimali si riduce per i valori grandi: così la carta non
+    /// si allarga e il testo resta veloce da disegnare anche con cifre enormi.
+    static func amount(_ value: Double, decimals: Int = 3) -> String {
         if maskBalances { return "••••" }
         if value == 0 { return "0" }
 
         let abs = value < 0 ? -value : value
 
+        // Numeri enormi in forma compatta: la carta non si allarga mai.
+        if abs >= 1_000_000_000 { return compactAmount(value / 1_000_000_000, suffix: "B") }
+        if abs >= 1_000_000 { return compactAmount(value / 1_000_000, suffix: "M") }
+
         // Decimali minimi necessari per rappresentare il valore senza zeri finali
         // superflui: un numero grande non ha bisogno di 6 cifre dopo la virgola.
         var effectiveDecimals = decimals
         if abs >= 1 {
-            // Trova la posizione del più grande zero non significativo.
+            // I numeri grandi non hanno bisogno di decimali: la carta resta compatta.
             let exponent = floor(log10(abs))
             if exponent >= 0 {
                 effectiveDecimals = min(decimals, max(0, decimals - Int(exponent)))
             }
+        } else if abs >= 0.001 {
+            // Sotto 1 arrivano al massimo a 3 decimali.
+            effectiveDecimals = min(decimals, 3)
         } else {
-            // Per valori sotto 1: usa solo i decimali che contengono informazioni.
-            effectiveDecimals = min(decimals, max(0, Int(ceil(-log10(abs))) - 1))
+            // Quantità minuscole: servono più cifre o sembrerebbero zero.
+            effectiveDecimals = min(decimals, 6)
         }
-        // Non ridurre mai sotto 0, e non usare più di 6 decimali per mantenere leggibilità.
+        // Limite assoluto: mai più di 6 cifre dopo la virgola.
         effectiveDecimals = max(0, min(6, effectiveDecimals))
 
         let f = NumberFormatter()
@@ -212,6 +217,16 @@ enum Fmt {
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = effectiveDecimals
         return f.string(from: NSNumber(value: value)) ?? "0"
+    }
+
+    private static func compactAmount(_ value: Double, suffix: String) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.locale = Locale(identifier: "en_US")
+        f.usesGroupingSeparator = true
+        f.minimumFractionDigits = 0
+        f.maximumFractionDigits = 3
+        return (f.string(from: NSNumber(value: value)) ?? "0") + suffix
     }
 
     static func percent(_ value: Double) -> String {

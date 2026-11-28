@@ -25,10 +25,21 @@ struct ContactlessPayView: View {
     @State private var nfcNotice: String?
     @StateObject private var nfc = NFCReader()
     @State private var payCurrency = ""
+    @State private var amountMode: AmountMode = .value
+    @State private var assetInput = ""
+    @State private var walletAddressInput = ""
+    @State private var coinFlying = false
+    @State private var dissolve = false
+    @State private var dissolveStart = Date()
     @FocusState private var amountFocused: Bool
 
     private enum Phase {
         case ready, authenticating, authorized, failed
+    }
+
+    /// Modo di inserimento: importo in valuta oppure quantità di asset.
+    private enum AmountMode {
+        case value, asset
     }
 
     private enum Stage {
@@ -52,7 +63,7 @@ struct ContactlessPayView: View {
                     self.merchant = merchant
                 }
                 if let amount = request.amount, amount > 0 {
-                    self.amountInput = String(format: "%.2f", amount).replacingOccurrences(of: ".", with: ",")
+                    self.amountInput = String(format: "%.3f", amount).replacingOccurrences(of: ".", with: ",")
                     self.enteredAmount = amount
                     self.stage = .pay
                 }
@@ -67,6 +78,39 @@ struct ContactlessPayView: View {
 
     private var parsedAmount: Double {
         return Double(amountInput.replacingOccurrences(of: ",", with: ".")) ?? 0
+    }
+
+    private var assetQuantity: Double {
+        return Double(assetInput.replacingOccurrences(of: ",", with: ".")) ?? 0
+    }
+
+    /// Importo effettivo in valuta, calcolato anche quando si inserisce la quantità.
+    private var enteredValue: Double {
+        switch amountMode {
+        case .value:
+            return parsedAmount
+        case .asset:
+            let unitPrice = selectedCard.priceUSD * Fmt.rate
+            return assetQuantity * unitPrice
+        }
+    }
+
+    private var amountBinding: Binding<String> {
+        amountMode == .value ? $amountInput : $assetInput
+    }
+
+    /// Indirizzo del wallet della carta: senza questo il pagamento non parte.
+    private var expectedWalletAddress: String {
+        let own = selectedCard.address.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !own.isEmpty { return own }
+        return store.watchAddresses.first?.address.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    private var addressMatches: Bool {
+        let expected = expectedWalletAddress.lowercased()
+        guard !expected.isEmpty else { return true }
+        let entered = walletAddressInput.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return entered == expected
     }
 
     /// La carta liquidità spende la valuta scelta al momento del pagamento.
@@ -91,11 +135,11 @@ struct ContactlessPayView: View {
 
     private var amountText: String {
         guard let enteredAmount else { return "" }
-        return Fmt.currency(enteredAmount, code: paymentCurrency, decimals: 2)
+        return Fmt.currency(enteredAmount, code: paymentCurrency, decimals: 3)
     }
 
     private var availableText: String {
-        return Fmt.currency(availableValue, code: paymentCurrency, decimals: 2)
+        return Fmt.currency(availableValue, code: paymentCurrency, decimals: 3)
     }
 
     private func spentUSD(_ amount: Double) -> Double {
@@ -174,6 +218,18 @@ struct ContactlessPayView: View {
                 receipt
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .zIndex(4)
+            }
+
+            if dissolve {
+                TechDissolveOverlay(start: dissolveStart)
+                    .allowsHitTesting(false)
+                    .zIndex(5)
+            }
+
+            if coinFlying {
+                CoinFlyView(imageURL: selectedCard.imageURL, symbol: selectedCard.symbol)
+                    .allowsHitTesting(false)
+                    .zIndex(6)
             }
         }
         .preferredColorScheme(.dark)
@@ -278,6 +334,23 @@ struct ContactlessPayView: View {
         .frame(height: 262)
     }
 
+    private func modeChip(_ title: String, mode: AmountMode) -> some View {
+        Button {
+            Haptics.tap()
+            withAnimation(.easeInOut(duration: 0.18)) { amountMode = mode }
+            amountFocused = true
+        } label: {
+            Text(title)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(amountMode == mode ? Color(hex: 0x05070C) : .white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(amountMode == mode ? Color.white.opacity(0.92) : Color.white.opacity(0.10)))
+                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
+        }
+        .buttonStyle(ABTPressableStyle())
+    }
+
     private var amountEntry: some View {
         VStack(spacing: 12) {
             if cards.count > 1 {
@@ -286,7 +359,11 @@ struct ContactlessPayView: View {
                         ForEach(cards) { item in
                             Button {
                                 Haptics.tap()
-                                withAnimation(.easeInOut(duration: 0.18)) { selectedCard = item }
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    selectedCard = item
+                                    // La liquidità si paga solo per valore, non in quantità di asset.
+                                    if item.id == LiquidityCard.id { amountMode = .value }
+                                }
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: item.isFrozen ? "lock.fill" : "creditcard.fill")
@@ -337,31 +414,57 @@ struct ContactlessPayView: View {
                 }
             }
 
-            Text(L10n.t("QUANTO VUOI PAGARE?", "HOW MUCH DO YOU WANT TO PAY?"))
+            HStack(spacing: 8) {
+                modeChip(L10n.t("Valuta", "Currency"), mode: .value)
+                if !isLiquidity {
+                    modeChip(L10n.t("Asset", "Asset"), mode: .asset)
+                }
+            }
+
+            Text(amountMode == .value
+                 ? L10n.t("QUANTO VUOI PAGARE?", "HOW MUCH DO YOU WANT TO PAY?")
+                 : L10n.t("QUANTA QUANTITÀ?", "HOW MUCH QUANTITY?"))
                 .font(.system(size: 10, weight: .bold))
                 .tracking(1.6)
                 .foregroundStyle(.white.opacity(0.55))
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(Fmt.symbol(for: paymentCurrency.lowercased()))
-                    .font(.system(size: 26, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.7))
-                TextField("", text: $amountInput, prompt: Text("0,00").foregroundStyle(.white.opacity(0.3)))
+                if amountMode == .value {
+                    Text(Fmt.symbol(for: paymentCurrency.lowercased()))
+                        .font(.system(size: 26, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.7))
+                }
+                TextField("", text: amountBinding, prompt: Text("0,000").foregroundStyle(.white.opacity(0.3)))
                     .keyboardType(.decimalPad)
                     .focused($amountFocused)
-                    .font(.system(size: 42, weight: .bold, design: .rounded))
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .monospacedDigit()
-                    .frame(maxWidth: 200)
+                    .frame(maxWidth: 220)
+                if amountMode == .asset {
+                    Text(selectedCard.symbol)
+                        .font(.system(size: 20, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.7))
+                }
             }
 
-            Text("\(selectedCard.symbol) · \(L10n.t("Disponibile", "Available")) \(availableText)")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white.opacity(0.55))
+            if amountMode == .asset {
+                Text("≈ " + Fmt.currency(enteredValue, code: paymentCurrency, decimals: 3))
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .monospacedDigit()
+                Text("\(L10n.t("Disponibile", "Available")) \(Fmt.amount(selectedCard.amount, decimals: 3)) \(selectedCard.symbol)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.5))
+            } else {
+                Text("\(selectedCard.symbol) · \(L10n.t("Disponibile", "Available")) \(availableText)")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+            }
 
-            if parsedAmount > 0 {
-                paymentPreview(amount: parsedAmount)
+            if enteredValue > 0 {
+                paymentPreview(amount: enteredValue)
                     .padding(.top, 2)
             }
 
@@ -374,6 +477,42 @@ struct ContactlessPayView: View {
                 .background(Color.white.opacity(0.08), in: Capsule())
                 .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 1))
                 .frame(maxWidth: 260)
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: "wallet.pass")
+                    Text(L10n.t("INDIRIZZO WALLET", "WALLET ADDRESS"))
+                    Spacer()
+                    if !walletAddressInput.isEmpty {
+                        Image(systemName: addressMatches ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .foregroundStyle(addressMatches ? Palette.positive : Palette.negative)
+                    }
+                }
+                .font(.system(size: 9, weight: .bold))
+                .tracking(1.2)
+                .foregroundStyle(.white.opacity(0.5))
+
+                TextField("", text: $walletAddressInput, prompt: Text(L10n.t("Indirizzo del wallet", "Wallet address")).foregroundStyle(.white.opacity(0.3)))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.asciiCapable)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(addressMatches ? Color.white.opacity(0.12) : Palette.negative.opacity(0.55), lineWidth: 1)
+                    )
+
+                if !expectedWalletAddress.isEmpty {
+                    Text(L10n.t("Wallet della carta:", "Card wallet:") + " " + Fmt.shortAddress(expectedWalletAddress, keep: 6))
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.4))
+                }
+            }
+            .frame(maxWidth: 300)
 
             Button {
                 readPaymentTag()
@@ -465,8 +604,8 @@ struct ContactlessPayView: View {
                     .shadow(color: Color(hex: 0x0A84FF).opacity(0.35), radius: 18, y: 8)
             }
             .buttonStyle(ABTPressableStyle())
-            .disabled(parsedAmount <= 0)
-            .opacity(parsedAmount > 0 ? 1 : 0.45)
+            .disabled(enteredValue <= 0 || !addressMatches)
+            .opacity(enteredValue > 0 && addressMatches ? 1 : 0.45)
             .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
@@ -743,9 +882,17 @@ struct ContactlessPayView: View {
     }
 
     private func confirmAmount() {
-        let value = parsedAmount
+        let value = enteredValue
         guard value > 0 else {
             errorMessage = L10n.t("Inserisci un importo maggiore di zero.", "Enter an amount greater than zero.")
+            Haptics.warning()
+            return
+        }
+        guard addressMatches else {
+            errorMessage = L10n.t(
+                "Indirizzo wallet non valido: inserisci l'indirizzo della carta per autorizzare il pagamento.",
+                "Invalid wallet address: enter the card wallet address to authorize the payment."
+            )
             Haptics.warning()
             return
         }
@@ -790,6 +937,7 @@ struct ContactlessPayView: View {
             enteredAmount = value
             stage = .pay
             amountInput = ""
+            assetInput = ""
         }
     }
 
@@ -801,6 +949,8 @@ struct ContactlessPayView: View {
             phase = .ready
             errorMessage = nil
             receiptShown = false
+            dissolve = false
+            coinFlying = false
         }
         amountFocused = true
     }
@@ -830,6 +980,19 @@ struct ContactlessPayView: View {
         Sound.paymentSuccess()
         Haptics.success()
         withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .authorized }
+        // Dissolvenza "tech" a pixel e moneta 3D sparata verso la fotocamera.
+        dissolveStart = Date()
+        dissolve = true
+        coinFlying = true
+        Task {
+            try? await Task.sleep(nanoseconds: 1_300_000_000)
+            await MainActor.run {
+                withAnimation(.easeOut(duration: 0.25)) {
+                    coinFlying = false
+                    dissolve = false
+                }
+            }
+        }
         if let amount = enteredAmount {
             if splitActive, let second = secondCard {
                 let firstShare = amount * splitPercent / 100
@@ -881,5 +1044,121 @@ enum Sound {
     /// Tono di conferma del sistema, lo stesso usato dai pagamenti contactless.
     static func paymentSuccess() {
         AudioServicesPlaySystemSound(1103)
+    }
+}
+
+// MARK: - Dissolvenza a pixel (effetto tech)
+
+/// Copre lo schermo con una griglia di pixel che scompare in ordine casuale,
+/// come se l'interfaccia si dissolvesse in miliardi di pixel.
+struct TechDissolveOverlay: View {
+    var start: Date
+
+    private let columns = 26
+    private let rows = 48
+    private let duration: Double = 1.15
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+            GeometryReader { proxy in
+                let progress = min(1, max(0, timeline.date.timeIntervalSince(start) / duration))
+                Canvas { context, size in
+                    let cellWidth = size.width / CGFloat(columns)
+                    let cellHeight = size.height / CGFloat(rows)
+                    for row in 0..<rows {
+                        for column in 0..<columns {
+                            let hash = Double((row &* 73856093) ^ (column &* 19349663) & 0xFFFF) / 65535.0
+                            let threshold = hash * 0.82
+                            let local = min(1, max(0, (progress - threshold) / 0.18))
+                            if local >= 1 { continue }
+                            let inset = 0.5 * local
+                            let rect = CGRect(
+                                x: CGFloat(column) * cellWidth,
+                                y: CGFloat(row) * cellHeight,
+                                width: max(0, cellWidth - inset),
+                                height: max(0, cellHeight - inset)
+                            )
+                            let alpha = 1 - local
+                            context.fill(
+                                Path(rect),
+                                with: .color(Color(hex: 0x05070C).opacity(alpha))
+                            )
+                            if local > 0.05 {
+                                context.fill(
+                                    Path(rect.insetBy(dx: rect.width * 0.35, dy: rect.height * 0.35)),
+                                    with: .color(Color(hex: 0x0A84FF).opacity(alpha * 0.55))
+                                )
+                            }
+                        }
+                    }
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+// MARK: - Moneta 3D verso la fotocamera
+
+/// Moneta con l'immagine dell'asset che parte dal centro e viene sparata
+/// verso la fotocamera del telefono ruotando in 3D.
+struct CoinFlyView: View {
+    let imageURL: String
+    let symbol: String
+
+    @ObservedObject private var logos = AssetLogoStore.shared
+    @State private var animate = false
+
+    private var face: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [Color(hex: 0xFFD770), Color(hex: 0xC98A16), Color(hex: 0xFFE7A8)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            Circle()
+                .stroke(Color.white.opacity(0.55), lineWidth: 3)
+            Circle()
+                .stroke(Color(hex: 0x8A5A00).opacity(0.55), lineWidth: 1)
+                .padding(7)
+            if let image = logos.image(for: imageURL) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(14)
+                    .clipShape(Circle())
+            } else {
+                Text(String(symbol.prefix(4)))
+                    .font(.system(size: 30, weight: .black, design: .rounded))
+                    .foregroundStyle(Color(hex: 0x3A2500))
+            }
+        }
+        .frame(width: 112, height: 112)
+        .shadow(color: Color.black.opacity(0.5), radius: 18, y: 12)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            face
+                .rotation3DEffect(
+                    .degrees(animate ? 760 : -20),
+                    axis: (x: 0.35, y: 1, z: 0.15),
+                    perspective: 0.9
+                )
+                .scaleEffect(animate ? 3.2 : 0.3)
+                .offset(y: animate ? -proxy.size.height * 0.32 : 60)
+                .opacity(animate ? 0 : 1)
+                .blur(radius: animate ? 8 : 0)
+                .position(x: proxy.size.width / 2, y: proxy.size.height * 0.56)
+                .onAppear {
+                    withAnimation(.easeIn(duration: 1.1)) { animate = true }
+                }
+        }
+        .ignoresSafeArea()
+        .task { logos.load(imageURL) }
     }
 }

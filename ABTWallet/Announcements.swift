@@ -4,7 +4,7 @@ import UIKit
 import PhotosUI
 
 // MARK: - Model
-
+// Announcement locale: dati memorizzati su questo dispositivo, nessun server richiesto.
 struct Announcement: Codable, Identifiable, Hashable {
     let id: String
     let title: String
@@ -13,140 +13,32 @@ struct Announcement: Codable, Identifiable, Hashable {
     let created_at: String?
     let expires_at: String?
 
-    var imageURL: URL? {
-        guard let image_url, !image_url.isEmpty else { return nil }
-        if image_url.hasPrefix("http") { return URL(string: image_url) }
-        return URL(string: image_url, relativeTo: AnnouncementService.baseURL)?.absoluteURL
-    }
-
     var date: Date? {
         guard let created_at else { return nil }
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: created_at) { return date }
+        if let value = formatter.date(from: created_at) { return value }
         formatter.formatOptions = [.withInternetDateTime]
         return formatter.date(from: created_at)
     }
-}
 
-// MARK: - Service
-
-enum AnnouncementError: LocalizedError {
-    case message(String)
-
-    var errorDescription: String? {
-        switch self {
-        case .message(let text): return text
-        }
+    var isExpired: Bool {
+        guard let expires_at else { return false }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        guard let expiry = formatter.date(from: expires_at) else { return false }
+        return Date() > expiry
     }
 }
 
-enum AnnouncementService {
-    /// Backend pubblico degli annunci (Freebuff Sites / Cloudflare).
-    static let baseURL = URL(string: "https://abt-wallet-annunci-ogku30.freebuff.site")!
-    static let ownerKeyAccount = "owner.publish.key"
-
-    private struct ListResponse: Decodable { let items: [Announcement] }
-    private struct PublishResponse: Decodable { let item: Announcement }
-    private struct UploadResponse: Decodable { let url: String }
-    private struct ServerError: Decodable { let error: String? }
-
-    static func fetch() async throws -> [Announcement] {
-        let data = try await send(path: "/api/announcements")
-        return try JSONDecoder().decode(ListResponse.self, from: data).items
-    }
-
-    static func claim(key: String) async throws {
-        var request = try makeRequest(path: "/api/claim", method: "POST")
-        request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["key": key])
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
-            throw AnnouncementError.message("Risposta server non valida.")
-        }
-        if (200..<300).contains(http.statusCode) || http.statusCode == 409 { return }
-        throw AnnouncementError.message(serverMessage(data) ?? "Impossibile impostare la chiave owner (\(http.statusCode)).")
-    }
-
-    static func publish(key: String, title: String, body: String, imageURL: String?, expiresAt: Date? = nil) async throws -> Announcement {
-        var payload: [String: Any] = ["title": title, "body": body]
-        if let imageURL { payload["imageURL"] = imageURL }
-        if let expiresAt {
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            payload["expiresAt"] = formatter.string(from: expiresAt)
-        }
-        let data = try await send(path: "/api/announcements", method: "POST", body: payload, key: key)
-        return try JSONDecoder().decode(PublishResponse.self, from: data).item
-    }
-
-    static func upload(image: UIImage, key: String) async throws -> String {
-        let prepared = image.scaled(maxSide: 1400)
-        guard let jpeg = prepared.jpegData(compressionQuality: 0.72) else {
-            throw AnnouncementError.message("Immagine non convertibile.")
-        }
-        let base64 = jpeg.base64EncodedString()
-        if base64.count > 6_500_000 {
-            throw AnnouncementError.message("Immagine troppo grande: scegline una più leggera.")
-        }
-        let data = try await send(
-            path: "/api/upload",
-            method: "POST",
-            body: ["image": base64, "contentType": "image/jpeg"],
-            key: key
-        )
-        return try JSONDecoder().decode(UploadResponse.self, from: data).url
-    }
-
-    private static func makeRequest(path: String, method: String) throws -> URLRequest {
-        guard let url = URL(string: path, relativeTo: baseURL) else {
-            throw AnnouncementError.message("Indirizzo server non valido.")
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = method
-        request.timeoutInterval = 25
-        return request
-    }
-
-    private static func send(
-        path: String,
-        method: String = "GET",
-        body: [String: Any]? = nil,
-        key: String? = nil
-    ) async throws -> Data {
-        var request = try makeRequest(path: path, method: method)
-        if let body {
-            request.setValue("application/json", forHTTPHeaderField: "content-type")
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        }
-        if let key {
-            request.setValue(key, forHTTPHeaderField: "x-owner-key")
-        }
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
-            throw AnnouncementError.message("Risposta server non valida.")
-        }
-        guard (200..<300).contains(http.statusCode) else {
-            throw AnnouncementError.message(serverMessage(data) ?? "Errore server (\(http.statusCode)).")
-        }
-        return data
-    }
-
-    private static func serverMessage(_ data: Data) -> String? {
-        guard let decoded = try? JSONDecoder().decode(ServerError.self, from: data) else { return nil }
-        return decoded.error
-    }
-}
-
-// MARK: - Store
+// MARK: - Store (local-only)
 
 extension AppStore {
+    /// Ricarica i messaggi salvati su questo dispositivo. Nessun server.
     func refreshAnnouncements() async {
-        do {
-            announcements = try await AnnouncementService.fetch()
-        } catch {
-            // Il feed è secondario: se il server non risponde si tiene l'ultima copia.
-        }
+        guard let data = UserDefaults.standard.data(forKey: "abt.localAnnouncements"),
+              let saved = try? JSONDecoder().decode([Announcement].self, from: data) else { return }
+        announcements = saved.filter { !$0.isExpired }
     }
 
     var unreadAnnouncements: [Announcement] {
@@ -164,6 +56,13 @@ extension AppStore {
         readAnnouncementIDs = Array(Set(readAnnouncementIDs + ids))
         UserDefaults.standard.set(readAnnouncementIDs, forKey: "abt.readAnnouncements")
     }
+
+    func saveLocalAnnouncements(_ items: [Announcement]) {
+        announcements = items
+        if let data = try? JSONEncoder().encode(items) {
+            UserDefaults.standard.set(data, forKey: "abt.localAnnouncements")
+        }
+    }
 }
 
 // MARK: - Home banner
@@ -173,7 +72,6 @@ struct AnnouncementBanner: View {
     @State private var showInbox = false
 
     private var announcements: [Announcement] { store.unreadAnnouncements }
-
     private var latest: Announcement? { announcements.first }
 
     var body: some View {
@@ -182,18 +80,15 @@ struct AnnouncementBanner: View {
                 showInbox = true
             } label: {
                 VStack(alignment: .leading, spacing: 0) {
-                    if let url = latest.imageURL {
-                        AsyncImage(url: url) { image in
-                            image
-                                .resizable()
-                                .scaledToFill()
-                        } placeholder: {
-                            Rectangle().fill(Palette.cardAlt)
-                        }
-                        .frame(height: 138)
+                    Rectangle()
+                        .fill(Palette.cardAlt)
+                        .frame(height: 130)
                         .frame(maxWidth: .infinity)
-                        .clipped()
-                    }
+                        .overlay(
+                            Image(systemName: "newspaper.fill")
+                                .font(.system(size: 38))
+                                .foregroundStyle(Palette.textTertiary)
+                        )
 
                     VStack(alignment: .leading, spacing: 7) {
                         HStack(spacing: 6) {
@@ -260,7 +155,7 @@ struct AnnouncementsInboxView: View {
     private var announcements: [Announcement] { store.unreadAnnouncements }
 
     var body: some View {
-        SheetShell(title: "Messaggi", subtitle: "News pubblicate dal team") {
+        SheetShell(title: "Messaggi", subtitle: "News salvate su questo dispositivo") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if !announcements.isEmpty {
@@ -308,17 +203,16 @@ struct AnnouncementDetailCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let url = announcement.imageURL {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Rectangle().fill(Palette.cardAlt)
-                }
-                .frame(height: 170)
+            Rectangle()
+                .fill(Palette.cardAlt)
+                .frame(height: 150)
                 .frame(maxWidth: .infinity)
-                .clipped()
+                .overlay(
+                    Image(systemName: "newspaper.fill")
+                        .font(.system(size: 38))
+                        .foregroundStyle(Palette.textTertiary)
+                )
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            }
 
             HStack(spacing: 6) {
                 Image(systemName: "megaphone.fill")
@@ -360,28 +254,29 @@ struct AnnouncementDetailCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .abtCard()
+        .background(Palette.card)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Palette.stroke, lineWidth: 1)
+        )
     }
 }
 
-// MARK: - Owner composer
+// MARK: - Owner composer (locale, nessun server)
 
 struct OwnerAnnouncementsView: View {
     @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
 
     @State private var title = ""
     @State private var message = ""
-    @State private var key = ""
-    @State private var savedKey: String? = Keychain.readSecret(for: AnnouncementService.ownerKeyAccount)
-    @State private var pickerItem: PhotosPickerItem?
-    @State private var image: UIImage?
-    @State private var isSending = false
     @State private var feedback: String?
     @State private var isError = false
     @State private var durationDays = 7
 
     var body: some View {
-        SheetShell(title: "Messaggio agli utenti", subtitle: "Solo owner · pubblicato su tutti i dispositivi") {
+        SheetShell(title: "Messaggio agli utenti", subtitle: "Salvato solo su questo dispositivo") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     field(title: "Titolo") {
@@ -396,44 +291,6 @@ struct OwnerAnnouncementsView: View {
                             .foregroundStyle(Palette.text)
                             .scrollContentBackground(.hidden)
                             .frame(minHeight: 120)
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Immagine")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Palette.textSecondary)
-                        HStack(spacing: 10) {
-                            PhotosPicker(selection: $pickerItem, matching: .images) {
-                                HStack(spacing: 7) {
-                                    Image(systemName: "photo.badge.plus")
-                                    Text(image == nil ? "Scegli immagine" : "Cambia immagine")
-                                }
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Palette.accentBright)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 9)
-                                .background(Palette.cardAlt, in: Capsule())
-                            }
-                            if let image {
-                                Image(uiImage: image)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 58, height: 58)
-                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                Button {
-                                    self.image = nil
-                                    pickerItem = nil
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .foregroundStyle(Palette.textTertiary)
-                                }
-                                .buttonStyle(ABTPressableStyle())
-                            }
-                            Spacer()
-                        }
-                        Text("L'immagine viene caricata sul server e mostrata nella card della news.")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Palette.textTertiary)
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
@@ -456,27 +313,9 @@ struct OwnerAnnouncementsView: View {
                                 .buttonStyle(ABTPressableStyle())
                             }
                         }
-                        Text("Dopo la scadenza il messaggio sparisce da tutti i dispositivi.")
+                        Text("Dopo la scadenza il messaggio sparisce da questo dispositivo.")
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
-                    }
-
-                    if savedKey == nil {
-                        field(title: "Chiave di pubblicazione") {
-                            SecureField("Almeno 8 caratteri", text: $key)
-                                .font(.system(size: 14, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(Palette.text)
-                        }
-                        Text("La prima pubblicazione registra questa chiave sul server: scegline una tua e conservala. Da quel momento solo chi la conosce può pubblicare.")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Palette.textTertiary)
-                    } else {
-                        HStack(spacing: 6) {
-                            Image(systemName: "checkmark.seal.fill")
-                            Text("Chiave owner salvata nel Portachiavi")
-                        }
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Palette.positive)
                     }
 
                     if let feedback {
@@ -484,22 +323,18 @@ struct OwnerAnnouncementsView: View {
                     }
 
                     Button {
-                        publish()
+                        publishLocal()
                     } label: {
                         HStack(spacing: 8) {
-                            if isSending {
-                                ProgressView().tint(.white)
-                            } else {
-                                Image(systemName: "paperplane.fill")
-                            }
-                            Text(isSending ? "Pubblicazione…" : "Pubblica su tutti gli utenti")
+                            Image(systemName: "doc.on.doc")
+                            Text("Salva localmente")
                         }
                     }
                     .buttonStyle(ABTPrimaryButtonStyle())
-                    .disabled(isSending || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                     if !store.announcements.isEmpty {
-                        Text("Già pubblicati")
+                        Text("Già salvati")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Palette.textSecondary)
                             .padding(.top, 6)
@@ -523,20 +358,19 @@ struct OwnerAnnouncementsView: View {
                             .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                     }
+
+                    Button("Chiudi") { dismiss() }
+                        .buttonStyle(ABTSecondaryButtonStyle())
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 26)
             }
         }
-        .onChange(of: pickerItem) { _, item in
-            guard let item else { return }
-            Task {
-                if let data = try? await item.loadTransferable(type: Data.self), let uiImage = UIImage(data: data) {
-                    withAnimation(Motion.gentle) {
-                        image = uiImage
-                    }
-                }
-            }
+        .onChange(of: title) { _, value in
+            if value.count > 100 { title = String(value.prefix(100)) }
+        }
+        .onChange(of: message) { _, value in
+            if value.count > 600 { message = String(value.prefix(600)) }
         }
     }
 
@@ -556,58 +390,43 @@ struct OwnerAnnouncementsView: View {
         }
     }
 
-    private func publish() {
+    private func publishLocal() {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanBody = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        let effectiveKey = (savedKey ?? key).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard effectiveKey.count >= 8 else {
-            feedback = "La chiave di pubblicazione deve avere almeno 8 caratteri."
+        guard cleanTitle.count >= 3, cleanBody.count >= 3 else {
+            feedback = "Titolo e messaggio devono avere almeno 3 caratteri."
             isError = true
             return
         }
-        isSending = true
-        feedback = nil
-        Task {
-            do {
-                if savedKey == nil {
-                    try await AnnouncementService.claim(key: effectiveKey)
-                    Keychain.saveSecret(effectiveKey, for: AnnouncementService.ownerKeyAccount)
-                    savedKey = effectiveKey
-                }
-                var imageURL: String?
-                if let image {
-                    imageURL = try await AnnouncementService.upload(image: image, key: effectiveKey)
-                }
-                let expiresAt = durationDays > 0
-                    ? Date().addingTimeInterval(Double(durationDays) * 86400)
-                    : nil
-                let published = try await AnnouncementService.publish(
-                    key: effectiveKey,
-                    title: cleanTitle,
-                    body: cleanBody,
-                    imageURL: imageURL,
-                    expiresAt: expiresAt
-                )
-                store.announcements.insert(published, at: 0)
-                title = ""
-                message = ""
-                self.image = nil
-                pickerItem = nil
-                key = ""
-                feedback = "News pubblicata: è visibile a tutti gli utenti dell'app."
-                isError = false
-                Haptics.success()
-            } catch {
-                feedback = error.localizedDescription
-                isError = true
-                Haptics.warning()
-            }
-            isSending = false
-        }
+
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        let expiry = durationDays > 0
+            ? formatter.string(from: Date().addingTimeInterval(Double(durationDays) * 86_400))
+            : nil
+
+        let item = Announcement(
+            id: UUID().uuidString,
+            title: cleanTitle,
+            body: cleanBody,
+            image_url: nil,
+            created_at: formatter.string(from: Date()),
+            expires_at: expiry
+        )
+
+        var items = store.announcements
+        items.insert(item, at: 0)
+        store.saveLocalAnnouncements(items)
+
+        title = ""
+        message = ""
+        feedback = "News salvata localmente."
+        isError = false
+        Haptics.success()
     }
 }
 
-// MARK: - Image resize
+// MARK: - Image resize (mantenuto per compatibilità)
 
 extension UIImage {
     func scaled(maxSide: CGFloat) -> UIImage {

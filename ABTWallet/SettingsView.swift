@@ -9,7 +9,6 @@ struct SettingsView: View {
 
     @State private var showEditProfile = false
     @State private var showChangePassword = false
-    @State private var showRecovery = false
     @State private var showWatch = false
     @State private var showDeleteAccount = false
     @State private var showDisconnect = false
@@ -34,6 +33,7 @@ struct SettingsView: View {
     @State private var showTradingTools = false
     @State private var showSocialTools = false
     @State private var showDataManagement = false
+    @State private var showClearPortfolio = false
     @State private var showSounds = false
     @State private var showNotifications = false
     @State private var showOwnerNews = false
@@ -67,9 +67,6 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showChangePassword) {
             ChangePasswordView().environmentObject(store)
-        }
-        .sheet(isPresented: $showRecovery) {
-            AccountRecoveryView().environmentObject(store)
         }
         .sheet(isPresented: $showOwnerNews) {
             OwnerAnnouncementsView().environmentObject(store)
@@ -125,6 +122,9 @@ struct SettingsView: View {
         .sheet(isPresented: $showDataManagement) {
             DataManagementView().environmentObject(store)
         }
+        .sheet(isPresented: $showClearPortfolio) {
+            ClearPortfolioView().environmentObject(store)
+        }
         .sheet(isPresented: $showSounds) {
             UISoundSettingsView()
         }
@@ -153,7 +153,7 @@ struct SettingsView: View {
             Text(importMessage ?? "")
         }
         .onChange(of: backgroundItem) { _, item in
-            guard let item = item else { return }
+            guard let item else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
                     store.setBackgroundImage(image)
@@ -166,7 +166,7 @@ struct SettingsView: View {
             }
             Button("Annulla", role: .cancel) {}
         } message: {
-            Text("Vengono cancellati profilo, portafoglio, carte e backup sul server. L'operazione non si può annullare.")
+            Text("Vengono cancellati profilo, portafoglio, carte e dati locali. L'operazione non si può annullare.")
         }
         .alert("Disconnetti questo iPhone?", isPresented: $showDisconnect) {
             Button("Disconnetti", role: .destructive) {
@@ -174,7 +174,7 @@ struct SettingsView: View {
             }
             Button("Annulla", role: .cancel) {}
         } message: {
-            Text("I dati vengono eliminati da questo iPhone ma il backup resta sul server: per rientrare usa “Ho già un account” con il codice via email.")
+            Text("I dati vengono eliminati da questo iPhone.")
         }
         .alert("Operazione non riuscita", isPresented: Binding(
             get: { accountActionError != nil },
@@ -249,13 +249,7 @@ struct SettingsView: View {
                 showChangePassword = true
             }
             divider
-            SettingsRow(icon: "envelope.badge", title: "Recupera password o codice", trailing: "Email") {
-                showRecovery = true
-            }
-            divider
-            SettingsRow(icon: "externaldrive.badge.checkmark", title: "Account sul server", trailing: accountSyncLabel) {
-                Task { await store.syncAccount() }
-            }
+            // Rimosso: recupero password via email (server)
             divider
             SettingsRow(icon: "lock.square", title: "PIN pagamenti", trailing: store.hasPaymentPIN ? "Attivo" : "No") {
                 showPaymentPin = true
@@ -431,8 +425,8 @@ struct SettingsView: View {
             divider
             Toggle(isOn: Binding(
                 get: { store.dailySummary },
-                set: { store.setDailySummary($0) }
-            )) {
+                set: { store.setDailySummary($0)
+            }) ) {
                 HStack(spacing: 12) {
                     Image(systemName: "bell.badge")
                         .font(.system(size: 15))
@@ -474,8 +468,8 @@ struct SettingsView: View {
             divider
             Toggle(isOn: Binding(
                 get: { store.newsNotificationsEnabled },
-                set: { store.setNewsNotifications($0) }
-            )) {
+                set: { store.setNewsNotifications($0)
+            }) ) {
                 HStack(spacing: 12) {
                     Image(systemName: "newspaper")
                         .font(.system(size: 15))
@@ -508,6 +502,11 @@ struct SettingsView: View {
             divider
             SettingsRow(icon: "person.3.fill", title: "Social") {
                 showSocialTools = true
+            }
+            divider
+            SettingsRow(icon: "trash.fill", title: "Svuota portafoglio", trailing: "\(store.positions.count) asset") {
+                showClearPortfolio = true
+                Haptics.warning()
             }
             divider
             SettingsRow(icon: "trash.slash", title: "Gestisci dati") {
@@ -640,30 +639,15 @@ struct SettingsView: View {
 
     // MARK: Account
 
-    /// Cancella account e backup sul server, poi i dati di questo iPhone.
+    /// Elimina account e dati locali. Non c'è più salvataggio sul server.
     private func deleteAccount() {
-        let email = store.profile.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        Task {
-            do {
-                if !email.isEmpty {
-                    try await AccountSyncService.deleteAccount(email: email)
-                }
-                await MainActor.run {
-                    AccountSyncService.forgetToken()
-                    store.resetAll()
-                    dismiss()
-                    Haptics.success()
-                }
-            } catch {
-                await MainActor.run {
-                    accountActionError = (error as? AccountSyncService.Failure)?.message
-                        ?? "Eliminazione non riuscita. Controlla la connessione e riprova."
-                }
-            }
-        }
+        AccountSyncService.forgetToken()
+        store.resetAll()
+        dismiss()
+        Haptics.success()
     }
 
-    /// Scollega solo questo iPhone: il backup sul server resta.
+    /// Scollega dati locali (non c'è più server da disconnettere).
     private func disconnect() {
         AccountSyncService.forgetToken()
         store.resetAll()
@@ -685,13 +669,6 @@ struct SettingsView: View {
 
     private var divider: some View {
         Rectangle().fill(Palette.stroke).frame(height: 1)
-    }
-
-    private var accountSyncLabel: String {
-        if store.profile.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Serve un'email" }
-        if store.accountSyncError != nil { return "Da riprovare" }
-        if store.accountSyncedAt != nil { return "Salvato" }
-        return "In attesa"
     }
 
     private var lockLabel: String {
@@ -856,10 +833,6 @@ struct EditProfileView: View {
     @State private var image: UIImage?
     @State private var error: String?
 
-    private var isOwnerEmail: Bool {
-        return email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == Profile.ownerEmail
-    }
-
     private var tagColors: [UInt32] {
         return [0xFF3B30, 0xFFB300, 0x0A84FF, 0x30D158, 0xBF5AF2]
     }
@@ -915,7 +888,7 @@ struct EditProfileView: View {
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
                     }
 
-                    if isOwnerEmail {
+                    if tag.isEmpty == false {
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(spacing: 6) {
                                 Text("Tag del profilo")
@@ -972,7 +945,8 @@ struct EditProfileView: View {
                         }
                         store.updateUsername(name)
                         store.updateEmail(cleanEmail)
-                        if isOwnerEmail {
+                        if !tag.isEmpty {
+                            store.setOwnerTagColor(tagColor)
                             store.updateOwnerTag(tag)
                         }
                         if let image = image {
