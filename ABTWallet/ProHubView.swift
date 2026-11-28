@@ -15,6 +15,7 @@ struct ProHubView: View {
                     paymentsSection
                     identitySection
                     securitySection
+                    toolsSection
                     intelligenceSection
                     reportingSection
                     designSection
@@ -149,6 +150,34 @@ struct ProHubView: View {
                 ProToolRow(icon: "arrow.uturn.backward.circle.fill", title: "Rimborsi",
                            subtitle: "Storni con ripristino del saldo",
                            badge: "\(store.payments.count)", tint: Color(hex: 0xF2542D))
+            }
+        }
+    }
+
+    private var toolsSection: some View {
+        ProSection(title: "Strumenti", subtitle: "Codici e link") {
+            NavigationLink { ProMCCView() } label: {
+                ProToolRow(icon: "number.square.fill", title: "Catalogo MCC",
+                           subtitle: "Categorie esercente delle reti di pagamento",
+                           badge: "MCC", tint: Color(hex: 0x2FA4D8))
+            }
+            divider
+            NavigationLink { ProBINBatchView() } label: {
+                ProToolRow(icon: "square.stack.3d.up.fill", title: "BIN in blocco",
+                           subtitle: "Verifica più carte in una sola analisi",
+                           badge: "MAX 20", tint: Color(hex: 0xF2542D))
+            }
+            divider
+            NavigationLink { ProPayLinkView() } label: {
+                ProToolRow(icon: "qrcode", title: "Link di pagamento",
+                           subtitle: "QR con importo e causale",
+                           badge: "QR", tint: Color(hex: 0x1E9E6A))
+            }
+            divider
+            NavigationLink { ProSecurityScoreView() } label: {
+                ProToolRow(icon: "shield.checkered", title: "Punteggio sicurezza",
+                           subtitle: "Controlla la configurazione dell'app",
+                           badge: "AUDIT", tint: Color(hex: 0x8B5CF6))
             }
         }
     }
