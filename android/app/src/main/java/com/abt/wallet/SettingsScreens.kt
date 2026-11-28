@@ -334,7 +334,7 @@ fun PlansScreen() {
                             Text("Piano attivo", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Palette.positive)
                         } else {
                             ABTButton("Attiva ${plan.name}", "⭐") {
-                                Store.setPlan(plan.id)
+                                Store.updatePlan(plan.id)
                                 toast(context, "Piano ${plan.name} attivato")
                             }
                         }

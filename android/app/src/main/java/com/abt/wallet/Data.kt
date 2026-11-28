@@ -492,7 +492,7 @@ object Store {
         persist()
     }
 
-    fun setPlan(value: String) {
+    fun updatePlan(value: String) {
         plan = value
         persist()
     }
