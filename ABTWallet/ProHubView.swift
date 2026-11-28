@@ -13,6 +13,8 @@ struct ProHubView: View {
                     hero
                     metrics
                     paymentsSection
+                    identitySection
+                    securitySection
                     intelligenceSection
                     reportingSection
                     designSection
@@ -93,10 +95,60 @@ struct ProHubView: View {
                            badge: "OCR", tint: Palette.positive)
             }
             divider
+            NavigationLink { ProVisionView() } label: {
+                ProToolRow(icon: "camera.macro", title: "Riconoscimento visivo",
+                           subtitle: "Core ML propone la categoria dalla foto",
+                           badge: "AI", tint: Color(hex: 0x8B5CF6))
+            }
+            divider
             NavigationLink { ProBINView() } label: {
                 ProToolRow(icon: "shield.lefthalf.filled", title: "BIN Intelligence",
                            subtitle: "Banca, paese e tipo da 6 cifre",
                            badge: "26 MB", tint: Color(hex: 0xF2542D))
+            }
+        }
+    }
+
+    private var identitySection: some View {
+        ProSection(title: "Bonifici", subtitle: "SEPA, IBAN e sportelli") {
+            NavigationLink { ProIBANView() } label: {
+                ProToolRow(icon: "checkmark.shield.fill", title: "IBAN & BIC",
+                           subtitle: "Checksum mod-97, paese e banca emittente",
+                           badge: "SEPA", tint: Color(hex: 0x1E9E6A))
+            }
+            divider
+            NavigationLink { ProBatchPayoutView() } label: {
+                ProToolRow(icon: "list.bullet.rectangle", title: "Pagamenti in blocco",
+                           subtitle: "Più bonifici validati ed eseguiti insieme",
+                           badge: "CSV", tint: Color(hex: 0x2D6BFF))
+            }
+            divider
+            NavigationLink { ProATMView() } label: {
+                ProToolRow(icon: "mappin.and.ellipse", title: "Sportelli & ATM",
+                           subtitle: "Database città mondiale offline",
+                           badge: "OFF", tint: Color(hex: 0xE0A030))
+            }
+        }
+    }
+
+    private var securitySection: some View {
+        ProSection(title: "Sicurezza", subtitle: "Codici, documenti, rimborsi") {
+            NavigationLink { ProTOTPView() } label: {
+                ProToolRow(icon: "lock.shield.fill", title: "Autenticatore TOTP",
+                           subtitle: "Codici a 6 cifre generati on-device",
+                           badge: "2FA", tint: Color(hex: 0x8B5CF6))
+            }
+            divider
+            NavigationLink { ProDocVaultView() } label: {
+                ProToolRow(icon: "folder.fill.badge.plus", title: "Archivio documenti",
+                           subtitle: "Scansione e ricerca nel testo con Vision",
+                           badge: "OCR", tint: Palette.positive)
+            }
+            divider
+            NavigationLink { ProRefundView() } label: {
+                ProToolRow(icon: "arrow.uturn.backward.circle.fill", title: "Rimborsi",
+                           subtitle: "Storni con ripristino del saldo",
+                           badge: "\(store.payments.count)", tint: Color(hex: 0xF2542D))
             }
         }
     }
