@@ -395,8 +395,8 @@ struct SettingsView: View {
             SettingsRow(
                 icon: subs.effective.icon,
                 title: "Piano \(subs.effective.title)",
-                subtitle: subs.ownerUnlocked ? "Owner: Max sbloccato in automatico" : subs.effective.tagline,
-                trailing: subs.ownerUnlocked ? "OWNER" : "Gestisci"
+                trailing: subs.ownerUnlocked ? "OWNER" : "Gestisci",
+                subtitle: subs.ownerUnlocked ? "Owner: Max sbloccato in automatico" : subs.effective.tagline
             ) {
                 showPlans = true
             }
