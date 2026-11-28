@@ -379,7 +379,7 @@ struct SectionHeader: View {
     var body: some View {
         HStack(spacing: 4) {
             Text(L10n.t(title))
-                .font(.system(size: 19, weight: .bold))
+                .font(.pro(19, .bold))
                 .foregroundStyle(Palette.text)
             if action != nil {
                 Image(systemName: "chevron.right")
@@ -589,8 +589,8 @@ struct SettingsCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(L10n.t(title).uppercased())
-                .font(.system(size: 11, weight: .bold))
-                .tracking(1.2)
+                .font(.proMono(9.5, .bold))
+                .tracking(1.4)
                 .foregroundStyle(Palette.textTertiary)
                 .padding(.bottom, 8)
             VStack(alignment: .leading, spacing: 0) {
@@ -622,11 +622,11 @@ struct SettingsRow: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t(title))
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.pro(13.5, .medium))
                         .foregroundStyle(Palette.text)
                     if let subtitle {
                         Text(L10n.t(subtitle))
-                            .font(.system(size: 10))
+                            .font(.pro(9.5))
                             .foregroundStyle(Palette.textTertiary)
                             .lineLimit(1)
                     }
@@ -634,7 +634,7 @@ struct SettingsRow: View {
                 Spacer()
                 if let trailing = trailing {
                     Text(L10n.t(trailing))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.proMono(11, .semibold))
                         .foregroundStyle(Palette.textSecondary)
                 }
                 Image(systemName: "chevron.right")

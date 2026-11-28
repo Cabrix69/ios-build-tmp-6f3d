@@ -38,6 +38,7 @@ struct SettingsView: View {
     @State private var showSounds = false
     @State private var showNotifications = false
     @State private var showLab = false
+    @State private var showPro = false
     @State private var showOwnerNews = false
     @State private var showGlobalRanking = false
     @State private var showLanguage = false
@@ -58,6 +59,7 @@ struct SettingsView: View {
                     AppIconCard()
                     preferencesCard
                     labCard
+                    proCard
                     dataCard
                     aboutCard
                 }
@@ -139,6 +141,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showLab) {
             LabHubView().environmentObject(store)
+        }
+        .sheet(isPresented: $showPro) {
+            ProHubView().environmentObject(store)
         }
         .sheet(isPresented: $showShare) {
             if let url = exportURL {
@@ -382,6 +387,22 @@ struct SettingsView: View {
             divider
             SettingsRow(icon: "sparkles", title: "Pagamenti, owner, sicurezza", subtitle: "Tutto offline, salvato su questo iPhone") {
                 showLab = true
+            }
+        }
+    }
+
+    private var proCard: some View {
+        SettingsCard(title: "ABT Pro") {
+            SettingsRow(icon: "creditcard.and.123", title: "Terminale e circuiti", subtitle: "Visa, Mastercard, Amex, UnionPay e altri") {
+                showPro = true
+            }
+            divider
+            SettingsRow(icon: "doc.text.viewfinder", title: "Ricevute, BIN e report PDF", subtitle: "OCR on-device e database BIN incluso") {
+                showPro = true
+            }
+            divider
+            SettingsRow(icon: "chart.xyaxis.line", title: "Analytics e studio grafico", trailing: "PRO") {
+                showPro = true
             }
         }
     }

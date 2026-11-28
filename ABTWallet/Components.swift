@@ -11,7 +11,13 @@ struct CoinBadge: View {
     var body: some View {
         ZStack {
             Circle().fill(Palette.cardAlt)
-            if let url = URL(string: imageURL), !imageURL.isEmpty {
+            if let logo = CoinBadge.bundledLogo(symbol) {
+                // Logo incluso nell'app: compare subito, anche senza rete.
+                Image(uiImage: logo)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.12)
+            } else if let url = URL(string: imageURL), !imageURL.isEmpty {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
                         image
@@ -28,6 +34,12 @@ struct CoinBadge: View {
         }
         .frame(width: size, height: size)
         .overlay(Circle().stroke(Palette.stroke, lineWidth: 1))
+    }
+
+    static func bundledLogo(_ symbol: String) -> UIImage? {
+        let clean = symbol.lowercased().filter { $0.isLetter || $0.isNumber }
+        guard !clean.isEmpty else { return nil }
+        return UIImage(named: "coin_" + clean)
     }
 
     private var fallback: some View {
