@@ -683,7 +683,7 @@ private fun SessionsTool() {
                 ListRow(session.first, session.second, if (session.third) "Ora" else "Chiudi", "📱")
                 Divider2()
             }
-            ABTButton("Chiudi le altre sessioni", "✕", Palette.negative) {}
+            ABTButton("Chiudi le altre sessioni", "✕", tint = Palette.negative) {}
         }
     }
 }

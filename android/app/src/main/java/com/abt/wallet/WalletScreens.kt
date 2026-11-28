@@ -410,7 +410,7 @@ fun PaymentDetailScreen(id: String) {
 
             ABTButton(I18n.t("Anteprima ricevuta"), "📄") { showReceipt = true }
             if (!payment.refunded) {
-                ABTButton(I18n.t("Rimborsa"), "↩", Palette.negative) {
+                ABTButton(I18n.t("Rimborsa"), "↩", tint = Palette.negative) {
                     Store.refund(payment.id)
                 }
             }
@@ -422,7 +422,7 @@ fun PaymentDetailScreen(id: String) {
         }
     }
 
-    if (showReceipt) {
+    if (showReceipt && payment != null) {
         val receipt = ReceiptData.fromPayment(payment)
         ReceiptSheet(receipt) { showReceipt = false }
     }
@@ -744,7 +744,7 @@ fun TapToPayScreen() {
                     }
                 }
                 if (phase == 2) {
-                    ABTButton(I18n.t("Anteprima ricevuta"), "🧾", Palette.positive) { phase = 3 }
+                    ABTButton(I18n.t("Anteprima ricevuta"), "🧾", tint = Palette.positive) { phase = 3 }
                 }
             }
 
