@@ -22,9 +22,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.42</string>
+	<string>2.43</string>
 	<key>CFBundleVersion</key>
-	<string>61</string>
+	<string>62</string>
 	<key>NFCReaderUsageDescription</key>
 	<string>Legge i tag NFC con le richieste di pagamento del portafoglio.</string>
 	<key>NSFaceIDUsageDescription</key>
