@@ -1,0 +1,74 @@
+import SwiftUI
+
+// MARK: - Hub del laboratorio
+
+struct LabHubView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    hero
+                    LabBatch1Section()
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 34)
+            }
+            .background(Palette.screenGradient.ignoresSafeArea())
+            .navigationTitle("ABT Lab")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(Palette.textSecondary)
+                            .frame(width: 30, height: 30)
+                            .abtGlass(Circle(), interactive: true)
+                    }
+                    .buttonStyle(ABTPressableStyle())
+                }
+            }
+        }
+        .tint(Palette.accentBright)
+    }
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Palette.accentGradient)
+                        .frame(width: 48, height: 48)
+                    Image(systemName: "flask.fill")
+                        .font(.system(size: 21, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("ABT Lab")
+                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Palette.text)
+                    Text("Funzioni sperimentali, tutte offline")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.textSecondary)
+                }
+                Spacer()
+            }
+            HStack(spacing: 8) {
+                LabTag(text: "100 FUNZIONI", color: Palette.accentBright)
+                LabTag(text: "NESSUN SERVER", color: Palette.positive)
+                LabTag(text: "OWNER+", color: Color(hex: 0xFFB020))
+            }
+            LabNote(text: "Ogni funzione salva i suoi dati solo su questo iPhone. Nessuna richiesta di rete, nessun account esterno.")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .abtCard()
+    }
+}

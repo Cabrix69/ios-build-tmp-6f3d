@@ -37,6 +37,7 @@ struct SettingsView: View {
     @State private var showClearPortfolio = false
     @State private var showSounds = false
     @State private var showNotifications = false
+    @State private var showLab = false
     @State private var showOwnerNews = false
     @State private var showGlobalRanking = false
     @State private var showLanguage = false
@@ -56,6 +57,7 @@ struct SettingsView: View {
                     appearanceCard
                     AppIconCard()
                     preferencesCard
+                    labCard
                     dataCard
                     aboutCard
                 }
@@ -134,6 +136,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showNotifications) {
             NotificationStatusView().environmentObject(store)
+        }
+        .sheet(isPresented: $showLab) {
+            LabHubView().environmentObject(store)
         }
         .sheet(isPresented: $showShare) {
             if let url = exportURL {
@@ -365,6 +370,18 @@ struct SettingsView: View {
                         .foregroundStyle(Palette.negative)
                 }
                 .padding(.vertical, 10)
+            }
+        }
+    }
+
+    private var labCard: some View {
+        SettingsCard(title: "ABT Lab") {
+            SettingsRow(icon: "flask.fill", title: "Funzioni sperimentali", trailing: "100") {
+                showLab = true
+            }
+            divider
+            SettingsRow(icon: "sparkles", title: "Pagamenti, owner, sicurezza", subtitle: "Tutto offline, salvato su questo iPhone") {
+                showLab = true
             }
         }
     }
