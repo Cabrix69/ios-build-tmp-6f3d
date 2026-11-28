@@ -36,10 +36,10 @@ struct AccountRecoveryView: View {
                     header
 
                     switch step {
-                    case "email":   emailStep
                     case "code":    codeStep
                     case "reset":   resetStep
                     case "done":    doneStep
+                    default:        emailStep
                     }
                 }
                 .padding(.horizontal, 20)
@@ -83,6 +83,7 @@ struct AccountRecoveryView: View {
         case "code":    return "Inserisci il codice"
         case "reset":   return isRecover ? "Scegli il codice di sblocco" : "Scegli un nuovo codice"
         case "done":    return isRecover ? "Accesso ripristinato" : "Codice aggiornato"
+        default:        return "Recupera accesso"
         }
     }
 
@@ -98,6 +99,8 @@ struct AccountRecoveryView: View {
             return isRecover
                 ? "Puoi entrare nell'app con il nuovo codice."
                 : "Il codice di ABT Wallet è stato aggiornato."
+        default:
+            return ""
         }
     }
 
@@ -153,7 +156,7 @@ struct AccountRecoveryView: View {
 
     private var codeStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Abbiamo generato un codice a 6 cifre locale per \\(email).")
+            Text("Abbiamo generato un codice a 6 cifre locale per \(email).")
                 .font(.system(size: 12))
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -189,7 +192,7 @@ struct AccountRecoveryView: View {
             .opacity(isWorking || code.count != 6 ? 0.5 : 1)
 
             HStack {
-                Button(cooldown > 0 ? "Genera di nuovo tra \\(cooldown)s" : "Genera nuovo codice") {
+                Button(cooldown > 0 ? "Genera di nuovo tra \(cooldown)s" : "Genera nuovo codice") {
                     generateNewCode()
                 }
                 .font(.system(size: 12, weight: .semibold))
@@ -316,6 +319,15 @@ struct AccountRecoveryView: View {
         isWorking = true
         step = "code"
         isWorking = false
+        cooldown = 45
+        Haptics.success()
+        startCooldown()
+    }
+
+    private func generateNewCode() {
+        guard cooldown == 0 else { return }
+        code = ""
+        error = nil
         cooldown = 45
         Haptics.success()
         startCooldown()
