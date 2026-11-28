@@ -108,7 +108,7 @@ struct ContactPickerView: UIViewControllerRepresentable {
         Coordinator(onPick: onPick)
     }
 
-    final class Coordinator: NSObject, CNContactPickerViewControllerDelegate {
+    final class Coordinator: NSObject, CNContactPickerDelegate {
         let onPick: (String, String) -> Void
 
         init(onPick: @escaping (String, String) -> Void) {
@@ -399,8 +399,7 @@ struct ABTPaymentIntent: AppIntent {
 }
 
 struct ABTShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        [
+    static var appShortcuts: [AppShortcut] = [
         AppShortcut(
             intent: ABTBalanceIntent(),
             phrases: ["Qual è il saldo di ABT Wallet", "Saldo ABT Wallet"],
@@ -413,8 +412,7 @@ struct ABTShortcuts: AppShortcutsProvider {
             shortTitle: "Registra spesa",
             systemImageName: "creditcard"
         )
-        ]
-    }
+    ]
 }
 
 // MARK: - Handoff
