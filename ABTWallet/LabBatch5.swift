@@ -88,6 +88,7 @@ struct LabCardStudioView: View {
                 if shine {
                     LinearGradient(colors: [.white.opacity(0), .white.opacity(0.22), .white.opacity(0)], startPoint: .topLeading, endPoint: .bottomTrailing)
                         .rotationEffect(.degrees(18))
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .allowsHitTesting(false)
                 }
             }
@@ -356,8 +357,8 @@ struct LabVirtualCardView: View {
 
 struct LabFreezeScheduleView: View {
     @State private var enabled = Lab.flag("freezeSchedule")
-    @State private var startHour = Int(Lab.number("freezeStart") == 0 ? 23 : Lab.number("freezeStart"))
-    @State private var endHour = Int(Lab.number("freezeEnd") == 0 ? 7 : Lab.number("freezeEnd"))
+    @State private var startHour = Int(Lab.has("freezeStart") ? Lab.number("freezeStart") : 23)
+    @State private var endHour = Int(Lab.has("freezeEnd") ? Lab.number("freezeEnd") : 7)
 
     private var isFrozenNow: Bool {
         let hour = Calendar.current.component(.hour, from: Date())

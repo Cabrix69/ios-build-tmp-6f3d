@@ -37,6 +37,8 @@ struct LabRequestPayView: View {
     @State private var note = ""
     @State private var currencyCode = "USD"
     @State private var code = ""
+    @State private var generatedAmount: Double = 0
+    @State private var generatedCurrency = "USD"
     @State private var items: [String] = Lab.list("payRequests")
 
     private let currencies = ["USD", "EUR", "GBP", "CHF"]
@@ -63,6 +65,8 @@ struct LabRequestPayView: View {
                 LabField(title: "Causale", text: $note, placeholder: "Cena, affitto, regalo…")
                 LabButton(title: "Genera richiesta", icon: "qrcode", enabled: amount > 0) {
                     code = "ABT-" + LabGen.groupedCode(8)
+                    generatedAmount = amount
+                    generatedCurrency = currencyCode
                     let entry = code + "|" + String(format: "%.2f", amount) + "|" + (note.isEmpty ? "Senza causale" : note) + "|" + currencyCode + "|" + LabDate.stamp() + "|In attesa"
                     items.insert(entry, at: 0)
                     Lab.setList(items, "payRequests")
@@ -74,7 +78,7 @@ struct LabRequestPayView: View {
                     HStack {
                         Spacer()
                         Group {
-                            if let image = LabQR.image("abt:pay?code=" + code + "&amount=" + String(format: "%.2f", amount)) {
+                            if let image = LabQR.image("abt:pay?code=" + code + "&amount=" + String(format: "%.2f", generatedAmount)) {
                                 Image(uiImage: image)
                                     .interpolation(.none)
                                     .resizable()
@@ -93,7 +97,7 @@ struct LabRequestPayView: View {
                         .font(.system(size: 17, weight: .bold, design: .monospaced))
                         .foregroundStyle(Palette.text)
                         .frame(maxWidth: .infinity)
-                    Text(Fmt.currency(amount, code: currencyCode, decimals: 2))
+                    Text(Fmt.currency(generatedAmount, code: generatedCurrency, decimals: 2))
                         .font(.system(size: 22, weight: .heavy, design: .rounded))
                         .foregroundStyle(Palette.accentBright)
                         .frame(maxWidth: .infinity)
@@ -101,7 +105,7 @@ struct LabRequestPayView: View {
                         LabSmallButton(title: "Copia codice", icon: "doc.on.doc") {
                             LabClipboard.copy(code)
                         }
-                        LabShareRow(text: "Richiesta ABT " + code + " · " + Fmt.currency(amount, code: currencyCode, decimals: 2) + (note.isEmpty ? "" : " · " + note))
+                        LabShareRow(text: "Richiesta ABT " + code + " · " + Fmt.currency(generatedAmount, code: generatedCurrency, decimals: 2) + (note.isEmpty ? "" : " · " + note))
                         Spacer()
                     }
                 }
@@ -315,6 +319,9 @@ struct LabInstallmentsView: View {
                 }
             }
         }
+        .onAppear {
+            if paid > count { paid = count }
+        }
     }
 }
 
@@ -413,7 +420,8 @@ struct LabGiftCardView: View {
                             currency: "USD",
                             last4: "GIFT",
                             merchant: "Carta regalo ABT",
-                            category: PaymentCategory.other.rawValue
+                            category: PaymentCategory.other.rawValue,
+                            debitUSD: 0
                         )
                         message = "Pagamento eseguito con la carta regalo."
                         Haptics.success()
@@ -454,6 +462,7 @@ struct LabEscrowView: View {
                     ].joined(separator: "|")
                     items.insert(entry, at: 0)
                     Lab.setList(items, "escrows")
+                    store.addCash(-amount, note: "Blocco escrow" + (party.isEmpty ? "" : " · " + party))
                     amount = 200
                     party = ""
                     note = ""
@@ -510,6 +519,12 @@ struct LabEscrowView: View {
         updated[index] = parts.joined(separator: "|")
         items = updated
         Lab.setList(updated, "escrows")
+        let held = Double(parts[1]) ?? 0
+        if status == "Rilasciato" {
+            store.addCash(held, note: "Rilascio escrow")
+        } else if status == "Rimborsato" {
+            store.addCash(held, note: "Rimborso escrow")
+        }
         Haptics.success()
     }
 }

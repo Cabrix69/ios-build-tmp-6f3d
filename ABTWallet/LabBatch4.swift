@@ -32,12 +32,13 @@ struct LabBatch4Section: View {
 
 struct LabRebalanceView: View {
     @EnvironmentObject private var store: AppStore
+    @State private var weights: [String: Double] = [:]
 
     private var assets: [Position] { Array(store.sortedPositions.prefix(6)) }
     private var total: Double { store.portfolioValue }
 
     private var targets: [String: Double] {
-        let raw = assets.map { asset in (asset.coinID, Lab.number("rebalance." + asset.coinID)) }
+        let raw = assets.map { asset in (asset.coinID, weights[asset.coinID] ?? 0) }
         let sum = raw.reduce(0) { $0 + $1.1 }
         guard sum > 0 else { return [:] }
         var result: [String: Double] = [:]
@@ -66,8 +67,11 @@ struct LabRebalanceView: View {
                     }
                     Slider(
                         value: Binding(
-                            get: { Lab.number("rebalance." + asset.coinID) },
-                            set: { Lab.setNumber($0, "rebalance." + asset.coinID) }
+                            get: { weights[asset.coinID] ?? 0 },
+                            set: { value in
+                                weights[asset.coinID] = value
+                                Lab.setNumber(value, "rebalance." + asset.coinID)
+                            }
                         ),
                         in: 0...100,
                         step: 1
@@ -103,6 +107,11 @@ struct LabRebalanceView: View {
                     LabStat(label: "Da comprare", value: Fmt.currency(buys, code: "USD", decimals: 2), tint: Palette.positive)
                     LabStat(label: "Valore totale", value: Fmt.currency(total, code: "USD", decimals: 2))
                 }
+            }
+        }
+        .onAppear {
+            for asset in assets where weights[asset.coinID] == nil {
+                weights[asset.coinID] = Lab.number("rebalance." + asset.coinID)
             }
         }
     }

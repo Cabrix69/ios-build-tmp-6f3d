@@ -462,7 +462,7 @@ struct LabUsageStatsView: View {
         LabScreen(title: "Statistiche d'uso", subtitle: "Quanto usi l'app, senza alcun tracciamento esterno.") {
             LabBox(title: "Utilizzo", icon: "chart.bar.fill") {
                 LabStatRow {
-                    LabStat(label: "Aperture", value: "\(launches)", tint: Palette.accentBright)
+                    LabStat(label: "Visite", value: "\(launches)", tint: Palette.accentBright)
                     LabStat(label: "Giorni", value: "\(memberDays)")
                     LabStat(label: "Eventi", value: "\(store.payments.count + store.conversions.count)")
                 }

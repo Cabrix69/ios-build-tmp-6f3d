@@ -24,6 +24,11 @@ enum Lab {
         return UserDefaults.standard.double(forKey: prefix + key)
     }
 
+    /// Vero solo se la chiave esiste: distingue un valore salvato da 0 da una chiave mai scritta.
+    static func has(_ key: String) -> Bool {
+        return UserDefaults.standard.object(forKey: prefix + key) != nil
+    }
+
     static func setNumber(_ value: Double, _ key: String) {
         UserDefaults.standard.set(value, forKey: prefix + key)
     }
