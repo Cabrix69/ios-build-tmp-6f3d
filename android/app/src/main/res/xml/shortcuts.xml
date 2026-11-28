@@ -4,8 +4,8 @@
         android:shortcutId="tap_to_pay"
         android:enabled="true"
         android:icon="@drawable/ic_launcher"
-        android:shortcutShortLabel="Tap to Pay"
-        android:shortcutLongLabel="Tap to Pay">
+        android:shortcutShortLabel="@string/shortcut_tap_short"
+        android:shortcutLongLabel="@string/shortcut_tap_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.abt.wallet"
@@ -16,8 +16,8 @@
         android:shortcutId="receipt"
         android:enabled="true"
         android:icon="@drawable/ic_launcher"
-        android:shortcutShortLabel="Ricevute"
-        android:shortcutLongLabel="Ricevute e scontrini">
+        android:shortcutShortLabel="@string/shortcut_receipts_short"
+        android:shortcutLongLabel="@string/shortcut_receipts_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.abt.wallet"

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ABT Wallet</string>
+    <string name="shortcut_tap_short">Tap to Pay</string>
+    <string name="shortcut_tap_long">Tap to Pay</string>
+    <string name="shortcut_receipts_short">Ricevute</string>
+    <string name="shortcut_receipts_long">Ricevute e scontrini</string>
 </resources>
