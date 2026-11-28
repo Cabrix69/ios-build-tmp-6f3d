@@ -398,23 +398,6 @@ struct ABTPaymentIntent: AppIntent {
     }
 }
 
-struct ABTShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] = [
-        AppShortcut(
-            intent: ABTBalanceIntent(),
-            phrases: ["Qual è il saldo di ABT Wallet", "Saldo ABT Wallet"],
-            shortTitle: "Saldo",
-            systemImageName: "wallet.pass"
-        ),
-        AppShortcut(
-            intent: ABTPaymentIntent(),
-            phrases: ["Registra una spesa con ABT Wallet"],
-            shortTitle: "Registra spesa",
-            systemImageName: "creditcard"
-        )
-    ]
-}
-
 // MARK: - Handoff
 
 enum AppleHandoff {

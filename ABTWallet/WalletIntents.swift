@@ -82,5 +82,17 @@ struct ABTAppShortcuts: AppShortcutsProvider {
             shortTitle: "Converti",
             systemImageName: "arrow.left.arrow.right"
         )
+        AppShortcut(
+            intent: ABTBalanceIntent(),
+            phrases: ["Dimmi il saldo in \(.applicationName)"],
+            shortTitle: "Saldo",
+            systemImageName: "wallet.pass"
+        )
+        AppShortcut(
+            intent: ABTPaymentIntent(),
+            phrases: ["Registra una spesa in \(.applicationName)"],
+            shortTitle: "Registra spesa",
+            systemImageName: "creditcard"
+        )
     }
 }
