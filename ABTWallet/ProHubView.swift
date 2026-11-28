@@ -16,6 +16,7 @@ struct ProHubView: View {
                     identitySection
                     securitySection
                     toolsSection
+                    appleSection
                     intelligenceSection
                     reportingSection
                     designSection
@@ -190,6 +191,28 @@ struct ProHubView: View {
                 ProToolRow(icon: "shield.checkered", title: "Punteggio sicurezza",
                            subtitle: "Controlla la configurazione dell'app",
                            badge: "AUDIT", tint: Color(hex: 0x8B5CF6))
+            }
+        }
+    }
+
+    private var appleSection: some View {
+        ProSection(title: "Ecosistema Apple", subtitle: "Integrazioni native") {
+            NavigationLink { AppleEcosystemView() } label: {
+                ProToolRow(icon: "calendar", title: "Calendario e Promemoria",
+                           subtitle: "Eventi e scadenze con avvisi",
+                           badge: "NATIVO", tint: Color(hex: 0x2D6BFF))
+            }
+            divider
+            NavigationLink { AppleEcosystemView() } label: {
+                ProToolRow(icon: "mic.fill", title: "Voce, dettatura e Siri",
+                           subtitle: "Dettatura on-device e lettura saldo",
+                           badge: "AUDIO", tint: Color(hex: 0x1E9E6A))
+            }
+            divider
+            NavigationLink { AppleEcosystemView() } label: {
+                ProToolRow(icon: "map.fill", title: "Mappe, Messaggi, Email, Stampa",
+                           subtitle: "Condivisione e AirPrint del report",
+                           badge: "SHARE", tint: Color(hex: 0xF2542D))
             }
         }
     }
