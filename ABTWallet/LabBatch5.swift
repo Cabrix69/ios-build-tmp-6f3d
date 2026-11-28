@@ -32,7 +32,6 @@ struct LabBatch5Section: View {
 // MARK: 41 · Limite contactless
 
 struct LabContactlessLimitView: View {
-    @EnvironmentObject private var store: AppStore
     @State private var enabled = Lab.flag("contactlessEnabled")
     @State private var limit: Double = (Lab.number("contactlessLimit") == 0 ? 50 : Lab.number("contactlessLimit"))
 
