@@ -882,7 +882,7 @@ struct ContactlessPayView: View {
         Sound.paymentSuccess()
         Haptics.success()
         withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .authorized }
-        // Dissolvenza "tech" a pixel e moneta 3D che scorre in orizzontale.
+        // Dissolvenza "tech" a pixel e moneta 3D che sale in verticale.
         dissolveStart = Date()
         dissolve = true
         coinFlying = true
@@ -1000,8 +1000,8 @@ struct TechDissolveOverlay: View {
 
 // MARK: - Moneta 3D verso la fotocamera
 
-/// Moneta con l'immagine dell'asset che parte dal bordo della carta e scorre
-/// in orizzontale verso la fotocamera, senza zoom né dissolvenza.
+/// Moneta con l'immagine dell'asset che parte dal centro del bordo superiore
+/// della carta e sale in verticale verso la fotocamera, senza zoom né dissolvenza.
 struct CoinFlyView: View {
     let imageURL: String
     let symbol: String
@@ -1020,40 +1020,41 @@ struct CoinFlyView: View {
                     )
                 )
             Circle()
-                .stroke(Color.white.opacity(0.55), lineWidth: 3)
+                .stroke(Color.white.opacity(0.55), lineWidth: 2)
             Circle()
                 .stroke(Color(hex: 0x8A5A00).opacity(0.55), lineWidth: 1)
-                .padding(7)
+                .padding(5)
             if let image = logos.image(for: imageURL) {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
-                    .padding(14)
+                    .padding(10)
                     .clipShape(Circle())
             } else {
                 Text(String(symbol.prefix(4)))
-                    .font(.system(size: 30, weight: .black, design: .rounded))
+                    .font(.system(size: 20, weight: .black, design: .rounded))
                     .foregroundStyle(Color(hex: 0x3A2500))
             }
         }
-        .frame(width: 112, height: 112)
-        .shadow(color: Color.black.opacity(0.5), radius: 18, y: 12)
+        .frame(width: 76, height: 76)
+        .shadow(color: Color.black.opacity(0.5), radius: 12, y: 8)
     }
 
     var body: some View {
         GeometryReader { proxy in
+            let cardTop = (proxy.size.height - 205) / 2
             face
                 .rotation3DEffect(
                     .degrees(-14),
                     axis: (x: 0.25, y: 1, z: 0),
                     perspective: 0.3
                 )
-                // Parte dal bordo destro della carta, all'altezza del suo centro.
-                .position(x: proxy.size.width - 18, y: proxy.size.height * 0.5)
-                // Scorre in orizzontale fuori dallo schermo, a dimensione reale.
-                .offset(x: animate ? proxy.size.width + 40 : 0)
+                // Parte dal centro del bordo superiore della carta.
+                .position(x: proxy.size.width / 2, y: cardTop)
+                // Sale in verticale fuori dallo schermo, a dimensione reale.
+                .offset(y: animate ? -(cardTop + 110) : 0)
                 .onAppear {
-                    withAnimation(.easeIn(duration: 1.0)) { animate = true }
+                    withAnimation(.easeIn(duration: 0.9)) { animate = true }
                 }
         }
         .task { logos.load(imageURL) }

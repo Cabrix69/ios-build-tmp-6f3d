@@ -10,21 +10,21 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>ABTWallet1</string>
+	<string>ABT Wallet</string>
 	<key>CFBundleExecutable</key>
-	<string>ABTWallet1</string>
+	<string>ABTWallet</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.abt.wallet1</string>
+	<string>com.abt.wallet</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>ABTWallet1</string>
+	<string>ABT Wallet</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.29</string>
+	<string>2.30</string>
 	<key>CFBundleVersion</key>
-	<string>48</string>
+	<string>49</string>
 	<key>NFCReaderUsageDescription</key>
 	<string>Legge i tag NFC con le richieste di pagamento del portafoglio.</string>
 	<key>NSFaceIDUsageDescription</key>
