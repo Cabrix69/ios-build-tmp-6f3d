@@ -6,7 +6,7 @@ import UIKit
 struct LabBatch5Section: View {
     var body: some View {
         LabGroup(title: "5 · Carte e design") {
-            LabLink(icon: "paintbrush.pointed.fill", title: "Card studio", subtitle: "Disegna la tua carta ideale") { LabCardStudioView() }
+            LabLink(icon: "wave.3.right", title: "Limite contactless", subtitle: "Soglia per pagamenti senza PIN") { LabContactlessLimitView() }
             LabDivider()
             LabLink(icon: "gauge.with.dots.needle.67percent", title: "Limiti della carta", subtitle: "Giorno, settimana, mese") { LabCardLimitsView() }
             LabDivider()
@@ -29,172 +29,49 @@ struct LabBatch5Section: View {
     }
 }
 
-// MARK: 41 · Card studio
+// MARK: 41 · Limite contactless
 
-struct LabCardStudioView: View {
+struct LabContactlessLimitView: View {
     @EnvironmentObject private var store: AppStore
-    @State private var holder = Lab.text("studioHolder")
-    @State private var colorIndex = Int(Lab.number("studioColor"))
-    @State private var pattern = Int(Lab.number("studioPattern"))
-    @State private var shine = Lab.flag("studioShine")
-
-    private let colors: [UInt32] = [0x2E7BFF, 0x0B1324, 0xAF52DE, 0xFF2D55, 0x35D07F, 0xFFB020]
-    private let patterns = ["Nessuno", "Onde", "Griglia", "Stelle"]
-
-    private var baseColor: Color {
-        return Color(hex: colors[max(0, min(colors.count - 1, colorIndex))])
-    }
+    @State private var enabled = Lab.flag("contactlessEnabled")
+    @State private var limit: Double = (Lab.number("contactlessLimit") == 0 ? 50 : Lab.number("contactlessLimit"))
 
     var body: some View {
-        LabScreen(title: "Card studio", subtitle: "Anteprima dal vivo e salvataggio del design per la carta virtuale.") {
-            ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(LinearGradient(colors: [baseColor.darkened(0.2), baseColor.lightened(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(height: 190)
-                patternLayer
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        ABTLogoMark(size: 30)
-                        Text("ABT")
-                            .font(.system(size: 13, weight: .black))
-                            .tracking(2)
-                            .foregroundStyle(.white)
-                        Spacer()
-                        Image(systemName: "wave.3.right")
-                            .font(.system(size: 16))
-                            .foregroundStyle(.white.opacity(0.8))
-                    }
-                    Spacer()
-                    Text("•••• •••• •••• " + (store.activeCardLast4.isEmpty ? "0000" : store.activeCardLast4))
-                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.white)
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("TITOLARE")
-                                .font(.system(size: 7, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.6))
-                            Text(holder.isEmpty ? (store.profile.username.isEmpty ? "ABT OWNER" : store.profile.username.uppercased()) : holder.uppercased())
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.white)
-                        }
-                        Spacer()
-                        Text("VALID 12/29")
-                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(.white.opacity(0.85))
-                    }
-                }
-                .padding(16)
-                if shine {
-                    LinearGradient(colors: [.white.opacity(0), .white.opacity(0.22), .white.opacity(0)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        .rotationEffect(.degrees(18))
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        .allowsHitTesting(false)
-                }
-            }
-            .frame(height: 190)
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
-
-            LabBox(title: "Design", icon: "paintbrush.pointed.fill") {
-                LabField(title: "Nome sul fronte", text: $holder, placeholder: "Il tuo nome")
-                Text("Colore")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Palette.textTertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 10) {
-                    ForEach(Array(colors.enumerated()), id: \.offset) { pair in
-                        Button {
-                            colorIndex = pair.offset
-                            Lab.setNumber(Double(pair.offset), "studioColor")
-                        } label: {
-                            Circle()
-                                .fill(Color(hex: pair.element))
-                                .frame(width: 30, height: 30)
-                                .overlay(Circle().stroke(Color.white.opacity(colorIndex == pair.offset ? 0.95 : 0.1), lineWidth: 2))
-                        }
-                        .buttonStyle(ABTPressableStyle())
-                    }
-                    Spacer()
-                }
-                Picker("Motivo", selection: $pattern) {
-                    ForEach(Array(patterns.enumerated()), id: \.offset) { pair in
-                        Text(pair.element).tag(pair.offset)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .onChange(of: pattern) { _, value in
-                    Lab.setNumber(Double(value), "studioPattern")
-                }
+        LabScreen(title: "Limite contactless", subtitle: "Soglia per pagamenti senza PIN e notifica oltre il limite.") {
+            LabBox(title: "Contactless", icon: "wave.3.right") {
                 Toggle(isOn: Binding(
-                    get: { shine },
+                    get: { enabled },
                     set: { value in
-                        shine = value
-                        Lab.setFlag(value, "studioShine")
+                        enabled = value
+                        Lab.setFlag(value, "contactlessEnabled")
                     }
                 )) {
-                    Text("Riflesso metallico")
+                    Text("Pagamenti contactless attivi")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
-                LabButton(title: "Salva design", icon: "checkmark.seal.fill") {
-                    Lab.setText(holder, "studioHolder")
-                    Lab.setNumber(Double(colorIndex), "studioColor")
-                    Lab.setNumber(Double(pattern), "studioPattern")
-                    Lab.setFlag(shine, "studioShine")
+                Text("Soglia senza PIN: \(Fmt.fiat(limit))")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.textSecondary)
+                Slider(value: $limit, in: 10...200, step: 5)
+                    .tint(Palette.accentBright)
+                    .onChange(of: limit) { _, value in
+                        Lab.setNumber(value, "contactlessLimit")
+                    }
+                LabButton(title: "Salva", icon: "checkmark.seal.fill") {
+                    Lab.setFlag(enabled, "contactlessEnabled")
+                    Lab.setNumber(limit, "contactlessLimit")
                     Haptics.success()
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private var patternLayer: some View {
-        if pattern == 1 {
-            GeometryReader { proxy in
-                Path { path in
-                    var y: CGFloat = 20
-                    while y < proxy.size.height {
-                        path.move(to: CGPoint(x: 0, y: y))
-                        path.addCurve(to: CGPoint(x: proxy.size.width, y: y + 12), control1: CGPoint(x: proxy.size.width * 0.3, y: y + 26), control2: CGPoint(x: proxy.size.width * 0.7, y: y - 14))
-                        y += 34
-                    }
-                }
-                .stroke(Color.white.opacity(0.12), lineWidth: 1.2)
-            }
-        } else if pattern == 2 {
-            GeometryReader { proxy in
-                Path { path in
-                    var x: CGFloat = 0
-                    while x < proxy.size.width {
-                        path.move(to: CGPoint(x: x, y: 0))
-                        path.addLine(to: CGPoint(x: x, y: proxy.size.height))
-                        x += 26
-                    }
-                    var y: CGFloat = 0
-                    while y < proxy.size.height {
-                        path.move(to: CGPoint(x: 0, y: y))
-                        path.addLine(to: CGPoint(x: proxy.size.width, y: y))
-                        y += 26
-                    }
-                }
-                .stroke(Color.white.opacity(0.08), lineWidth: 1)
-            }
-        } else if pattern == 3 {
-            GeometryReader { proxy in
-                ForEach(0..<14, id: \.self) { index in
-                    Circle()
-                        .fill(Color.white.opacity(0.18))
-                        .frame(width: CGFloat(2 + (index % 3) * 2))
-                        .position(
-                            x: proxy.size.width * CGFloat((index * 37) % 100) / 100,
-                            y: proxy.size.height * CGFloat((index * 53) % 100) / 100
-                        )
-                }
+            LabBox(title: "Comportamento", icon: "info.circle.fill") {
+                LabNote(text: "Sopra la soglia il pagamento richiede PIN o biometria. La soglia resta sul dispositivo.")
             }
         }
     }
 }
+
 
 // MARK: 42 · Limiti carta
 
