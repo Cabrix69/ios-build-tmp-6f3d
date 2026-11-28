@@ -9,6 +9,7 @@ struct PaymentsView: View {
     @State private var filter: PaymentCategory?
     @State private var showBudgets = false
     @State private var budgetDraft: [String: String] = [:]
+    @State private var selectedPayment: PaymentRecord?
 
     private var filtered: [PaymentRecord] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -159,6 +160,10 @@ struct PaymentsView: View {
         }
         .sheet(isPresented: $showBudgets) {
             BudgetEditorSheet(draft: $budgetDraft)
+                .environmentObject(store)
+        }
+        .sheet(item: $selectedPayment) { payment in
+            TransactionDetailView(payment: payment)
                 .environmentObject(store)
         }
         .alert("Azzera lo storico?", isPresented: $showClear) {
@@ -358,6 +363,11 @@ struct PaymentsView: View {
                 .monospacedDigit()
         }
         .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            Haptics.tap()
+            selectedPayment = payment
+        }
         .contextMenu {
             if payment.refunded != true {
                 Button {

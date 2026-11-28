@@ -21,6 +21,7 @@ struct SettingsView: View {
     @State private var showUsers = false
     @State private var showPayments = false
     @State private var showBackup = false
+    @State private var showSecurityCenter = false
     @State private var showAllocation = false
     @State private var showShare = false
     @State private var exportURL: URL?
@@ -100,6 +101,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showPayments) {
             PaymentsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showSecurityCenter) {
+            SecurityCenterView().environmentObject(store)
         }
         .sheet(isPresented: $showBackup) {
             BackupView().environmentObject(store)
@@ -237,6 +241,10 @@ struct SettingsView: View {
 
     private var securityCard: some View {
         SettingsCard(title: "Sicurezza") {
+            SettingsRow(icon: "checkmark.shield.fill", title: "Centro sicurezza", trailing: "Apri") {
+                showSecurityCenter = true
+            }
+            divider
             SettingsRow(
                 icon: Biometrics.icon,
                 title: Biometrics.label,

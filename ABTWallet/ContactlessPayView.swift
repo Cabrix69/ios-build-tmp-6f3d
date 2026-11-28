@@ -13,6 +13,7 @@ struct ContactlessPayView: View {
     @State private var stage: Stage = .amount
     @State private var amountInput = ""
     @State private var walletAddress = ContactlessPayView.randomWalletAddress()
+    @State private var addressCopied = false
     @State private var enteredAmount: Double?
     @State private var errorMessage: String?
     @State private var appeared = false
@@ -443,18 +444,36 @@ struct ContactlessPayView: View {
                     .padding(.top, 2)
             }
 
-            VStack(spacing: 2) {
-                Text(L10n.t("INDIRIZZO WALLET", "WALLET ADDRESS"))
-                    .font(.system(size: 9, weight: .bold))
-                    .tracking(1.2)
-                    .foregroundStyle(.white.opacity(0.45))
-                Text(walletAddress)
-                    .font(.system(size: 9, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.75))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.55)
+            Button {
+                UIPasteboard.general.string = walletAddress
+                Haptics.tap()
+                withAnimation(.easeOut(duration: 0.18)) { addressCopied = true }
+                Task {
+                    try? await Task.sleep(nanoseconds: 1_400_000_000)
+                    await MainActor.run {
+                        withAnimation(.easeOut(duration: 0.18)) { addressCopied = false }
+                    }
+                }
+            } label: {
+                VStack(spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text(L10n.t("INDIRIZZO WALLET", "WALLET ADDRESS"))
+                            .font(.system(size: 9, weight: .bold))
+                            .tracking(1.2)
+                        Image(systemName: addressCopied ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 9, weight: .semibold))
+                    }
+                    .foregroundStyle(.white.opacity(addressCopied ? 0.9 : 0.45))
+                    Text(walletAddress)
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                }
+                .frame(maxWidth: 300)
             }
-            .frame(maxWidth: 300)
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.t("Copia indirizzo wallet", "Copy wallet address"))
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {

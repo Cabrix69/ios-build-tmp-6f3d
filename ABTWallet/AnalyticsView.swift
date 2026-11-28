@@ -24,6 +24,7 @@ struct AnalyticsView: View {
     @State private var goalText = ""
     @State private var shareURL: URL?
     @State private var showShare = false
+    @State private var showHealth = false
 
     private var allocation: [AllocationSlice] {
         var map: [String: Double] = [:]
@@ -122,6 +123,15 @@ struct AnalyticsView: View {
                         }
                     }
                     .buttonStyle(ABTSecondaryButtonStyle())
+                    Button {
+                        showHealth = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "shield.lefthalf.filled")
+                            Text("Salute del portafoglio")
+                        }
+                    }
+                    .buttonStyle(ABTSecondaryButtonStyle())
                     if allocation.isEmpty {
                         emptyAllocation
                     } else {
@@ -150,6 +160,9 @@ struct AnalyticsView: View {
             if let url = shareURL {
                 ShareSheet(items: [url]).ignoresSafeArea()
             }
+        }
+        .sheet(isPresented: $showHealth) {
+            WalletHealthView().environmentObject(store)
         }
     }
 
