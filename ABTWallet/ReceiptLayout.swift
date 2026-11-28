@@ -287,8 +287,8 @@ struct ReceiptData: Identifiable, Hashable {
                 }
             }
 
-            func rule(_ atY: CGFloat, _ color: UIColor = hair, _ height: CGFloat = 0.7) {
-                color.setFill()
+            func rule(_ atY: CGFloat, _ color: UIColor? = nil, _ height: CGFloat = 0.7) {
+                (color ?? hair).setFill()
                 UIBezierPath(rect: CGRect(x: margin, y: atY, width: contentWidth, height: height)).fill()
             }
 
