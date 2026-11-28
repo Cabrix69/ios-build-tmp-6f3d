@@ -12,7 +12,7 @@ struct ContactlessPayView: View {
     @State private var phase: Phase = .ready
     @State private var stage: Stage = .amount
     @State private var amountInput = ""
-    @State private var merchant = ""
+    @State private var walletAddress = ContactlessPayView.randomWalletAddress()
     @State private var enteredAmount: Double?
     @State private var errorMessage: String?
     @State private var appeared = false
@@ -22,12 +22,9 @@ struct ContactlessPayView: View {
     @State private var splitEnabled = false
     @State private var splitPercent: Double = 50
     @State private var showPIN = false
-    @State private var nfcNotice: String?
-    @StateObject private var nfc = NFCReader()
     @State private var payCurrency = ""
     @State private var amountMode: AmountMode = .value
     @State private var assetInput = ""
-    @State private var walletAddressInput = ""
     @State private var coinFlying = false
     @State private var dissolve = false
     @State private var dissolveStart = Date()
@@ -52,26 +49,10 @@ struct ContactlessPayView: View {
         _selectedCard = State(initialValue: card)
     }
 
-    /// Legge un tag NFC reale e ne usa la richiesta di pagamento.
-    private func readPaymentTag() {
-        Haptics.tap()
-        nfcNotice = nil
-        nfc.read { result in
-            switch result {
-            case .success(let request):
-                if let merchant = request.merchant, !merchant.isEmpty {
-                    self.merchant = merchant
-                }
-                if let amount = request.amount, amount > 0 {
-                    self.amountInput = String(format: "%.3f", amount).replacingOccurrences(of: ".", with: ",")
-                    self.enteredAmount = amount
-                    self.stage = .pay
-                }
-                self.nfcNotice = L10n.t("Tag NFC letto", "NFC tag read")
-            case .failure(let error):
-                self.nfcNotice = error.message
-            }
-        }
+    /// Indirizzo wallet casuale, rigenerato a ogni pagamento.
+    static func randomWalletAddress() -> String {
+        let hex = "0123456789abcdef"
+        return "0x" + String((0..<40).map { _ in hex.randomElement() ?? "0" })
     }
 
     private var biometryAvailable: Bool { Biometrics.available }
@@ -97,20 +78,6 @@ struct ContactlessPayView: View {
 
     private var amountBinding: Binding<String> {
         amountMode == .value ? $amountInput : $assetInput
-    }
-
-    /// Indirizzo del wallet della carta: senza questo il pagamento non parte.
-    private var expectedWalletAddress: String {
-        let own = selectedCard.address.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !own.isEmpty { return own }
-        return store.watchAddresses.first?.address.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    }
-
-    private var addressMatches: Bool {
-        let expected = expectedWalletAddress.lowercased()
-        guard !expected.isEmpty else { return true }
-        let entered = walletAddressInput.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return entered == expected
     }
 
     /// La carta liquidità spende la valuta scelta al momento del pagamento.
@@ -468,76 +435,18 @@ struct ContactlessPayView: View {
                     .padding(.top, 2)
             }
 
-            TextField("", text: $merchant, prompt: Text(L10n.t("Esercente (opzionale)", "Merchant (optional)")).foregroundStyle(.white.opacity(0.3)))
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(Color.white.opacity(0.08), in: Capsule())
-                .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 1))
-                .frame(maxWidth: 260)
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 5) {
-                    Image(systemName: "wallet.pass")
-                    Text(L10n.t("INDIRIZZO WALLET", "WALLET ADDRESS"))
-                    Spacer()
-                    if !walletAddressInput.isEmpty {
-                        Image(systemName: addressMatches ? "checkmark.circle.fill" : "xmark.circle.fill")
-                            .foregroundStyle(addressMatches ? Palette.positive : Palette.negative)
-                    }
-                }
-                .font(.system(size: 9, weight: .bold))
-                .tracking(1.2)
-                .foregroundStyle(.white.opacity(0.5))
-
-                TextField("", text: $walletAddressInput, prompt: Text(L10n.t("Indirizzo del wallet", "Wallet address")).foregroundStyle(.white.opacity(0.3)))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.asciiCapable)
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(addressMatches ? Color.white.opacity(0.12) : Palette.negative.opacity(0.55), lineWidth: 1)
-                    )
-
-                if !expectedWalletAddress.isEmpty {
-                    Text(L10n.t("Wallet della carta:", "Card wallet:") + " " + Fmt.shortAddress(expectedWalletAddress, keep: 6))
-                        .font(.system(size: 9, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.4))
-                }
+            VStack(spacing: 2) {
+                Text(L10n.t("INDIRIZZO WALLET", "WALLET ADDRESS"))
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1.2)
+                    .foregroundStyle(.white.opacity(0.45))
+                Text(walletAddress)
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
             }
             .frame(maxWidth: 300)
-
-            Button {
-                readPaymentTag()
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "dot.radiowaves.left.and.right")
-                        .font(.system(size: 10, weight: .semibold))
-                    Text(nfc.scanning ? L10n.t("Lettura…", "Reading…") : L10n.t("Leggi tag NFC", "Read NFC tag"))
-                        .font(.system(size: 10, weight: .semibold))
-                }
-                .foregroundStyle(.white.opacity(0.85))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color.white.opacity(0.10), in: Capsule())
-            }
-            .buttonStyle(ABTPressableStyle())
-            .disabled(nfc.scanning)
-
-            if let nfcNotice {
-                Text(nfcNotice)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 280)
-            }
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
@@ -604,8 +513,8 @@ struct ContactlessPayView: View {
                     .shadow(color: Color(hex: 0x0A84FF).opacity(0.35), radius: 18, y: 8)
             }
             .buttonStyle(ABTPressableStyle())
-            .disabled(enteredValue <= 0 || !addressMatches)
-            .opacity(enteredValue > 0 && addressMatches ? 1 : 0.45)
+            .disabled(enteredValue <= 0)
+            .opacity(enteredValue > 0 ? 1 : 0.45)
             .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
@@ -621,9 +530,16 @@ struct ContactlessPayView: View {
                 .minimumScaleFactor(0.55)
                 .lineLimit(1)
 
-                            Text(selectedCard.symbol + " · " + (merchant.isEmpty ? L10n.t("Pagamento contactless", "Contactless payment") : merchant))
+            Text(selectedCard.symbol + " · " + L10n.t("Pagamento contactless", "Contactless payment"))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.6))
+
+            Text(walletAddress)
+                .font(.system(size: 9, weight: .medium, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.4))
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
+                .frame(maxWidth: 280)
 
             if let enteredAmount, enteredAmount > 0 {
                 paymentPreview(amount: enteredAmount)
@@ -700,10 +616,6 @@ struct ContactlessPayView: View {
 
                 VStack(spacing: 0) {
                     receiptRow(L10n.t("Carta", "Card"), selectedCard.symbol + " · •••• " + cardLast4)
-                    if !merchant.isEmpty {
-                        divider
-                        receiptRow(L10n.t("Esercente", "Merchant"), merchant)
-                    }
                     divider
                     receiptRow(L10n.t("Categoria", "Category"), category.label)
                     if splitActive, let second = secondCard {
@@ -781,9 +693,6 @@ struct ContactlessPayView: View {
             lines.append(L10n.t("Seconda carta", "Second card") + ": " + second.symbol + " •••• " + splitSecondLast4)
         }
         lines.append(L10n.t("Categoria", "Category") + ": " + category.label)
-        if !merchant.isEmpty {
-            lines.append(L10n.t("Esercente", "Merchant") + ": " + merchant)
-        }
         lines.append(Fmt.dateGroup(Date()) + " · " + Fmt.time(Date()))
         lines.append(L10n.t("Titolare", "Holder") + ": " + selectedCard.username)
         return lines.joined(separator: "\n")
@@ -888,15 +797,6 @@ struct ContactlessPayView: View {
             Haptics.warning()
             return
         }
-        guard addressMatches else {
-            errorMessage = L10n.t(
-                "Indirizzo wallet non valido: inserisci l'indirizzo della carta per autorizzare il pagamento.",
-                "Invalid wallet address: enter the card wallet address to authorize the payment."
-            )
-            Haptics.warning()
-            return
-        }
-
         let firstShare = splitActive ? value * splitPercent / 100 : value
         let second = splitActive ? secondCard : nil
         let secondShare = splitActive ? value - firstShare : 0
@@ -946,6 +846,7 @@ struct ContactlessPayView: View {
         withAnimation(.easeInOut(duration: 0.2)) {
             stage = .amount
             enteredAmount = nil
+            walletAddress = Self.randomWalletAddress()
             phase = .ready
             errorMessage = nil
             receiptShown = false
@@ -1003,7 +904,6 @@ struct ContactlessPayView: View {
                     amount: firstShare,
                     currency: Fmt.code.uppercased(),
                     last4: cardLast4,
-                    merchant: merchant,
                     assetID: selectedCard.id,
                     category: category.rawValue
                 )
@@ -1013,7 +913,6 @@ struct ContactlessPayView: View {
                     amount: secondShare,
                     currency: Fmt.code.uppercased(),
                     last4: splitSecondLast4,
-                    merchant: merchant,
                     assetID: second.id,
                     category: category.rawValue
                 )
@@ -1024,7 +923,6 @@ struct ContactlessPayView: View {
                     amount: amount,
                     currency: paymentCurrency,
                     last4: cardLast4,
-                    merchant: merchant,
                     assetID: isLiquidity ? nil : selectedCard.id,
                     category: category.rawValue,
                     debitUSD: isLiquidity ? store.usdValue(of: amount, in: paymentCurrency) : nil
