@@ -386,11 +386,7 @@ struct SettingsView: View {
 
     private var labCard: some View {
         SettingsCard(title: "ABT Lab") {
-            SettingsRow(icon: "flask.fill", title: "Funzioni sperimentali", trailing: "100") {
-                showLab = true
-            }
-            divider
-            SettingsRow(icon: "sparkles", title: "Pagamenti, owner, sicurezza", subtitle: "Tutto offline, salvato su questo iPhone") {
+            SettingsRow(icon: "flask.fill", title: "Apri ABT Lab", subtitle: "100 funzioni sperimentali, offline") {
                 showLab = true
             }
         }
@@ -398,11 +394,7 @@ struct SettingsView: View {
 
     private var cacheCard: some View {
         SettingsCard(title: "Cache e spazio") {
-            SettingsRow(icon: "internaldrive.fill", title: "Memoria temporanea", subtitle: "Immagini, notizie e ricerche rigenerabili") {
-                showCache = true
-            }
-            divider
-            SettingsRow(icon: "trash.fill", title: "Svuota cache", trailing: "Libera spazio") {
+            SettingsRow(icon: "internaldrive.fill", title: "Gestisci cache e spazio", subtitle: "Memoria temporanea rigenerabile") {
                 showCache = true
             }
         }
@@ -410,15 +402,7 @@ struct SettingsView: View {
 
     private var proCard: some View {
         SettingsCard(title: "ABT Pro") {
-            SettingsRow(icon: "creditcard.and.123", title: "Terminale e circuiti", subtitle: "Visa, Mastercard, Amex, UnionPay e altri") {
-                showPro = true
-            }
-            divider
-            SettingsRow(icon: "doc.text.viewfinder", title: "Ricevute, BIN e report PDF", subtitle: "OCR on-device e database BIN incluso") {
-                showPro = true
-            }
-            divider
-            SettingsRow(icon: "chart.xyaxis.line", title: "Analytics e studio grafico", trailing: "PRO") {
+            SettingsRow(icon: "creditcard.and.123", title: "Apri ABT Pro", subtitle: "Terminale, BIN, ricevute, report e analytics") {
                 showPro = true
             }
         }

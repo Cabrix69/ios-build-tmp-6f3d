@@ -558,7 +558,7 @@ struct LabTapToPayView: View {
                     Text(phase == 2 ? "Pagato" : (phase == 1 ? "Lettura…" : "Pronto"))
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Palette.text)
-                    Text(Fmt.fiat(amount))
+                    Text(Fmt.maskBalances ? "••••" : Fmt.currency(amount, code: Fmt.code))
                         .font(.system(size: 20, weight: .heavy, design: .rounded))
                         .foregroundStyle(Palette.text)
                 }
@@ -611,12 +611,12 @@ struct LabTapToPayView: View {
             store.recordPayment(
                 symbol: "ABT",
                 image: "",
-                amount: amount * store.displayRate,
+                amount: amount,
                 currency: Fmt.code.uppercased(),
                 last4: store.activeCardLast4,
                 merchant: merchant,
                 category: PaymentCategory.food.rawValue,
-                debitUSD: amount
+                debitUSD: store.toUSD(amount)
             )
             phase = 2
             Haptics.paymentConfirmed()
