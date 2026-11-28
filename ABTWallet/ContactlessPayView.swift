@@ -193,11 +193,6 @@ struct ContactlessPayView: View {
                     .zIndex(5)
             }
 
-            if coinFlying {
-                CoinFlyView(imageURL: selectedCard.imageURL, symbol: selectedCard.symbol)
-                    .allowsHitTesting(false)
-                    .zIndex(6)
-            }
         }
         .preferredColorScheme(.dark)
         .onAppear {
@@ -296,6 +291,12 @@ struct ContactlessPayView: View {
                     .foregroundStyle(Palette.positive)
                     .shadow(color: Palette.positive.opacity(0.45), radius: 20)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
+            }
+
+            if coinFlying {
+                CoinFlyView(imageURL: selectedCard.imageURL, symbol: selectedCard.symbol)
+                    .allowsHitTesting(false)
+                    .zIndex(7)
             }
         }
         .frame(height: 262)
@@ -881,7 +882,7 @@ struct ContactlessPayView: View {
         Sound.paymentSuccess()
         Haptics.success()
         withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .authorized }
-        // Dissolvenza "tech" a pixel e moneta 3D sparata verso la fotocamera.
+        // Dissolvenza "tech" a pixel e moneta 3D che scorre in orizzontale.
         dissolveStart = Date()
         dissolve = true
         coinFlying = true
@@ -999,8 +1000,8 @@ struct TechDissolveOverlay: View {
 
 // MARK: - Moneta 3D verso la fotocamera
 
-/// Moneta con l'immagine dell'asset che parte dal centro e viene sparata
-/// verso la fotocamera del telefono ruotando in 3D.
+/// Moneta con l'immagine dell'asset che parte dal bordo della carta e scorre
+/// in orizzontale verso la fotocamera, senza zoom né dissolvenza.
 struct CoinFlyView: View {
     let imageURL: String
     let symbol: String
@@ -1043,20 +1044,18 @@ struct CoinFlyView: View {
         GeometryReader { proxy in
             face
                 .rotation3DEffect(
-                    .degrees(animate ? 760 : -20),
-                    axis: (x: 0.35, y: 1, z: 0.15),
-                    perspective: 0.9
+                    .degrees(-14),
+                    axis: (x: 0.25, y: 1, z: 0),
+                    perspective: 0.3
                 )
-                .scaleEffect(animate ? 3.2 : 0.3)
-                .offset(y: animate ? -proxy.size.height * 0.32 : 60)
-                .opacity(animate ? 0 : 1)
-                .blur(radius: animate ? 8 : 0)
-                .position(x: proxy.size.width / 2, y: proxy.size.height * 0.56)
+                // Parte dal bordo destro della carta, all'altezza del suo centro.
+                .position(x: proxy.size.width - 18, y: proxy.size.height * 0.5)
+                // Scorre in orizzontale fuori dallo schermo, a dimensione reale.
+                .offset(x: animate ? proxy.size.width + 40 : 0)
                 .onAppear {
-                    withAnimation(.easeIn(duration: 1.1)) { animate = true }
+                    withAnimation(.easeIn(duration: 1.0)) { animate = true }
                 }
         }
-        .ignoresSafeArea()
         .task { logos.load(imageURL) }
     }
 }
