@@ -215,7 +215,10 @@ struct ContactlessPayView: View {
 
     private var background: some View {
         ZStack {
-            Color(hex: 0x05070C).ignoresSafeArea()
+            Color(hex: 0x05070C)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { amountFocused = false }
             RadialGradient(
                 colors: [Color(hex: 0x0A84FF).opacity(0.28), Color.clear],
                 center: .center,
@@ -415,6 +418,22 @@ struct ContactlessPayView: View {
                         .font(.system(size: 20, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.7))
                 }
+
+                // Chiude la tastiera: il tastierino numerico non ha un tasto Invio.
+                Button {
+                    Haptics.tap()
+                    amountFocused = false
+                } label: {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(Color(hex: 0x0A84FF)))
+                        .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
+                }
+                .buttonStyle(ABTPressableStyle())
+                .accessibilityLabel(L10n.t("Conferma importo", "Confirm amount"))
+                .padding(.leading, 2)
             }
 
             if amountMode == .asset {
