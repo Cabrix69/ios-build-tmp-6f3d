@@ -14,6 +14,7 @@ struct LabHubView: View {
                     LabBatch1Section()
                     LabBatch2Section()
                     LabBatch3Section()
+                    LabBatch4Section()
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
