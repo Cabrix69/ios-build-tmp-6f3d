@@ -862,6 +862,10 @@ final class AppStore: ObservableObject {
         return sessionCardLast4.isEmpty ? savedCardExpiry : sessionCardExpiry
     }
 
+    var activeCardBIN: String {
+        return sessionCardBIN.isEmpty ? savedCardBIN : sessionCardBIN
+    }
+
     var hasSavedCard: Bool {
         return !activeCardLast4.isEmpty
     }

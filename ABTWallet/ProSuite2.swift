@@ -438,7 +438,7 @@ struct ProATMView: View {
     }
 }
 
-struct ProATM {
+struct ProATMs: Identifiable {
     let id: String
     let bank: String
     let address: String
@@ -446,7 +446,7 @@ struct ProATM {
     let open: Bool
     let isATM: Bool
 
-    static func near(_ city: ProCity) -> [ProATM] {
+    static func near(_ city: ProCity) -> [ProATMs] {
         let banks = ["Intesa Sanpaolo", "UniCredit", "Banco BPM", "BPER", "Crédit Agricole", "BNL", "Poste Italiane", "Deutsche Bank", "Revolut", "N26"]
         let streets = ["Via Roma", "Corso Italia", "Piazza Duomo", "Via Nazionale", "Viale Europa", "Via Garibaldi", "Piazza della Repubblica", "Corso Vittorio"]
         var seed = UInt64(bitPattern: Int64(city.id)) &* 2654435761 &+ 17
@@ -456,7 +456,7 @@ struct ProATM {
             seed ^= seed << 17
             return seed
         }
-        var result: [ProATM] = []
+        var result: [ProATMs] = []
         for index in 0..<7 {
             let bank = banks[Int(next() % UInt64(banks.count))]
             let street = streets[Int(next() % UInt64(streets.count))]
@@ -464,7 +464,7 @@ struct ProATM {
             let distance = 0.2 + Double(next() % 340) / 100.0
             let open = next() % 5 != 0
             let isATM = index % 3 == 0
-            result.append(ProATM(
+            result.append(ProATMs(
                 id: "\(city.id)-\(index)",
                 bank: bank,
                 address: "\(street) \(number)",
