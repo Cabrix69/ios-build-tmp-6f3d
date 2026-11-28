@@ -12,6 +12,8 @@ struct LabHubView: View {
                 VStack(spacing: 16) {
                     hero
                     LabBatch1Section()
+                    LabBatch2Section()
+                    LabBatch3Section()
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
