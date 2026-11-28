@@ -10,63 +10,63 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>ABT Wallet</string>
+	<string>ABTWallet1</string>
 	<key>CFBundleExecutable</key>
-	<string>ABTWallet</string>
+	<string>ABTWallet1</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.abt.wallet</string>
+	<string>com.abt.wallet1</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>ABT Wallet</string>
+	<string>ABTWallet1</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.26</string>
+	<string>2.27</string>
 	<key>CFBundleVersion</key>
-	<string>45</string>
+	<string>46</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>Legge i tag NFC con le richieste di pagamento del portafoglio.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock your ABT wallet with Face ID.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Il giroscopio inclina le carte del portafoglio.</string>
-	<key>NFCReaderUsageDescription</key>
-	<string>Legge i tag NFC con le richieste di pagamento del portafoglio.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save the wallet icon you create to Photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a profile picture for ABT Wallet.</string>
-	<key>UIApplicationShortcutItems</key>
-	<array>
-		<dict>
-			<key>UIApplicationShortcutItemType</key>
-			<string>com.abt.wallet.convert</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>Converti</string>
-			<key>UIApplicationShortcutItemIconType</key>
-			<string>UIApplicationShortcutIconTypeCompose</string>
-		</dict>
-		<dict>
-			<key>UIApplicationShortcutItemType</key>
-			<string>com.abt.wallet.cards</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>Carte</string>
-			<key>UIApplicationShortcutItemIconType</key>
-			<string>UIApplicationShortcutIconTypeFavorite</string>
-		</dict>
-		<dict>
-			<key>UIApplicationShortcutItemType</key>
-			<string>com.abt.wallet.tools</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>Strumenti</string>
-			<key>UIApplicationShortcutItemIconType</key>
-			<string>UIApplicationShortcutIconTypeSearch</string>
-		</dict>
-	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeCompose</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Converti</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.abt.wallet.convert</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeFavorite</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Carte</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.abt.wallet.cards</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeSearch</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Strumenti</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.abt.wallet.tools</string>
+		</dict>
+	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>

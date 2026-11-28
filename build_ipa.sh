@@ -22,17 +22,17 @@ xcodebuild \
   CODE_SIGN_IDENTITY="" \
   clean build
 
-APP_PATH="build/Build/Products/Release-iphoneos/ABTWallet.app"
+APP_PATH="build/Build/Products/Release-iphoneos/ABTWallet1.app"
 
 if [ ! -d "$APP_PATH" ]; then
   echo "Errore: build non trovata in $APP_PATH"
   exit 1
 fi
 
-rm -rf build/Payload ABTWallet.ipa
+rm -rf build/Payload ABTWallet1.ipa
 mkdir -p build/Payload
 cp -R "$APP_PATH" build/Payload/
-(cd build && zip -qry ../ABTWallet.ipa Payload)
+(cd build && zip -qry ../ABTWallet1.ipa Payload)
 rm -rf build/Payload
 
-echo "IPA creato: $(pwd)/ABTWallet.ipa"
+echo "IPA creato: $(pwd)/ABTWallet1.ipa"

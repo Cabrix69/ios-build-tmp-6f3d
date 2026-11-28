@@ -175,11 +175,11 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 45;
+				CURRENT_PROJECT_VERSION = 46;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "ABT Wallet";
+				INFOPLIST_KEY_CFBundleDisplayName = "ABTWallet1";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your ABT wallet with Face ID.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Choose a profile picture for ABT Wallet.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -192,9 +192,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.26;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abt.wallet;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				MARKETING_VERSION = 2.27;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abt.wallet1;
+				PRODUCT_NAME = ABTWallet1;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -210,11 +210,11 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 45;
+				CURRENT_PROJECT_VERSION = 46;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "ABT Wallet";
+				INFOPLIST_KEY_CFBundleDisplayName = "ABTWallet1";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your ABT wallet with Face ID.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Choose a profile picture for ABT Wallet.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -227,9 +227,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.26;
-				PRODUCT_BUNDLE_IDENTIFIER = com.abt.wallet;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				MARKETING_VERSION = 2.27;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abt.wallet1;
+				PRODUCT_NAME = ABTWallet1;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;

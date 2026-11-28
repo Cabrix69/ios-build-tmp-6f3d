@@ -43,10 +43,10 @@ jobs:
       - name: Validate bundle metadata
         run: |
           set -euo pipefail
-          APP="build/Build/Products/Release-iphoneos/ABTWallet.app"
+          APP="build/Build/Products/Release-iphoneos/ABTWallet1.app"
           ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
           EXE=$(plutil -extract CFBundleExecutable raw "$APP/Info.plist")
-          test "$ID" = "com.abt.wallet"
+          test "$ID" = "com.abt.wallet1"
           test -n "$EXE"
           test -f "$APP/$EXE"
           echo "Bundle ID: $ID · Executable: $EXE"
@@ -54,16 +54,16 @@ jobs:
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          APP="build/Build/Products/Release-iphoneos/ABTWallet.app"
+          APP="build/Build/Products/Release-iphoneos/ABTWallet1.app"
           test -d "$APP"
           rm -rf build/Payload
           mkdir -p build/Payload
           cp -R "$APP" build/Payload/
-          ( cd build && zip -qry ../ABTWallet.ipa Payload )
+          ( cd build && zip -qry ../ABTWallet1.ipa Payload )
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: ABTWallet-ipa
-          path: ABTWallet.ipa
+          name: ABTWallet1-ipa
+          path: ABTWallet1.ipa
           if-no-files-found: error
