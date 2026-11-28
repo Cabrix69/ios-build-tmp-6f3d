@@ -25,8 +25,7 @@ struct ContactlessPayView: View {
     @State private var payCurrency = ""
     @State private var amountMode: AmountMode = .value
     @State private var assetInput = ""
-    @State private var coinFlying = false
-    @State private var cardFrame: CGRect = .zero
+
     @FocusState private var amountFocused: Bool
 
     private enum Phase {
@@ -186,17 +185,7 @@ struct ContactlessPayView: View {
                     .zIndex(4)
             }
 
-            if coinFlying {
-                CoinFlyView(
-                    imageURL: selectedCard.imageURL,
-                    symbol: selectedCard.symbol,
-                    start: CGPoint(x: cardFrame.midX, y: cardFrame.minY)
-                )
-                .allowsHitTesting(false)
-                .zIndex(6)
-            }
         }
-        .onPreferenceChange(PayCardFrameKey.self) { cardFrame = $0 }
         .preferredColorScheme(.dark)
         .onAppear {
             withAnimation(.spring(response: 0.62, dampingFraction: 0.78)) { appeared = true }
@@ -280,14 +269,6 @@ struct ContactlessPayView: View {
 
             AssetCardFace(card: selectedCard)
                 .frame(height: 205)
-                .background(
-                    GeometryReader { geo in
-                        Color.clear.preference(
-                            key: PayCardFrameKey.self,
-                            value: geo.frame(in: .global)
-                        )
-                    }
-                )
                 .cardTilt(20)
                 .rotation3DEffect(
                     .degrees(appeared ? 0 : -26),
@@ -419,6 +400,7 @@ struct ContactlessPayView: View {
                     .multilineTextAlignment(.center)
                     .monospacedDigit()
                     .frame(maxWidth: 220)
+                    .accessibilityLabel(L10n.t("Importo da pagare", "Amount to pay"))
                 if amountMode == .asset {
                     Text(selectedCard.symbol)
                         .font(.system(size: 20, weight: .semibold, design: .rounded))
@@ -619,6 +601,8 @@ struct ContactlessPayView: View {
             .buttonStyle(ABTPressableStyle())
             .disabled(phase == .authenticating || phase == .authorized || !biometryAvailable)
             .opacity(biometryAvailable ? 1 : 0.5)
+            .accessibilityLabel(buttonTitle)
+            .accessibilityHint(L10n.t("Autorizza il pagamento con \(Biometrics.label)", "Authorize the payment with \(Biometrics.label)"))
         }
     }
 
@@ -876,7 +860,6 @@ struct ContactlessPayView: View {
             phase = .ready
             errorMessage = nil
             receiptShown = false
-            coinFlying = false
         }
         amountFocused = true
     }
@@ -904,16 +887,8 @@ struct ContactlessPayView: View {
 
     private func finishPayment() {
         Sound.paymentSuccess()
-        Haptics.success()
+        Haptics.paymentConfirmed()
         withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .authorized }
-        // Moneta 3D che parte dalla carta e sale in verticale fino al bordo del telefono.
-        coinFlying = true
-        Task {
-            try? await Task.sleep(nanoseconds: 1_300_000_000)
-            await MainActor.run {
-                withAnimation(.easeOut(duration: 0.25)) { coinFlying = false }
-            }
-        }
         if let amount = enteredAmount {
             if splitActive, let second = secondCard {
                 let firstShare = amount * splitPercent / 100
@@ -1014,76 +989,5 @@ struct TechDissolveOverlay: View {
             }
         }
         .ignoresSafeArea()
-    }
-}
-
-// MARK: - Posizione della carta
-
-private struct PayCardFrameKey: PreferenceKey {
-    static let defaultValue: CGRect = .zero
-    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
-        value = nextValue()
-    }
-}
-
-// MARK: - Moneta 3D verso la fotocamera
-
-/// Moneta con l'immagine dell'asset che parte dal centro del bordo superiore
-/// della carta e sale in verticale verso la fotocamera, senza zoom né dissolvenza.
-struct CoinFlyView: View {
-    let imageURL: String
-    let symbol: String
-    let start: CGPoint
-
-    @ObservedObject private var logos = AssetLogoStore.shared
-    @State private var animate = false
-
-    private var face: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [Color(hex: 0xFFD770), Color(hex: 0xC98A16), Color(hex: 0xFFE7A8)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            Circle()
-                .stroke(Color.white.opacity(0.55), lineWidth: 2)
-            Circle()
-                .stroke(Color(hex: 0x8A5A00).opacity(0.55), lineWidth: 1)
-                .padding(5)
-            if let image = logos.image(for: imageURL) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .padding(10)
-                    .clipShape(Circle())
-            } else {
-                Text(String(symbol.prefix(4)))
-                    .font(.system(size: 20, weight: .black, design: .rounded))
-                    .foregroundStyle(Color(hex: 0x3A2500))
-            }
-        }
-        .frame(width: 76, height: 76)
-        .shadow(color: Color.black.opacity(0.5), radius: 12, y: 8)
-    }
-
-    var body: some View {
-        face
-            .rotation3DEffect(
-                .degrees(-14),
-                axis: (x: 0.25, y: 1, z: 0),
-                perspective: 0.3
-            )
-            // Parte dal centro del bordo superiore della carta.
-            .position(start)
-            // Sale in verticale fino a uscire dal bordo superiore del telefono.
-            .offset(y: animate ? -(start.y + 140) : 0)
-            .onAppear {
-                withAnimation(.easeIn(duration: 0.95)) { animate = true }
-            }
-            .task { logos.load(imageURL) }
-            .ignoresSafeArea()
     }
 }

@@ -4,6 +4,25 @@ import UserNotifications
 final class NotificationService: NSObject {
     static let shared = NotificationService()
     static let pendingNewsKey = "abt.pending.news"
+    static let pendingPayKey = "abt.pending.pay"
+    static let payCategory = "abt.pay"
+    static let payAction = "abt.pay.now"
+
+    /// Azione "Paga ora" sulle notifiche dei pagamenti ricorrenti.
+    func registerCategories() {
+        let pay = UNNotificationAction(
+            identifier: Self.payAction,
+            title: "Paga ora",
+            options: [.foreground]
+        )
+        let category = UNNotificationCategory(
+            identifier: Self.payCategory,
+            actions: [pay],
+            intentIdentifiers: [],
+            options: []
+        )
+        UNUserNotificationCenter.current().setNotificationCategories([category])
+    }
 
     private var requested = false
 
@@ -109,6 +128,7 @@ final class NotificationService: NSObject {
             content.body = "\(item.merchant): \(Fmt.currency(item.amount, code: item.currency, decimals: 2)) previsto oggi."
             content.sound = .default
             content.threadIdentifier = "abt.recurring"
+            content.categoryIdentifier = Self.payCategory
             var components = DateComponents()
             components.day = min(max(item.dayOfMonth, 1), 28)
             components.hour = 9
@@ -147,10 +167,16 @@ extension NotificationService: UNUserNotificationCenterDelegate {
             UserDefaults.standard.set(true, forKey: NotificationService.pendingNewsKey)
             NotificationCenter.default.post(name: .abtOpenNews, object: nil)
         }
+        if response.actionIdentifier == NotificationService.payAction
+            || response.notification.request.content.categoryIdentifier == NotificationService.payCategory {
+            UserDefaults.standard.set(true, forKey: NotificationService.pendingPayKey)
+            NotificationCenter.default.post(name: .abtOpenPay, object: nil)
+        }
         completionHandler()
     }
 }
 
 extension Notification.Name {
     static let abtOpenNews = Notification.Name("abt.openNews")
+    static let abtOpenPay = Notification.Name("abt.openPay")
 }

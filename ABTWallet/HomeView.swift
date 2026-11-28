@@ -64,6 +64,11 @@ struct MainTabView: View {
         }
         .tint(Palette.accentBright)
         .task {
+            SpotlightService.reindex(store.payments)
+            if UserDefaults.standard.bool(forKey: NotificationService.pendingPayKey) {
+                UserDefaults.standard.set(false, forKey: NotificationService.pendingPayKey)
+                tab = 3
+            }
             if UserDefaults.standard.bool(forKey: NotificationService.pendingNewsKey) {
                 UserDefaults.standard.set(false, forKey: NotificationService.pendingNewsKey)
                 tab = 2
@@ -115,6 +120,10 @@ struct MainTabView: View {
             tab = 2
             store.markNewsSeen()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .abtOpenPay)) { _ in
+            UserDefaults.standard.set(false, forKey: NotificationService.pendingPayKey)
+            tab = 3
+        }
         .onReceive(NotificationCenter.default.publisher(for: .abtShowTour)) { _ in
             tourSeen = false
             showTour = true
@@ -123,7 +132,7 @@ struct MainTabView: View {
             guard let action = note.object as? String else { return }
             switch action {
             case "convert": showConverter = true
-            case "cards": tab = 3
+            case "cards", "pay": tab = 3
             case "tools": showTools = true
             default: break
             }

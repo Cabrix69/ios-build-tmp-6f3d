@@ -13,6 +13,37 @@ struct WalletValueIntent: AppIntent {
     }
 }
 
+struct LastPaymentIntent: AppIntent {
+    static var title: LocalizedStringResource = "Ultimo pagamento"
+    static var openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let text = await MainActor.run { () -> String in
+            guard let payment = AppStore.shared.payments.first else {
+                return "Non ci sono ancora pagamenti registrati."
+            }
+            let amount = Fmt.currency(payment.amount, code: payment.currency, decimals: 2)
+            if let merchant = payment.merchant, !merchant.isEmpty {
+                return "Ultimo pagamento: \(amount) a \(merchant)."
+            }
+            return "Ultimo pagamento: \(amount) con \(payment.symbol)."
+        }
+        return .result(dialog: "\(text)")
+    }
+}
+
+struct OpenPaymentIntent: AppIntent {
+    static var title: LocalizedStringResource = "Apri pagamento"
+    static var openAppWhenRun: Bool = true
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run {
+            NotificationCenter.default.post(name: .abtQuickAction, object: "pay")
+        }
+        return .result()
+    }
+}
+
 struct OpenConverterIntent: AppIntent {
     static var title: LocalizedStringResource = "Apri convertitore"
     static var openAppWhenRun: Bool = true
@@ -32,6 +63,18 @@ struct ABTAppShortcuts: AppShortcutsProvider {
             phrases: ["Quanto vale il mio portafoglio in \(.applicationName)"],
             shortTitle: "Valore",
             systemImageName: "chart.pie.fill"
+        )
+        AppShortcut(
+            intent: LastPaymentIntent(),
+            phrases: ["Ultimo pagamento in \(.applicationName)", "Quanto ho pagato con \(.applicationName)"],
+            shortTitle: "Ultimo pagamento",
+            systemImageName: "creditcard.fill"
+        )
+        AppShortcut(
+            intent: OpenPaymentIntent(),
+            phrases: ["Paga con \(.applicationName)", "Apri il pagamento in \(.applicationName)"],
+            shortTitle: "Paga",
+            systemImageName: "wave.3.right.circle.fill"
         )
         AppShortcut(
             intent: OpenConverterIntent(),

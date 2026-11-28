@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import CoreHaptics
 
 // MARK: - Theme
 
@@ -667,5 +668,38 @@ enum Haptics {
     static func warning() {
         guard enabled else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
+    }
+
+    private static var engine: CHHapticEngine?
+
+    /// Sequenza aptica del pagamento: tre colpi che si attenuano, come il suono di conferma.
+    static func paymentConfirmed() {
+        guard enabled else { return }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
+        do {
+            let engine = try CHHapticEngine()
+            try engine.start()
+            Self.engine = engine
+            let events: [CHHapticEvent] = [
+                CHHapticEvent(eventType: .hapticTransient, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.9)
+                ], relativeTime: 0),
+                CHHapticEvent(eventType: .hapticTransient, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.7),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.6)
+                ], relativeTime: 0.14),
+                CHHapticEvent(eventType: .hapticTransient, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.4),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.4)
+                ], relativeTime: 0.28)
+            ]
+            let pattern = try CHHapticPattern(events: events, parameters: [])
+            let player = try engine.makePlayer(with: pattern)
+            try player.start(atTime: 0)
+        } catch {
+            // Il feedback classico è già partito: nessun errore da mostrare.
+        }
     }
 }

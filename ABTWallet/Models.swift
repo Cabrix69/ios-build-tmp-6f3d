@@ -1146,20 +1146,19 @@ final class AppStore: ObservableObject {
 
     func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String, merchant: String = "", assetID: UUID? = nil, category: String = PaymentCategory.other.rawValue, debitUSD: Double? = nil) {
         let cleanMerchant = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
-        payments.insert(
-            PaymentRecord(
-                symbol: symbol,
-                image: image,
-                amount: amount,
-                currency: currency,
-                last4: last4,
-                merchant: cleanMerchant.isEmpty ? nil : cleanMerchant,
-                assetID: assetID?.uuidString,
-                category: category,
-                debitUSD: debitUSD
-            ),
-            at: 0
+        let record = PaymentRecord(
+            symbol: symbol,
+            image: image,
+            amount: amount,
+            currency: currency,
+            last4: last4,
+            merchant: cleanMerchant.isEmpty ? nil : cleanMerchant,
+            assetID: assetID?.uuidString,
+            category: category,
+            debitUSD: debitUSD
         )
+        payments.insert(record, at: 0)
+        SpotlightService.index(record)
         if payments.count > 100 { payments.removeLast(payments.count - 100) }
         // Il pagamento consuma davvero la carta: la quantità dell'asset scende.
         if let assetID, let index = positions.firstIndex(where: { $0.id == assetID }) {
