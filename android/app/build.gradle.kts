@@ -12,7 +12,7 @@ android {
         applicationId = "com.abt.wallet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        versionCode = 71
         versionName = "2.52"
     }
 

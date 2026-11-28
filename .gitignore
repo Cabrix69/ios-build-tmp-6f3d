@@ -3,3 +3,5 @@ build/
 *.dSYM
 DerivedData/
 .DS_Store
+.buildtools/
+android/local.properties
