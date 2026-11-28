@@ -690,6 +690,7 @@ final class AppStore: ObservableObject {
         }
         isUnlocked = true
         persist()
+        SubscriptionStore.shared.syncOwner(profile)
     }
 
     func updateUsername(_ name: String) {
@@ -700,6 +701,7 @@ final class AppStore: ObservableObject {
     func updateEmail(_ email: String) {
         profile.email = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         persist()
+        SubscriptionStore.shared.syncOwner(profile)
     }
 
     /// Tag personalizzato visibile a tutti, riservato all'account del proprietario.

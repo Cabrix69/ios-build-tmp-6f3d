@@ -43,6 +43,12 @@ struct RootView: View {
             }
         }
         .preferredColorScheme(ThemeConfig.isLight ? .light : .dark)
+        .onAppear {
+            SubscriptionStore.shared.syncOwner(store.profile)
+        }
+        .onChange(of: store.profile.email) { _, _ in
+            SubscriptionStore.shared.syncOwner(store.profile)
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:

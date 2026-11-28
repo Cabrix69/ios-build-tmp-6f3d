@@ -5,6 +5,8 @@ import SwiftUI
 struct LabHubView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var subs = SubscriptionStore.shared
+    @State private var showPlans = false
 
     var body: some View {
         NavigationStack {
@@ -14,13 +16,23 @@ struct LabHubView: View {
                     LabBatch1Section()
                     LabBatch2Section()
                     LabBatch3Section()
-                    LabBatch4Section()
-                    LabBatch5Section()
-                    LabBatch6Section()
-                    LabBatch7Section()
-                    LabBatch8Section()
-                    LabBatch9Section()
-                    LabBatch10Section()
+                    if subs.canUse(.pro) {
+                        LabBatch4Section()
+                        LabBatch5Section()
+                        LabBatch6Section()
+                        LabBatch7Section()
+                        LabBatch8Section()
+                        LabBatch9Section()
+                        LabBatch10Section()
+                    } else {
+                        PlanLockView(
+                            required: .pro,
+                            title: "Altre 70 funzioni con Pro",
+                            message: "Il piano Free include i primi 3 gruppi (30 funzioni). Con Pro o Max sblocchi tutte le 100 funzioni di ABT Lab."
+                        ) {
+                            showPlans = true
+                        }
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
@@ -46,6 +58,9 @@ struct LabHubView: View {
             }
         }
         .tint(Palette.accentBright)
+        .sheet(isPresented: $showPlans) {
+            PlansView()
+        }
     }
 
     private var hero: some View {

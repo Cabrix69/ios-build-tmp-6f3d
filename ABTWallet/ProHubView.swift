@@ -5,22 +5,34 @@ import SwiftUI
 struct ProHubView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var subs = SubscriptionStore.shared
+    @State private var showPlans = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
                     hero
-                    metrics
-                    paymentsSection
-                    identitySection
-                    securitySection
-                    toolsSection
-                    appleSection
-                    intelligenceSection
-                    reportingSection
-                    designSection
-                    proFooter
+                    if subs.canUse(.pro) {
+                        metrics
+                        paymentsSection
+                        identitySection
+                        securitySection
+                        toolsSection
+                        appleSection
+                        intelligenceSection
+                        reportingSection
+                        designSection
+                        proFooter
+                    } else {
+                        PlanLockView(
+                            required: .pro,
+                            title: "ABT Pro richiede il piano Pro",
+                            message: "Terminale, BIN, OCR ricevute, report PDF e analytics sono inclusi nei piani Pro e Max. Il piano Free resta per il portafoglio e i pagamenti base."
+                        ) {
+                            showPlans = true
+                        }
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
@@ -37,6 +49,9 @@ struct ProHubView: View {
                         .foregroundStyle(Palette.accentBright)
                 }
             }
+        }
+        .sheet(isPresented: $showPlans) {
+            PlansView()
         }
     }
 
@@ -196,23 +211,34 @@ struct ProHubView: View {
     }
 
     private var appleSection: some View {
-        ProSection(title: "Ecosistema Apple", subtitle: "Integrazioni native") {
-            NavigationLink { AppleEcosystemView() } label: {
-                ProToolRow(icon: "calendar", title: "Calendario e Promemoria",
-                           subtitle: "Eventi e scadenze con avvisi",
-                           badge: "NATIVO", tint: Color(hex: 0x2D6BFF))
-            }
-            divider
-            NavigationLink { AppleEcosystemView() } label: {
-                ProToolRow(icon: "mic.fill", title: "Voce, dettatura e Siri",
-                           subtitle: "Dettatura on-device e lettura saldo",
-                           badge: "AUDIO", tint: Color(hex: 0x1E9E6A))
-            }
-            divider
-            NavigationLink { AppleEcosystemView() } label: {
-                ProToolRow(icon: "map.fill", title: "Mappe, Messaggi, Email, Stampa",
-                           subtitle: "Condivisione e AirPrint del report",
-                           badge: "SHARE", tint: Color(hex: 0xF2542D))
+        ProSection(title: "Ecosistema Apple", subtitle: subs.canUse(.max) ? "Integrazioni native" : "Incluso nel piano Max") {
+            if subs.canUse(.max) {
+                NavigationLink { AppleEcosystemView() } label: {
+                    ProToolRow(icon: "calendar", title: "Calendario e Promemoria",
+                               subtitle: "Eventi e scadenze con avvisi",
+                               badge: "NATIVO", tint: Color(hex: 0x2D6BFF))
+                }
+                divider
+                NavigationLink { AppleEcosystemView() } label: {
+                    ProToolRow(icon: "mic.fill", title: "Voce, dettatura e Siri",
+                               subtitle: "Dettatura on-device e lettura saldo",
+                               badge: "AUDIO", tint: Color(hex: 0x1E9E6A))
+                }
+                divider
+                NavigationLink { AppleEcosystemView() } label: {
+                    ProToolRow(icon: "map.fill", title: "Mappe, Messaggi, Email, Stampa",
+                               subtitle: "Condivisione e AirPrint del report",
+                               badge: "SHARE", tint: Color(hex: 0xF2542D))
+                }
+            } else {
+                Button {
+                    showPlans = true
+                } label: {
+                    ProToolRow(icon: "crown.fill", title: "Sblocca l'Ecosistema Apple",
+                               subtitle: "Calendario, contatti, voce, mappe, stampa",
+                               badge: "MAX", tint: Color(hex: 0xFFB020))
+                }
+                .buttonStyle(.plain)
             }
         }
     }

@@ -40,6 +40,8 @@ struct SettingsView: View {
     @State private var showLab = false
     @State private var showPro = false
     @State private var showCache = false
+    @State private var showPlans = false
+    @ObservedObject private var subs = SubscriptionStore.shared
     @State private var showOwnerNews = false
     @State private var showGlobalRanking = false
     @State private var showLanguage = false
@@ -50,6 +52,7 @@ struct SettingsView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
+                    subscriptionCard
                     Text("© 2026 ABT Wallet · Crediti riservati")
                         .font(.system(size: 9))
                         .foregroundStyle(Palette.textTertiary)
@@ -149,6 +152,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showCache) {
             CacheSettingsView()
+        }
+        .sheet(isPresented: $showPlans) {
+            PlansView()
         }
         .sheet(isPresented: $showShare) {
             if let url = exportURL {
@@ -380,6 +386,19 @@ struct SettingsView: View {
                         .foregroundStyle(Palette.negative)
                 }
                 .padding(.vertical, 10)
+            }
+        }
+    }
+
+    private var subscriptionCard: some View {
+        SettingsCard(title: "Abbonamento") {
+            SettingsRow(
+                icon: subs.effective.icon,
+                title: "Piano \(subs.effective.title)",
+                subtitle: subs.ownerUnlocked ? "Owner: Max sbloccato in automatico" : subs.effective.tagline,
+                trailing: subs.ownerUnlocked ? "OWNER" : "Gestisci"
+            ) {
+                showPlans = true
             }
         }
     }
