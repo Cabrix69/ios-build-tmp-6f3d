@@ -14,6 +14,10 @@ final class ProMCCDB {
     static let shared = ProMCCDB()
     private var items: [ProMCC] = []
 
+    func reset() {
+        items = []
+    }
+
     func search(_ query: String) -> [ProMCC] {
         if items.isEmpty { load() }
         let needle = query.lowercased().trimmingCharacters(in: .whitespaces)

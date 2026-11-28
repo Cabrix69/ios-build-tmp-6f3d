@@ -39,6 +39,7 @@ struct SettingsView: View {
     @State private var showNotifications = false
     @State private var showLab = false
     @State private var showPro = false
+    @State private var showCache = false
     @State private var showOwnerNews = false
     @State private var showGlobalRanking = false
     @State private var showLanguage = false
@@ -60,6 +61,7 @@ struct SettingsView: View {
                     preferencesCard
                     labCard
                     proCard
+                    cacheCard
                     dataCard
                     aboutCard
                 }
@@ -144,6 +146,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showPro) {
             ProHubView().environmentObject(store)
+        }
+        .sheet(isPresented: $showCache) {
+            CacheSettingsView()
         }
         .sheet(isPresented: $showShare) {
             if let url = exportURL {
@@ -387,6 +392,18 @@ struct SettingsView: View {
             divider
             SettingsRow(icon: "sparkles", title: "Pagamenti, owner, sicurezza", subtitle: "Tutto offline, salvato su questo iPhone") {
                 showLab = true
+            }
+        }
+    }
+
+    private var cacheCard: some View {
+        SettingsCard(title: "Cache e spazio") {
+            SettingsRow(icon: "internaldrive.fill", title: "Memoria temporanea", subtitle: "Immagini, notizie e ricerche rigenerabili") {
+                showCache = true
+            }
+            divider
+            SettingsRow(icon: "trash.fill", title: "Svuota cache", trailing: "Libera spazio") {
+                showCache = true
             }
         }
     }

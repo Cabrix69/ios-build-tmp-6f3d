@@ -302,6 +302,10 @@ final class ProCities {
     static let shared = ProCities()
     private var cache: [ProCity] = []
 
+    func reset() {
+        cache = []
+    }
+
     func search(_ query: String, limit: Int = 25) -> [ProCity] {
         let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
         guard needle.count >= 2 else { return [] }

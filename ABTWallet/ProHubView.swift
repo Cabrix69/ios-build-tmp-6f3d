@@ -174,6 +174,18 @@ struct ProHubView: View {
                            badge: "QR", tint: Color(hex: 0x1E9E6A))
             }
             divider
+            NavigationLink { ProPostalView() } label: {
+                ProToolRow(icon: "envelope.fill", title: "CAP del mondo",
+                           subtitle: "Un milione di codici postali offline",
+                           badge: "WORLD", tint: Color(hex: 0x2FA4D8))
+            }
+            divider
+            NavigationLink { ProScriptsView() } label: {
+                ProToolRow(icon: "textformat", title: "Lingue e scritture",
+                           subtitle: "Giapponese, cinese, coreano, arabo, hindi",
+                           badge: "FONT", tint: Color(hex: 0xE0A030))
+            }
+            divider
             NavigationLink { ProSecurityScoreView() } label: {
                 ProToolRow(icon: "shield.checkered", title: "Punteggio sicurezza",
                            subtitle: "Controlla la configurazione dell'app",

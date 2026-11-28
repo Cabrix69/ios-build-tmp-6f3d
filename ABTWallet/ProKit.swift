@@ -120,6 +120,12 @@ final class ProBINDB {
         return finish(found, key: prefix)
     }
 
+    func reset() {
+        lock.lock()
+        cache.removeAll()
+        lock.unlock()
+    }
+
     private func finish(_ value: ProBIN?, key: String) -> ProBIN? {
         lock.lock()
         if let value { cache[key] = value }
