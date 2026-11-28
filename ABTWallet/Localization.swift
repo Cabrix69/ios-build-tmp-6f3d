@@ -4,34 +4,73 @@ import SwiftUI
 /// Localizzazione leggera ma completa delle parti condivise dell'interfaccia.
 /// La chiave è la stringa italiana: se una traduzione manca resta l'italiano.
 enum L10n {
-    static let supported = ["it", "en", "es", "fr", "de"]
+    /// Lingue selezionabili. Le traduzioni complete sono per italiano, inglese,
+    /// spagnolo, francese e tedesco; per le altre lingue l'interfaccia usa la
+    /// traduzione disponibile, poi l'inglese e infine l'italiano.
+    static let supported = [
+        "it", "en", "es", "fr", "de", "pt", "nl", "sv", "no", "da", "fi", "is",
+        "pl", "cs", "sk", "hu", "ro", "bg", "el", "tr", "ru", "uk", "sr", "hr",
+        "sl", "lt", "lv", "et", "ca", "ar", "he", "fa", "hi", "bn", "ta", "th",
+        "vi", "id", "ms", "ja", "ko", "zh"
+    ]
 
     static var code: String = detected()
 
     static func apply(_ setting: String) {
-        let value = setting.lowercased()
-        if supported.contains(value) {
+        let value = normalize(setting)
+        if value == "system" {
+            code = detected()
+        } else if isSupported(value) {
             code = value
         } else {
             code = detected()
         }
     }
 
+    /// Accetta anche codici regionali ("pt-BR", "zh-Hans") riducendoli alla lingua base.
+    static func normalize(_ setting: String) -> String {
+        let lower = setting.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if lower.isEmpty || lower == "system" { return "system" }
+        if supported.contains(lower) { return lower }
+        let base = String(lower.split(separator: "-").first ?? "")
+        switch base {
+        case "nb", "nn": return "no"
+        case "iw": return "he"
+        case "in": return "id"
+        case "cmn", "zh-hans", "zh-hant": return "zh"
+        default: break
+        }
+        return supported.contains(base) ? base : lower
+    }
+
+    static func isSupported(_ value: String) -> Bool {
+        return supported.contains(value)
+    }
+
+    static func label(for setting: String) -> String {
+        let value = normalize(setting)
+        return names.first(where: { $0.code == value })?.label ?? "Sistema"
+    }
+
     private static func detected() -> String {
         let language = Locale.current.language.languageCode?.identifier ?? "en"
-        return supported.contains(language) ? language : "en"
+        let normalized = normalize(language)
+        return isSupported(normalized) ? normalized : "en"
     }
 
     static func t(_ italian: String) -> String {
         guard code != "it" else { return italian }
-        return table[italian]?[code] ?? italian
+        if let value = table[italian]?[code] { return value }
+        if let base = code.split(separator: "-").first.map(String.init), let value = table[italian]?[base] { return value }
+        return table[italian]?["en"] ?? italian
     }
 
     /// Compatibilità con le chiamate esistenti IT/EN.
     static func t(_ italian: String, _ english: String) -> String {
         guard code != "it" else { return italian }
-        if code == "en" { return table[italian]?["en"] ?? english }
-        return table[italian]?[code] ?? english
+        if let value = table[italian]?[code] { return value }
+        if let base = code.split(separator: "-").first.map(String.init), let value = table[italian]?[base] { return value }
+        return table[italian]?["en"] ?? english
     }
 
     static let names: [(code: String, label: String)] = [
@@ -40,14 +79,51 @@ enum L10n {
         ("en", "English"),
         ("es", "Español"),
         ("fr", "Français"),
-        ("de", "Deutsch")
+        ("de", "Deutsch"),
+        ("pt", "Português"),
+        ("nl", "Nederlands"),
+        ("sv", "Svenska"),
+        ("no", "Norsk"),
+        ("da", "Dansk"),
+        ("fi", "Suomi"),
+        ("is", "Íslenska"),
+        ("pl", "Polski"),
+        ("cs", "Čeština"),
+        ("sk", "Slovenčina"),
+        ("hu", "Magyar"),
+        ("ro", "Română"),
+        ("bg", "Български"),
+        ("el", "Ελληνικά"),
+        ("tr", "Türkçe"),
+        ("ru", "Русский"),
+        ("uk", "Українська"),
+        ("sr", "Српски"),
+        ("hr", "Hrvatski"),
+        ("sl", "Slovenščina"),
+        ("lt", "Lietuvių"),
+        ("lv", "Latviešu"),
+        ("et", "Eesti"),
+        ("ca", "Català"),
+        ("ar", "العربية"),
+        ("he", "עברית"),
+        ("fa", "فارسی"),
+        ("hi", "हिन्दी"),
+        ("bn", "বাংলা"),
+        ("ta", "தமிழ்"),
+        ("th", "ไทย"),
+        ("vi", "Tiếng Việt"),
+        ("id", "Bahasa Indonesia"),
+        ("ms", "Bahasa Melayu"),
+        ("ja", "日本語"),
+        ("ko", "한국어"),
+        ("zh", "中文")
     ]
 
-    static func label(for setting: String) -> String {
-        names.first(where: { $0.code == setting })?.label ?? "Sistema"
+    private static let table: [String: [String: String]] = base.merging(L10nExtra.table) { current, extra in
+        current.merging(extra) { _, newest in newest }
     }
 
-    private static let table: [String: [String: String]] = [
+    private static let base: [String: [String: String]] = [
         // Navigazione e barra superiore
         "Home": ["en": "Home", "es": "Inicio", "fr": "Accueil", "de": "Start"],
         "Liquidità": ["en": "Cash", "es": "Liquidez", "fr": "Liquidités", "de": "Guthaben"],
@@ -202,7 +278,64 @@ enum L10n {
         "quantità ↑": ["en": "quantity ↑", "es": "cantidad ↑", "fr": "quantité ↑", "de": "Menge ↑"],
         "quantità ↓": ["en": "quantity ↓", "es": "cantidad ↓", "fr": "quantité ↓", "de": "Menge ↓"],
         "valore ↑": ["en": "value ↑", "es": "valor ↑", "fr": "valeur ↑", "de": "Wert ↑"],
-        "valore ↓": ["en": "value ↓", "es": "valor ↓", "fr": "valeur ↓", "de": "Wert ↓"]
+        "valore ↓": ["en": "value ↓", "es": "valor ↓", "fr": "valeur ↓", "de": "Wert ↓"],
+
+        // Categorie esercente standard
+        "Ristorante": ["en": "Restaurant", "es": "Restaurante", "fr": "Restaurant", "de": "Restaurant"],
+        "Bar e caffè": ["en": "Café & bar", "es": "Cafetería y bar", "fr": "Café et bar", "de": "Café & Bar"],
+        "Hotel": ["en": "Hotel", "es": "Hotel", "fr": "Hôtel", "de": "Hotel"],
+        "Supermercato": ["en": "Supermarket", "es": "Supermercado", "fr": "Supermarché", "de": "Supermarkt"],
+        "Farmacia": ["en": "Pharmacy", "es": "Farmacia", "fr": "Pharmacie", "de": "Apotheke"],
+        "Trasporti": ["en": "Transport", "es": "Transporte", "fr": "Transports", "de": "Verkehr"],
+        "Taxi": ["en": "Taxi", "es": "Taxi", "fr": "Taxi", "de": "Taxi"],
+        "Carburante": ["en": "Fuel", "es": "Combustible", "fr": "Carburant", "de": "Tankstelle"],
+        "Negozio": ["en": "Shop", "es": "Tienda", "fr": "Boutique", "de": "Geschäft"],
+        "Elettronica": ["en": "Electronics", "es": "Electrónica", "fr": "Électronique", "de": "Elektronik"],
+        "Abbigliamento": ["en": "Clothing", "es": "Ropa", "fr": "Vêtements", "de": "Kleidung"],
+        "Intrattenimento": ["en": "Entertainment", "es": "Ocio", "fr": "Divertissement", "de": "Unterhaltung"],
+        "Salute": ["en": "Health", "es": "Salud", "fr": "Santé", "de": "Gesundheit"],
+        "Bellezza": ["en": "Beauty", "es": "Belleza", "fr": "Beauté", "de": "Schönheit"],
+        "Servizi": ["en": "Services", "es": "Servicios", "fr": "Services", "de": "Dienstleistungen"],
+        "Viaggi": ["en": "Travel", "es": "Viajes", "fr": "Voyages", "de": "Reisen"],
+        "Parcheggio": ["en": "Parking", "es": "Aparcamiento", "fr": "Parking", "de": "Parken"],
+        "Istruzione": ["en": "Education", "es": "Educación", "fr": "Éducation", "de": "Bildung"],
+        "Altro": ["en": "Other", "es": "Otro", "fr": "Autre", "de": "Sonstiges"],
+        "Categoria esercente": ["en": "Merchant category", "es": "Categoría del comercio", "fr": "Catégorie du commerçant", "de": "Händlerkategorie"],
+        "Nome esercente": ["en": "Merchant name", "es": "Nombre del comercio", "fr": "Nom du commerçant", "de": "Händlername"],
+
+        // Ricevute
+        "Ricevuta": ["en": "Receipt", "es": "Recibo", "fr": "Reçu", "de": "Beleg"],
+        "Numero ricevuta": ["en": "Receipt no.", "es": "N.º de recibo", "fr": "N° de reçu", "de": "Belegnummer"],
+        "Totale": ["en": "Total", "es": "Total", "fr": "Total", "de": "Gesamt"],
+        "Subtotale": ["en": "Subtotal", "es": "Subtotal", "fr": "Sous-total", "de": "Zwischensumme"],
+        "Imponibile": ["en": "Net amount", "es": "Base imponible", "fr": "Montant HT", "de": "Nettobetrag"],
+        "IVA": ["en": "VAT", "es": "IVA", "fr": "TVA", "de": "MwSt."],
+        "Mancia": ["en": "Tip", "es": "Propina", "fr": "Pourboire", "de": "Trinkgeld"],
+        "Sconto": ["en": "Discount", "es": "Descuento", "fr": "Remise", "de": "Rabatt"],
+        "Servizio": ["en": "Service", "es": "Servicio", "fr": "Service", "de": "Service"],
+        "Pagato con": ["en": "Paid with", "es": "Pagado con", "fr": "Payé avec", "de": "Bezahlt mit"],
+        "Stato": ["en": "Status", "es": "Estado", "fr": "Statut", "de": "Status"],
+        "Esporta PDF": ["en": "Export PDF", "es": "Exportar PDF", "fr": "Exporter en PDF", "de": "PDF exportieren"],
+        "Articolo": ["en": "Item", "es": "Artículo", "fr": "Article", "de": "Artikel"],
+        "Quantità": ["en": "Qty", "es": "Cantidad", "fr": "Qté", "de": "Menge"],
+        "Prezzo": ["en": "Price", "es": "Precio", "fr": "Prix", "de": "Preis"],
+        "Documento non fiscale": ["en": "Not a tax document", "es": "Documento no fiscal", "fr": "Document non fiscal", "de": "Kein Steuerbeleg"],
+        "Grazie": ["en": "Thank you", "es": "Gracias", "fr": "Merci", "de": "Danke"],
+        "Anteprima ricevuta": ["en": "Receipt preview", "es": "Vista previa del recibo", "fr": "Aperçu du reçu", "de": "Belegvorschau"],
+        "Metodo": ["en": "Method", "es": "Método", "fr": "Méthode", "de": "Methode"],
+        "Autorizzazione": ["en": "Authorization", "es": "Autorización", "fr": "Autorisation", "de": "Autorisierung"],
+        "ID transazione": ["en": "Transaction ID", "es": "ID de transacción", "fr": "ID de transaction", "de": "Transaktions-ID"],
+        "Rete": ["en": "Network", "es": "Red", "fr": "Réseau", "de": "Netzwerk"],
+        "Ora": ["en": "Time", "es": "Hora", "fr": "Heure", "de": "Uhrzeit"],
+        "Copia testo": ["en": "Copy text", "es": "Copiar texto", "fr": "Copier le texte", "de": "Text kopieren"],
+        "Categoria": ["en": "Category", "es": "Categoría", "fr": "Catégorie", "de": "Kategorie"],
+        "Tipo di servizio": ["en": "Service type", "es": "Tipo de servicio", "fr": "Type de service", "de": "Serviceart"],
+        "Indirizzo": ["en": "Address", "es": "Dirección", "fr": "Adresse", "de": "Adresse"],
+        "Telefono": ["en": "Phone", "es": "Teléfono", "fr": "Téléphone", "de": "Telefon"],
+        "P. IVA": ["en": "VAT no.", "es": "NIF", "fr": "N° TVA", "de": "USt-IdNr."],
+        "Nota": ["en": "Note", "es": "Nota", "fr": "Note", "de": "Notiz"],
+        "Rimborsato": ["en": "Refunded", "es": "Reembolsado", "fr": "Remboursé", "de": "Erstattet"],
+        "Completato": ["en": "Completed", "es": "Completado", "fr": "Terminé", "de": "Abgeschlossen"]
     ]
 }
 

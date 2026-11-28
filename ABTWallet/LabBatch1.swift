@@ -535,10 +535,14 @@ struct LabTapToPayView: View {
     @EnvironmentObject private var store: AppStore
     @State private var amount: Double = 12
     @State private var merchant = "Caffè Centrale"
+    @State private var category: MerchantCategory = .cafe
     @State private var phase = 0 // 0 pronto, 1 lettura, 2 fatto
     @State private var pulse = false
+    @State private var showReceipt = false
 
-    private let merchants = ["Caffè Centrale", "Market 24", "Farmacia Verde", "Taxi City", "Libreria Aurora", "Panificio Sole"]
+    private var examples: Set<String> {
+        Set(MerchantCategory.allCases.map { $0.example } + ["Caffè Centrale"])
+    }
 
     var body: some View {
         LabScreen(title: "Tap to Pay", subtitle: "Pagamento di prossimità simulato: avvicina il telefono al lettore.") {
@@ -571,29 +575,58 @@ struct LabTapToPayView: View {
                 }
             }
 
-            LabBox(title: "Dettagli", icon: "creditcard.fill") {
-                LabNumberField(title: "Importo", value: $amount)
-                HStack {
-                    Text("Esercente")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Palette.textSecondary)
-                    Spacer()
-                    Menu {
-                        ForEach(merchants, id: \.self) { name in
-                            Button(name) { merchant = name }
+            LabBox(title: L10n.t("Esercente"), icon: "storefront.fill") {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(MerchantCategory.allCases) { item in
+                            Button {
+                                select(item)
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: item.icon)
+                                        .font(.system(size: 10, weight: .semibold))
+                                    Text(item.label)
+                                        .font(.system(size: 11, weight: .semibold))
+                                }
+                                .foregroundStyle(category == item ? Color.white : Palette.textSecondary)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 7)
+                                .background(
+                                    category == item ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.cardAlt.opacity(0.7)),
+                                    in: Capsule()
+                                )
+                            }
+                            .buttonStyle(ABTPressableStyle())
                         }
-                    } label: {
-                        Text(merchant)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Palette.accentBright)
                     }
+                    .padding(.vertical, 1)
                 }
-                LabButton(title: phase == 2 ? "Nuovo pagamento" : "Avvicina e paga", icon: phase == 2 ? "arrow.clockwise" : "wave.3.right", enabled: amount > 0) {
+
+                LabField(title: L10n.t("Nome esercente"), text: $merchant, placeholder: category.example)
+
+                HStack(spacing: 6) {
+                    Image(systemName: category.icon)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Palette.accentBright)
+                    Text(L10n.t("Categoria esercente") + ": " + category.label)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Palette.textTertiary)
+                }
+            }
+
+            LabBox(title: L10n.t("Importo"), icon: "creditcard.fill") {
+                LabNumberField(title: L10n.t("Importo"), value: $amount)
+                LabButton(title: phase == 2 ? L10n.t("Nuovo pagamento") : L10n.t("Avvicina e paga"), icon: phase == 2 ? "arrow.clockwise" : "wave.3.right", enabled: amount > 0) {
                     if phase == 2 {
                         phase = 0
                         amount = 12
                     } else {
                         run()
+                    }
+                }
+                if phase == 2 {
+                    LabButton(title: L10n.t("Anteprima ricevuta"), icon: "doc.text.magnifyingglass", tint: Palette.positive) {
+                        showReceipt = true
                     }
                 }
             }
@@ -602,6 +635,34 @@ struct LabTapToPayView: View {
                 LabNote(text: "Funziona senza NFC e senza carta fisica: il pagamento viene registrato nello storico e scala la liquidità, come un acquisto reale.")
             }
         }
+        .sheet(isPresented: $showReceipt) {
+            ReceiptDocumentView(receipt: receipt)
+        }
+    }
+
+    private func select(_ item: MerchantCategory) {
+        category = item
+        let trimmed = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || examples.contains(trimmed) {
+            merchant = item.example
+        }
+        Haptics.tap()
+    }
+
+    private var receipt: ReceiptData {
+        let name = merchant.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? category.example : merchant
+        return ReceiptData(
+            merchant: name,
+            category: category.label,
+            items: [ReceiptItem(name: category.label, quantity: 1, unitPrice: amount)],
+            total: amount,
+            taxRate: 22,
+            currency: Fmt.code.uppercased(),
+            cardBrand: "ABT Pay · " + category.label,
+            last4: store.activeCardLast4.isEmpty ? "0000" : store.activeCardLast4,
+            holder: store.activeCardHolder.isEmpty ? store.profile.username : store.activeCardHolder,
+            note: L10n.t("Tap to Pay")
+        )
     }
 
     private func run() {
@@ -614,8 +675,8 @@ struct LabTapToPayView: View {
                 amount: amount,
                 currency: Fmt.code.uppercased(),
                 last4: store.activeCardLast4,
-                merchant: merchant,
-                category: PaymentCategory.food.rawValue,
+                merchant: merchant.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? category.example : merchant,
+                category: category.spending.rawValue,
                 debitUSD: store.toUSD(amount)
             )
             phase = 2

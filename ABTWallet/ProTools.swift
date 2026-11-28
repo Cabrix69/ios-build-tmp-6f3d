@@ -315,6 +315,10 @@ struct ProReceiptView: View {
     @State private var merchant = ""
     @State private var amountText = ""
     @State private var saved = false
+    @State private var category: MerchantCategory = .other
+    @State private var taxRate: Double = 22
+    @State private var items: [ReceiptItem] = []
+    @State private var showReceipt = false
 
     private var amount: Double {
         return Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
@@ -335,8 +339,48 @@ struct ProReceiptView: View {
 
             if !lines.isEmpty {
                 LabBox(title: "Dati estratti", icon: "sparkles") {
-                    LabField(title: "Esercente", text: $merchant, placeholder: "Nome negozio")
-                    LabField(title: "Importo", text: $amountText, placeholder: "0,00", keyboard: .decimalPad)
+                    LabField(title: L10n.t("Esercente"), text: $merchant, placeholder: category.example)
+                    LabField(title: L10n.t("Importo"), text: $amountText, placeholder: "0,00", keyboard: .decimalPad)
+                    HStack {
+                        Text(L10n.t("Categoria esercente"))
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Palette.textTertiary)
+                        Spacer()
+                        Menu {
+                            ForEach(MerchantCategory.allCases) { item in
+                                Button {
+                                    category = item
+                                    if merchant.isEmpty { merchant = item.example }
+                                } label: {
+                                    Label(item.label, systemImage: item.icon)
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: category.icon)
+                                    .font(.system(size: 10, weight: .semibold))
+                                Text(category.label)
+                                    .font(.system(size: 11, weight: .semibold))
+                            }
+                            .foregroundStyle(Palette.accentBright)
+                        }
+                    }
+                    HStack {
+                        Text(L10n.t("IVA") + " %")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Palette.textTertiary)
+                        Slider(value: $taxRate, in: 0...30, step: 1)
+                            .tint(Palette.accent)
+                        Text(String(format: "%.0f%%", taxRate))
+                            .font(.proMono(9, .bold))
+                            .foregroundStyle(Palette.accentBright)
+                            .frame(width: 36)
+                    }
+                    if !items.isEmpty {
+                        Text(L10n.t("Articolo") + ": \(items.count)")
+                            .font(.proMono(9))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
                     LabButton(title: saved ? "Pagamento registrato" : "Registra pagamento", icon: "checkmark.circle.fill", enabled: amount > 0 && !saved) {
                         store.recordPayment(
                             symbol: "CARD",
@@ -345,10 +389,14 @@ struct ProReceiptView: View {
                             currency: Fmt.code.uppercased(),
                             last4: store.activeCardLast4.isEmpty ? "0000" : store.activeCardLast4,
                             merchant: merchant,
+                            category: category.spending.rawValue,
                             debitUSD: store.toUSD(amount)
                         )
                         Haptics.success()
                         saved = true
+                    }
+                    LabButton(title: L10n.t("Anteprima ricevuta"), icon: "doc.text.magnifyingglass", tint: Palette.positive, enabled: amount > 0) {
+                        showReceipt = true
                     }
                     if saved {
                         Text("Spesa aggiunta allo storico e sottratta dalla liquidità.")
@@ -383,6 +431,8 @@ struct ProReceiptView: View {
             ReceiptScanner { text in
                 lines = text
                 merchant = ReceiptParser.merchant(from: text)
+                category = MerchantCategory.detect(merchant)
+                items = ReceiptParser.items(from: text)
                 if let total = ReceiptParser.total(from: text) {
                     amountText = String(format: "%.2f", total)
                 }
@@ -390,6 +440,25 @@ struct ProReceiptView: View {
             }
             .ignoresSafeArea()
         }
+        .sheet(isPresented: $showReceipt) {
+            ReceiptDocumentView(receipt: receipt)
+        }
+    }
+
+    private var receipt: ReceiptData {
+        let name = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ReceiptData(
+            merchant: name.isEmpty ? category.example : name,
+            category: category.label,
+            items: items,
+            total: amount,
+            taxRate: taxRate,
+            currency: Fmt.code.uppercased(),
+            cardBrand: "ABT Pay · " + category.label,
+            last4: store.activeCardLast4.isEmpty ? "0000" : store.activeCardLast4,
+            holder: store.activeCardHolder.isEmpty ? store.profile.username : store.activeCardHolder,
+            note: lines.isEmpty ? "" : L10n.t("Ricevuta OCR")
+        )
     }
 }
 

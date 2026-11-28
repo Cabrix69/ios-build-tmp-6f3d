@@ -9,6 +9,7 @@ struct TransactionDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
+    @State private var showReceipt = false
 
     private var digest: String {
         let seed = "\(payment.id.uuidString)|\(payment.amount)|\(payment.currency)|\(payment.date.timeIntervalSince1970)"
@@ -29,17 +30,24 @@ struct TransactionDetailView: View {
     private var statusLabel: String { isRefunded ? "Rimborsato" : "Completato" }
     private var statusColor: Color { isRefunded ? Palette.textSecondary : Palette.positive }
 
-    private var shareText: String {
-        var lines: [String] = []
-        lines.append("ABT Wallet · Ricevuta di pagamento")
-        lines.append("Importo: \(Fmt.currency(payment.amount, code: payment.currency, decimals: 3))")
-        lines.append("Carta: \(payment.symbol) · •••• \(payment.last4)")
-        lines.append("Categoria: \(PaymentCategory.label(for: payment.category))")
-        lines.append("Data: \(Fmt.dateGroup(payment.date)) · \(Fmt.time(payment.date))")
-        lines.append("Rete: \(networkName)")
-        lines.append("ID transazione: \(digest)")
-        return lines.joined(separator: "\n")
+    private var receipt: ReceiptData {
+        return ReceiptData(
+            number: String(digest.dropFirst(2).prefix(12)).uppercased(),
+            merchant: payment.merchant ?? L10n.t("Pagamento"),
+            category: PaymentCategory.label(for: payment.category),
+            date: payment.date,
+            items: [ReceiptItem(name: payment.merchant ?? payment.symbol, quantity: 1, unitPrice: payment.amount)],
+            total: payment.amount,
+            currency: payment.currency,
+            cardBrand: payment.symbol + " · ABT Pay",
+            last4: payment.last4,
+            network: networkName,
+            authCode: String(digest.dropFirst(10).prefix(6)).uppercased(),
+            status: statusLabel
+        )
     }
+
+    private var shareText: String { receipt.plainText() }
 
     var body: some View {
         SheetShell(title: "Dettaglio pagamento", subtitle: "Transazione \(String(digest.dropFirst(2).prefix(10)))") {
@@ -55,10 +63,23 @@ struct TransactionDetailView: View {
                         }
                     }
                     .buttonStyle(ABTSecondaryButtonStyle())
+
+                    Button {
+                        showReceipt = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "doc.text.magnifyingglass")
+                            Text(L10n.t("Anteprima ricevuta"))
+                        }
+                    }
+                    .buttonStyle(ABTSecondaryButtonStyle())
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 28)
             }
+        }
+        .sheet(isPresented: $showReceipt) {
+            ReceiptDocumentView(receipt: receipt)
         }
     }
 

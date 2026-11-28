@@ -291,6 +291,69 @@ enum ReceiptParser {
         return ""
     }
 
+    /// Articoli riconosciuti: nome seguito dal prezzo a fine riga.
+    /// Le righe di totale, IVA, pagamento e le date vengono scartate.
+    static func items(from lines: [String]) -> [ReceiptItem] {
+        let stop = ["totale", "total", "subtotale", "subtotal", "iva", "vat", "imposta", "tax",
+                    "sconto", "discount", "contanti", "cash", "carta", "card", "resto", "change",
+                    "grazie", "thank", "mancia", "tip", "servizio", "service", "scontrino", "ricevuta",
+                    "data", "date", "ora", "time", "tel", "p.iva", "partita"]
+        var result: [ReceiptItem] = []
+        for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.count >= 3, trimmed.count <= 60 else { continue }
+            let lower = trimmed.lowercased()
+            if stop.contains(where: { lower.hasPrefix($0) }) { continue }
+            if lower.range(of: #"\d{1,2}[/.]\d{1,2}[/.]\d{2,4}"#, options: .regularExpression) != nil { continue }
+            guard let (name, price) = splitTrailingPrice(trimmed) else { continue }
+            guard price < 10_000 else { continue }
+            guard name.rangeOfCharacter(from: .letters) != nil, name.count >= 2 else { continue }
+            let quantity = leadingQuantity(name)
+            let clean = trimmingQuantity(name).trimmingCharacters(in: .whitespaces)
+            guard clean.count >= 2 else { continue }
+            result.append(ReceiptItem(
+                name: String(clean.prefix(38)),
+                quantity: quantity,
+                unitPrice: price / max(1, quantity)
+            ))
+            if result.count >= 20 { break }
+        }
+        return result
+    }
+
+    private static func splitTrailingPrice(_ line: String) -> (String, Double)? {
+        let characters = Array(line)
+        var end = characters.count
+        while end > 0, characters[end - 1].isWhitespace { end -= 1 }
+        var start = end
+        while start > 0 {
+            let character = characters[start - 1]
+            if character.isNumber || character == "." || character == "," {
+                start -= 1
+            } else {
+                break
+            }
+        }
+        guard start < end else { return nil }
+        let text = String(characters[start..<end]).replacingOccurrences(of: ",", with: ".")
+        guard let value = Double(text), value > 0 else { return nil }
+        let name = String(characters[0..<start]).trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return nil }
+        return (name, value)
+    }
+
+    private static func leadingQuantity(_ name: String) -> Double {
+        let pattern = #"^\s*(\d+)\s*[xX×]\s*"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)),
+              let range = Range(match.range(at: 1), in: name) else { return 1 }
+        return max(1, Double(name[range]) ?? 1)
+    }
+
+    private static func trimmingQuantity(_ name: String) -> String {
+        return name.replacingOccurrences(of: #"^\s*\d+\s*[xX×]\s*"#, with: "", options: .regularExpression)
+    }
+
     static func numbers(in line: String) -> [Double] {
         var values: [Double] = []
         var current = ""
