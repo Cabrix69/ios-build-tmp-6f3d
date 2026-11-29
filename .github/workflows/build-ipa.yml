@@ -147,10 +147,14 @@ jobs:
               sleep 1
             done
             test -f "$MARKER" || { echo "error: $ROUTE non ha segnalato la presentazione"; exit 1; }
-            cat "$MARKER"
+            cat "$MARKER"; echo
             sleep 2
-            limit 30 xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:com.abt.wallet" \
-              || { echo "error: $ROUTE non è più in esecuzione"; exit 1; }
+            RUNNING=$(limit 30 xcrun simctl spawn "$UDID" launchctl list || true)
+            if [[ "$RUNNING" != *"UIKitApplication:com.abt.wallet"* ]]; then
+              echo "error: $ROUTE non è più in esecuzione"
+              limit 30 xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "ABTWallet"' > "sim-proof/$ROUTE-crash.log" 2>/dev/null || true
+              exit 1
+            fi
             limit 60 xcrun simctl io "$UDID" screenshot "sim-proof/$ROUTE.png"
             echo "screenshot salvato: $ROUTE"
           done
@@ -158,6 +162,8 @@ jobs:
           limit 120 xcrun simctl spawn "$UDID" log show --last 8m --style compact --predicate 'process == "ABTWallet"' > sim-proof/app.log 2>/dev/null || true
           echo "--- crash reports ---"
           CRASH_DIR="$HOME/Library/Logs/DiagnosticReports"
+          mkdir -p sim-proof/crashes
+          cp "$CRASH_DIR"/ABTWallet* sim-proof/crashes/ 2>/dev/null || true
           CRASHES=$(ls "$CRASH_DIR"/ABTWallet* 2>/dev/null || true)
           if [ -n "$CRASHES" ]; then
             echo "$CRASHES"
