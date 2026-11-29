@@ -124,9 +124,9 @@ struct LabRule503020View: View {
 
             LabBox(title: "Importi", icon: "equal.circle.fill") {
                 LabStatRow {
-                    LabStat(label: "Bisogni", value: amount(needs), tint: Palette.accentBright)
-                    LabStat(label: "Desideri", value: amount(wants), tint: Color(hex: 0xFFB020))
-                    LabStat(label: "Risparmio", value: amount(savings), tint: Palette.positive)
+                    LabStat(label: "Bisogni", value: Fmt.currency(amount(needs), code: Fmt.code, decimals: 0), tint: Palette.accentBright)
+                    LabStat(label: "Desideri", value: Fmt.currency(amount(wants), code: Fmt.code, decimals: 0), tint: Color(hex: 0xFFB020))
+                    LabStat(label: "Risparmio", value: Fmt.currency(amount(savings), code: Fmt.code, decimals: 0), tint: Palette.positive)
                 }
                 if !valid {
                     InlineBanner(kind: .error, message: "Le percentuali devono sommare 100. Ora sommano \(LabMath.percent(total)).")

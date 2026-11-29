@@ -334,7 +334,7 @@ struct LabTaxPackageExportView: View {
         lines.append("Quota deducibile: " + Fmt.currency(deductible, code: Fmt.code, decimals: 2))
         lines.append("Accantonato: " + Fmt.currency(reserved, code: Fmt.code, decimals: 2))
         lines.append("Scadenze aperte: \(deadlines.filter { !$0.done }.count)")
-        for item in deadlines.filter { !$0.done }.sorted(by: { $0.date < $1.date }) {
+        for item in deadlines.filter({ !$0.done }).sorted(by: { $0.date < $1.date }) {
             lines.append("· " + item.name + " — " + LabDates.day(item.date))
         }
         if !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
