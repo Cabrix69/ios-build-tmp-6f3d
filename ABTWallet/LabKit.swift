@@ -7,7 +7,7 @@ import LocalAuthentication
 // MARK: - Archivio locale del laboratorio
 //
 // Ogni funzione nuova salva il proprio stato qui, in UserDefaults.
-// Così le 100 funzioni non hanno bisogno di migrazioni del file principale.
+// Così le funzioni del catalogo non hanno bisogno di migrazioni del file principale.
 
 enum Lab {
     private static let prefix = "abt.lab."
@@ -81,9 +81,10 @@ enum Lab {
     /// Rimuove tutto lo stato creato dalle funzioni del laboratorio.
     static func resetAll() {
         let defaults = UserDefaults.standard
-        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) {
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) || key.hasPrefix("abt.lab.json.") {
             defaults.removeObject(forKey: key)
         }
+        LabCodec.removeAll()
     }
 
     /// Numero di chiavi salvate: serve alla diagnostica.

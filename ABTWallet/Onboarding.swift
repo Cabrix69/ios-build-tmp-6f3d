@@ -268,7 +268,8 @@ private struct WelcomeStep: View {
     private let features: [(String, String, String)] = [
         ("chart.line.uptrend.xyaxis", "Prezzi in tempo reale", "Dati di mercato CoinGecko aggiornati automaticamente."),
         ("wallet.pass", "Portafoglio vero", "Inserisci le posizioni che possiedi o collega un indirizzo pubblico."),
-        ("faceid", "Protetto da \(Biometrics.label)", "Blocco all'avvio con \(Biometrics.label) e codice a 6 cifre.")
+        ("faceid", "Protetto da \(Biometrics.label)", "Blocco all'avvio con \(Biometrics.label) e codice a 6 cifre."),
+        ("flask.fill", "\(LabCatalog.total) funzioni nel Lab", "Budget, conti, import, fisco e connettori, con stato salvato sul dispositivo.")
     ]
 
     var body: some View {

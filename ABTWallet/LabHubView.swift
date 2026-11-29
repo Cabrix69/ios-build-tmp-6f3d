@@ -8,28 +8,23 @@ struct LabHubView: View {
     @ObservedObject private var subs = SubscriptionStore.shared
     @State private var showPlans = false
 
+    private var proUnlocked: Bool { subs.canUse(.pro) }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
                     hero
-                    LabBatch1Section()
-                    LabBatch2Section()
-                    LabBatch3Section()
-                    LabBatch11Section()
-                    if subs.canUse(.pro) {
-                        LabBatch4Section()
-                        LabBatch5Section()
-                        LabBatch6Section()
-                        LabBatch7Section()
-                        LabBatch8Section()
-                        LabBatch9Section()
-                        LabBatch10Section()
-                    } else {
+                    ForEach(Array(LabCatalog.groups.enumerated()), id: \.element.id) { pair in
+                        if pair.element.tier == .free || proUnlocked {
+                            section(for: pair.element, number: pair.offset + 1)
+                        }
+                    }
+                    if !proUnlocked {
                         PlanLockView(
                             required: .pro,
-                            title: "Altre 70 funzioni con Pro",
-                            message: "Il piano Free include i primi 3 gruppi (30 funzioni) e AI e connettori. Con Pro o Max sblocchi tutte le 110 funzioni di ABT Lab."
+                            title: "Altre \(LabCatalog.proCount) funzioni con Pro",
+                            message: "Il piano Free include \(LabCatalog.freeCount) funzioni in \(LabCatalog.freeGroups.count) gruppi. Con Pro o Max sblocchi tutte le \(LabCatalog.total) funzioni di ABT Lab."
                         ) {
                             showPlans = true
                         }
@@ -76,24 +71,33 @@ struct LabHubView: View {
                         .foregroundStyle(.white)
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("ABT Lab")
-                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                    Text("Strumenti extra, offline o sul tuo server")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
                         .foregroundStyle(Palette.text)
-                    Text("Funzioni sperimentali, offline o sul tuo server")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Palette.textSecondary)
                 }
                 Spacer()
             }
             HStack(spacing: 8) {
-                LabTag(text: "110 FUNZIONI", color: Palette.accentBright)
-                LabTag(text: "AI + MCP", color: Palette.positive)
-                LabTag(text: "OWNER+", color: Color(hex: 0xFFB020))
+                LabTag(text: "\(LabCatalog.total) FUNZIONI", color: Palette.accentBright)
+                LabTag(text: "\(LabCatalog.freeCount) FREE", color: Palette.positive)
+                LabTag(text: "\(LabCatalog.proCount) PRO", color: Color(hex: 0xFFB020))
             }
             LabNote(text: "Le funzioni classiche restano offline. Assistente AI e MCP parlano solo con i server che configuri tu.")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .abtCard()
+    }
+
+    private func section(for group: LabCatalogGroup, number: Int) -> some View {
+        let items = LabCatalog.functions(in: group.id)
+        return LabGroup(title: "\(number) · \(group.title) · \(items.count)") {
+            ForEach(Array(items.enumerated()), id: \.element.id) { pair in
+                LabLink(icon: pair.element.icon, title: pair.element.title, subtitle: pair.element.subtitle) {
+                    LabFunctionHost(function: pair.element)
+                }
+                if pair.offset < items.count - 1 { LabDivider() }
+            }
+        }
     }
 }
