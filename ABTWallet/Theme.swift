@@ -319,7 +319,12 @@ extension View {
     func abtCard(radius: CGFloat = 20) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return self
-            .background { Color.clear.abtGlass(shape) }
+            .background {
+                // Liquid Glass da solo, su iOS 26, può schiarire molto la superficie:
+                // lo strato scuro sotto il vetro mantiene leggibile il testo bianco.
+                shape.fill(Palette.card.opacity(0.78))
+                    .overlay { Color.clear.abtGlass(shape) }
+            }
             .overlay(shape.stroke(Palette.stroke.opacity(0.9), lineWidth: 1))
     }
 

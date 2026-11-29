@@ -71,12 +71,9 @@ struct LabHubView: View {
                         .foregroundStyle(.white)
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("ABT Lab")
-                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                    Text("Strumenti extra, offline o sul tuo server")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
                         .foregroundStyle(Palette.text)
-                    Text("Funzioni sperimentali, offline o sul tuo server")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Palette.textSecondary)
                 }
                 Spacer()
             }
