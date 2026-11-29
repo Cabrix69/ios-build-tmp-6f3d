@@ -21,7 +21,6 @@ struct RootView: View {
 
     @State private var backgroundedAt: Date?
     @State private var shield = false
-    @State private var showScreenshotNotice = false
     @State private var screenCaptured = UIScreen.main.isCaptured
 
     var body: some View {
@@ -68,18 +67,8 @@ struct RootView: View {
                 break
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
-            if store.screenshotNotice {
-                showScreenshotNotice = true
-            }
-        }
         .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
             screenCaptured = UIScreen.main.isCaptured
-        }
-        .alert("Screenshot rilevato", isPresented: $showScreenshotNotice) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Lo screenshot può contenere saldi e dati sensibili: controlla cosa è visibile prima di condividerlo.")
         }
     }
 }

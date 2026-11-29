@@ -1,4 +1,22 @@
 import SwiftUI
+import UIKit
+
+// MARK: - Blur UIKit reale (fallback di Liquid Glass)
+
+/// Su iOS 17–25 il vetro usa un vero UIVisualEffectView, non un gradiente.
+struct GlassBlurView: UIViewRepresentable {
+    var style: UIBlurEffect.Style = .systemUltraThinMaterial
+
+    func makeUIView(context: Context) -> UIVisualEffectView {
+        let view = UIVisualEffectView(effect: UIBlurEffect(style: style))
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIVisualEffectView, context: Context) {
+        view.effect = UIBlurEffect(style: style)
+    }
+}
 
 // MARK: - Liquid Glass
 
@@ -19,18 +37,19 @@ extension View {
             self
                 .background {
                     ZStack {
-                        shape.fill(.ultraThinMaterial)
+                        GlassBlurView()
                         // Il tint deve restare visibile anche senza Liquid Glass:
                         // altrimenti i bottoni colorati (es. paga) perdono il colore.
                         if let tint {
-                            shape.fill(tint.opacity(0.88))
+                            tint.opacity(0.82)
                         }
                     }
+                    .clipShape(shape)
                 }
                 .overlay {
                     shape.fill(
                         LinearGradient(
-                            colors: [.white.opacity(0.16), .white.opacity(0.03), .clear],
+                            colors: [.white.opacity(0.20), .white.opacity(0.04), .clear, .white.opacity(0.06)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -38,6 +57,18 @@ extension View {
                     .blendMode(.plusLighter)
                     .allowsHitTesting(false)
                 }
+                .overlay {
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.42), .white.opacity(0.08), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+                    .allowsHitTesting(false)
+                }
+                .shadow(color: .black.opacity(0.22), radius: 16, y: 8)
         }
     }
 }

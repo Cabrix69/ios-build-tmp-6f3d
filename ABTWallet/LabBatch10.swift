@@ -18,7 +18,7 @@ struct LabBatch10Section: View {
             LabDivider()
             LabLink(icon: "sparkles.rectangle.stack.fill", title: "Modalità segreta", subtitle: "Un extra nascosto da sbloccare") { LabSecretView() }
             LabDivider()
-            LabLink(icon: "list.star", title: "Novità della versione", subtitle: "Le cento funzioni aggiunte") { LabChangelogView() }
+            LabLink(icon: "list.star", title: "Novità della versione", subtitle: "Le 110 funzioni aggiunte") { LabChangelogView() }
             LabDivider()
             LabLink(icon: "chart.bar.fill", title: "Statistiche d'uso", subtitle: "Aperture, costanza e anzianità") { LabUsageStatsView() }
             LabDivider()
@@ -265,7 +265,7 @@ struct LabTourView: View {
         Page(id: 0, icon: "wallet.pass.fill", title: "Il portafoglio", text: "Asset, liquidità e pagamenti in un'unica vista. Le cifre si aggiornano dai prezzi salvati."),
         Page(id: 1, icon: "creditcard.fill", title: "Pagare", text: "Usa la carta, il Tap to Pay o una richiesta con QR. Ogni pagamento scala davvero il saldo."),
         Page(id: 2, icon: "lock.shield.fill", title: "Proteggere", text: "Face ID, PIN pagamenti, cassaforte cifrata e codice di coercizione sono nel laboratorio."),
-        Page(id: 3, icon: "flask.fill", title: "Il laboratorio", text: "Cento funzioni sperimentali, tutte offline. Nessuna richiesta di rete, nessun account esterno.")
+        Page(id: 3, icon: "flask.fill", title: "Il laboratorio", text: "Centodieci funzioni sperimentali. Quelle classiche restano offline; AI e MCP usano solo i server che configuri.")
     ]
 
     var body: some View {
@@ -312,8 +312,8 @@ struct LabFAQView: View {
     @State private var open: Int?
 
     private let items: [(String, String)] = [
-        ("Serve la connessione?", "No. Solo i prezzi di mercato e le notizie usano la rete; tutte le funzioni Lab funzionano offline."),
-        ("I dati vanno su un server?", "No. Il portafoglio e le funzioni Lab salvano solo nella memoria dell'app su questo iPhone."),
+        ("Serve la connessione?", "Solo per prezzi, notizie, AI e MCP. Tutte le altre funzioni Lab restano offline."),
+        ("I dati vanno su un server?", "Il portafoglio resta su questo iPhone. Se attivi AI o MCP, il contesto che scegli viene inviato al server configurato."),
         ("Perché un pagamento scala il saldo?", "È una simulazione realistica: i pagamenti consumano la liquidità o la quantità dell'asset selezionato."),
         ("Come funziona il codice di coercizione?", "È un secondo codice salvato nel Portachiavi: serve a mostrare una vista vuota in una situazione di emergenza."),
         ("I backup Lab dove finiscono?", "Nella cartella documenti dell'app, in LabBackups. Restano sul dispositivo."),
@@ -418,20 +418,21 @@ struct LabChangelogView: View {
         ("Portafoglio", "ribilanciamento, piano di accumulo, Monte Carlo, report fiscale, attribuzione, rischio, correlazione, whale watch, target, profili"),
         ("Carte", "notifica di pagamento, limiti, carta virtuale, blocco programmato, viaggio, perk, estratto conto, PIN, sostituzione, insight"),
         ("Social", "profilo pubblico, amici, classifica, sfide, regali crypto, messaggi, feed, referral, badge, eventi"),
-        ("Automazioni", "regole, assistente, notifiche smart, backup, report settimanale, categorizzazione, consigli budget, previsione, arrotondamenti plus, attività"),
+        ("Automazioni", "regole, assistente locale, notifiche smart, backup, report settimanale, categorizzazione, consigli budget, previsione, arrotondamenti plus, attività"),
+        ("AI e server", "assistente AI, endpoint, MCP, webhook, prompt, diagnostica, modelli, privacy, export, glass"),
         ("Finanza", "prestito, interesse composto, pensione, cambi, fatture, IVA, debiti, deposito, protezione, budget familiare"),
         ("Dati", "screener, confronto, mappa di calore, calendario, sentiment, indice, statistiche, esportazione, importazione, documenti"),
         ("Extra", "dashboard, temi, suoni, tour, FAQ, modalità segreta, changelog, statistiche d'uso, Wrapped, informazioni")
     ]
 
     var body: some View {
-        LabScreen(title: "Novità della versione", subtitle: "Cento funzioni nuove, dieci per gruppo, tutte locali.") {
+        LabScreen(title: "Novità della versione", subtitle: "Centodieci funzioni nuove, undici gruppi, quasi tutte locali.") {
             LabBox(title: "Versione", icon: "list.star") {
                 LabRow(title: "ABT Wallet", subtitle: "ABT Lab", trailing: (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—") + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—") + ")")
                 LabDivider()
-                LabRow(title: "Funzioni aggiunte", trailing: "100", tint: Palette.accentBright)
+                LabRow(title: "Funzioni aggiunte", trailing: "110", tint: Palette.accentBright)
                 LabDivider()
-                LabRow(title: "Nuove build", trailing: "10")
+                LabRow(title: "Nuove build", trailing: "11")
             }
 
             ForEach(Array(groups.enumerated()), id: \.offset) { pair in
@@ -591,7 +592,7 @@ struct LabAboutView: View {
                 Text("ABT Lab")
                     .font(.system(size: 20, weight: .heavy, design: .rounded))
                     .foregroundStyle(Palette.text)
-                Text("100 funzioni · 10 gruppi · 100% offline")
+                Text("110 funzioni · 11 gruppi · offline di base")
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.textSecondary)
             }
@@ -603,9 +604,9 @@ struct LabAboutView: View {
                 LabDivider()
                 LabRow(title: "Chiavi salvate", trailing: "\(Lab.storedKeyCount)")
                 LabDivider()
-                LabRow(title: "Funzioni", trailing: "100")
+                LabRow(title: "Funzioni", trailing: "110")
                 LabDivider()
-                LabRow(title: "Rete", trailing: "Nessuna")
+                LabRow(title: "Rete", trailing: "Solo AI/MCP se attivi")
             }
 
             LabBox(title: "Azzeramento", icon: "trash.fill") {
@@ -636,7 +637,7 @@ struct LabAboutView: View {
             }
             Button("Annulla", role: .cancel) {}
         } message: {
-            Text("Le impostazioni e i dati delle cento funzioni verranno rimossi. Il portafoglio non viene toccato.")
+            Text("Le impostazioni e i dati delle centodieci funzioni verranno rimossi. Il portafoglio non viene toccato.")
         }
     }
 }

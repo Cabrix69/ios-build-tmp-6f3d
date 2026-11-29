@@ -16,6 +16,7 @@ struct LabHubView: View {
                     LabBatch1Section()
                     LabBatch2Section()
                     LabBatch3Section()
+                    LabBatch11Section()
                     if subs.canUse(.pro) {
                         LabBatch4Section()
                         LabBatch5Section()
@@ -28,7 +29,7 @@ struct LabHubView: View {
                         PlanLockView(
                             required: .pro,
                             title: "Altre 70 funzioni con Pro",
-                            message: "Il piano Free include i primi 3 gruppi (30 funzioni). Con Pro o Max sblocchi tutte le 100 funzioni di ABT Lab."
+                            message: "Il piano Free include i primi 3 gruppi (30 funzioni) e AI e connettori. Con Pro o Max sblocchi tutte le 110 funzioni di ABT Lab."
                         ) {
                             showPlans = true
                         }
@@ -78,18 +79,18 @@ struct LabHubView: View {
                     Text("ABT Lab")
                         .font(.system(size: 20, weight: .heavy, design: .rounded))
                         .foregroundStyle(Palette.text)
-                    Text("Funzioni sperimentali, tutte offline")
+                    Text("Funzioni sperimentali, offline o sul tuo server")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textSecondary)
                 }
                 Spacer()
             }
             HStack(spacing: 8) {
-                LabTag(text: "100 FUNZIONI", color: Palette.accentBright)
-                LabTag(text: "NESSUN SERVER", color: Palette.positive)
+                LabTag(text: "110 FUNZIONI", color: Palette.accentBright)
+                LabTag(text: "AI + MCP", color: Palette.positive)
                 LabTag(text: "OWNER+", color: Color(hex: 0xFFB020))
             }
-            LabNote(text: "Ogni funzione salva i suoi dati solo su questo iPhone. Nessuna richiesta di rete, nessun account esterno.")
+            LabNote(text: "Le funzioni classiche restano offline. Assistente AI e MCP parlano solo con i server che configuri tu.")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
