@@ -17,7 +17,6 @@ struct MainTabView: View {
     @State private var showAnalytics = false
     @State private var showConverter = false
     @State private var showTools = false
-    @AppStorage("abt.tourSeen") private var tourSeen = false
     @State private var showTour = false
     @Namespace private var tabNamespace
 
@@ -125,7 +124,6 @@ struct MainTabView: View {
             tab = 3
         }
         .onReceive(NotificationCenter.default.publisher(for: .abtShowTour)) { _ in
-            tourSeen = false
             showTour = true
         }
         .onReceive(NotificationCenter.default.publisher(for: .abtQuickAction)) { note in
@@ -137,14 +135,10 @@ struct MainTabView: View {
             default: break
             }
         }
-        .onAppear {
-            if !tourSeen { showTour = true }
-        }
         .overlay {
             if showTour {
                 OnboardingTourView {
                     withAnimation(.easeInOut(duration: 0.2)) { showTour = false }
-                    tourSeen = true
                     UISound.play()
                 }
                 .transition(.opacity)
