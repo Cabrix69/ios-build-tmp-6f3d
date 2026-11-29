@@ -319,11 +319,13 @@ struct LabSnapshotCompareView: View {
 
     var body: some View {
         LabScreen(title: "Confronto istantanee", subtitle: "Due mesi a confronto su reddito, spese e risparmio.") {
+            LabBox(title: "Filtro", icon: "magnifyingglass") {
+                LabField(title: "Filtra etichetta", text: $query, placeholder: "Novembre")
+            }
             if visible.count < 2 {
                 InlineBanner(kind: .info, message: "Servono almeno due istantanee: creale nella funzione Istantanea mensile.")
             } else {
                 LabBox(title: "Scegli i mesi", icon: "arrow.left.and.right") {
-                    LabField(title: "Filtra etichetta", text: $query, placeholder: "Novembre")
                     Picker("Primo", selection: Binding(
                         get: { first?.id ?? visible[0].id },
                         set: { firstID = $0 }
