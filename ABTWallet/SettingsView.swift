@@ -663,7 +663,6 @@ struct SettingsView: View {
             }
             .buttonStyle(ABTPressableStyle())
             Button {
-                UserDefaults.standard.set(false, forKey: "abt.tourSeen")
                 NotificationCenter.default.post(name: .abtShowTour, object: nil)
                 dismiss()
             } label: {
