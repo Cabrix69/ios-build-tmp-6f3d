@@ -231,18 +231,25 @@ struct LabTaxCategoryRule: Codable, Identifiable, Equatable {
 
 struct LabTaxCategoriesView: View {
     @LabStored("tax.categories", default: []) private var rules: [LabTaxCategoryRule]
+    @LabStored("tax.categories.query", default: "") private var query: String
     @State private var message: String?
 
     private var effective: [LabTaxCategoryRule] {
-        if rules.isEmpty {
-            return PaymentCategory.allCases.map { LabTaxCategoryRule(category: $0.rawValue, deductible: 0, note: "") }
+        let all = rules.isEmpty
+            ? PaymentCategory.allCases.map { LabTaxCategoryRule(category: $0.rawValue, deductible: 0, note: "") }
+            : rules
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return all }
+        return all.filter {
+            $0.category.localizedCaseInsensitiveContains(needle)
+                || PaymentCategory.label(for: $0.category).localizedCaseInsensitiveContains(needle)
         }
-        return rules
     }
 
     var body: some View {
         LabScreen(title: "Categorie fiscali", subtitle: "Associa a ogni categoria di spesa la quota che puoi dedurre.") {
             LabBox(title: "Mappa", icon: "tag.fill") {
+                LabField(title: "Cerca categoria", text: $query, placeholder: "Ristoranti")
                 if rules.isEmpty {
                     LabButton(title: "Carica le categorie", icon: "arrow.down.circle.fill") {
                         rules = PaymentCategory.allCases.map { LabTaxCategoryRule(category: $0.rawValue, deductible: 0, note: "") }

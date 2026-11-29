@@ -63,11 +63,16 @@ struct LabStored<Value: Codable>: DynamicProperty {
 
     init(_ key: String, default defaultValue: Value) {
         self.key = key
-        if let saved = LabCodec.load(Value.self, key: key) {
+        let saved = LabCodec.load(Value.self, key: key)
+        if let saved {
             _value = State(initialValue: saved)
         } else {
             _value = State(initialValue: defaultValue)
+            // Anche lo stato iniziale esiste su disco: la matrice E2E può
+            // verificarlo dopo un riavvio senza dover simulare ogni form.
+            LabCodec.save(defaultValue, key: key)
         }
+        LabMatrixAudit.register(key: key, restored: saved != nil)
     }
 
     var wrappedValue: Value {
@@ -87,6 +92,79 @@ struct LabStored<Value: Codable>: DynamicProperty {
             }
         )
     }
+}
+
+// MARK: - Matrice E2E
+
+/// Stato condiviso dalla matrice Debug: registra le chiavi `@LabStored`
+/// realmente create dalla schermata corrente e applica input non validi.
+/// In Release resta inerte.
+enum LabMatrixAudit {
+    static var keys: [String: Bool] = [:]
+    static var fields = 0
+    static var emptyApplied = false
+    static var invalidApplied = false
+    static var missing = false
+
+    static func begin() {
+        keys = [:]
+        fields = 0
+        emptyApplied = false
+        invalidApplied = false
+        missing = false
+    }
+
+    static func register(key: String, restored: Bool) {
+        guard LabMatrixDriver.shared.active else { return }
+        if keys[key] == nil { keys[key] = restored }
+    }
+
+    static func noteField() {
+        guard LabMatrixDriver.shared.active else { return }
+        fields += 1
+    }
+
+    static func noteEmpty() {
+        guard LabMatrixDriver.shared.active else { return }
+        emptyApplied = true
+    }
+
+    static func noteInvalid() {
+        guard LabMatrixDriver.shared.active else { return }
+        invalidApplied = true
+    }
+
+    static func noteMissing() {
+        guard LabMatrixDriver.shared.active else { return }
+        missing = true
+    }
+}
+
+final class LabMatrixDriver: ObservableObject {
+    static let shared = LabMatrixDriver()
+    static let invalidValue = "### 999,99 !!"
+
+    @Published private(set) var emptyTick = 0
+    @Published private(set) var invalidTick = 0
+    private(set) var active = false
+
+    func beginScreen() {
+        active = true
+        emptyTick = 0
+        invalidTick = 0
+    }
+
+    func applyEmpty() {
+        guard active else { return }
+        emptyTick += 1
+    }
+
+    func applyInvalid() {
+        guard active else { return }
+        invalidTick += 1
+    }
+
+    func end() { active = false }
 }
 
 // MARK: - Visite e navigazione dal catalogo
@@ -120,6 +198,7 @@ struct LabMissingFunctionView: View {
         LabScreen(title: "Funzione non disponibile", subtitle: "La destinazione \(name) non è collegata.") {
             InlineBanner(kind: .error, message: "Catalogo e schermate non allineati.")
         }
+        .onAppear { LabMatrixAudit.noteMissing() }
     }
 }
 

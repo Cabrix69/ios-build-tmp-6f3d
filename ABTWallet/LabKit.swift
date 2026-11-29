@@ -334,6 +334,7 @@ struct LabField: View {
     var placeholder: String = ""
     var keyboard: UIKeyboardType = .default
     var secure: Bool = false
+    @ObservedObject private var labDriver = LabMatrixDriver.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -355,6 +356,17 @@ struct LabField: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .background(Palette.cardAlt.opacity(0.65), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .onAppear { LabMatrixAudit.noteField() }
+        .onChange(of: labDriver.emptyTick) { _, _ in
+            guard labDriver.active else { return }
+            text = ""
+            LabMatrixAudit.noteEmpty()
+        }
+        .onChange(of: labDriver.invalidTick) { _, _ in
+            guard labDriver.active else { return }
+            text = LabMatrixDriver.invalidValue
+            LabMatrixAudit.noteInvalid()
         }
     }
 }

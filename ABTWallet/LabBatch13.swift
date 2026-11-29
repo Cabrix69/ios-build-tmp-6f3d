@@ -8,6 +8,7 @@ struct LabCSVImportView: View {
     @LabStored("import.logs", default: []) private var logs: [LabImportLog]
     @LabStored("import.rules", default: []) private var rules: [LabMerchantRule]
     @State private var message: String?
+    @ObservedObject private var labDriver = LabMatrixDriver.shared
 
     private var preview: LabCSV.Result { LabCSV.parse(raw, rules: rules) }
 
@@ -20,6 +21,17 @@ struct LabCSVImportView: View {
                     .scrollContentBackground(.hidden)
                     .padding(8)
                     .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .onAppear { LabMatrixAudit.noteField() }
+                    .onChange(of: labDriver.emptyTick) { _, _ in
+                        guard labDriver.active else { return }
+                        raw = ""
+                        LabMatrixAudit.noteEmpty()
+                    }
+                    .onChange(of: labDriver.invalidTick) { _, _ in
+                        guard labDriver.active else { return }
+                        raw = LabMatrixDriver.invalidValue
+                        LabMatrixAudit.noteInvalid()
+                    }
                 LabStatRow {
                     LabStat(label: "Righe valide", value: "\(preview.movements.count)", tint: Palette.positive)
                     LabStat(label: "Scarti", value: "\(preview.errors.count)", tint: preview.errors.isEmpty ? Palette.text : Palette.negative)
@@ -98,11 +110,13 @@ struct LabDateNormalizerView: View {
 
 struct LabDuplicateFinderView: View {
     @LabStored("import.movements", default: []) private var movements: [LabMovement]
+    @LabStored("import.duplicates.query", default: "") private var query: String
     @State private var message: String?
 
     private var groups: [(key: String, items: [LabMovement])] {
-        Dictionary(grouping: movements, by: { $0.duplicateKey })
-            .filter { $0.value.count > 1 }
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Dictionary(grouping: movements, by: { $0.duplicateKey })
+            .filter { $0.value.count > 1 && (needle.isEmpty || $0.value.contains { $0.merchant.localizedCaseInsensitiveContains(needle) }) }
             .map { (key: $0.key, items: $0.value) }
             .sorted { $0.items.count > $1.items.count }
     }
@@ -110,6 +124,7 @@ struct LabDuplicateFinderView: View {
     var body: some View {
         LabScreen(title: "Deduplica movimenti", subtitle: "Individua stessa data, esercente e importo prima di esportare o riconciliare.") {
             LabBox(title: "Duplicati trovati", icon: "doc.on.doc.fill") {
+                LabField(title: "Filtra esercente", text: $query, placeholder: "Supermercato")
                 LabStatRow {
                     LabStat(label: "Gruppi", value: "\(groups.count)", tint: groups.isEmpty ? Palette.positive : Palette.negative)
                     LabStat(label: "Righe coinvolte", value: "\(groups.reduce(0) { $0 + $1.items.count })")
@@ -279,11 +294,14 @@ struct LabExclusionListView: View {
 
 struct LabRecurringDetectorView: View {
     @LabStored("import.movements", default: []) private var movements: [LabMovement]
+    @LabStored("import.recurring.query", default: "") private var query: String
 
     private var groups: [(merchant: String, amount: Double, count: Int)] {
-        Dictionary(grouping: movements) { $0.merchant.lowercased() + "|" + String(format: "%.2f", $0.amount) }
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Dictionary(grouping: movements) { $0.merchant.lowercased() + "|" + String(format: "%.2f", $0.amount) }
             .compactMap { _, items in
-                guard let first = items.first, items.count >= 2 else { return nil }
+                guard let first = items.first, items.count >= 2,
+                      needle.isEmpty || first.merchant.localizedCaseInsensitiveContains(needle) else { return nil }
                 return (first.merchant, first.amount, items.count)
             }
             .sorted { $0.count > $1.count }
@@ -292,6 +310,7 @@ struct LabRecurringDetectorView: View {
     var body: some View {
         LabScreen(title: "Ricorrenti sospetti", subtitle: "Lo stesso esercente e lo stesso importo più volte: probabile abbonamento o addebito automatico.") {
             LabBox(title: "Sospetti", icon: "repeat.circle.fill") {
+                LabField(title: "Filtra esercente", text: $query, placeholder: "Streaming")
                 LabStatRow {
                     LabStat(label: "Gruppi", value: "\(groups.count)", tint: groups.isEmpty ? Palette.text : Color(hex: 0xFFB020))
                     LabStat(label: "Costo mensile stimato", value: Fmt.currency(groups.reduce(0) { $0 + $1.amount }, code: Fmt.code, decimals: 2))
@@ -399,14 +418,20 @@ struct LabCleanExportView: View {
 struct LabImportReportView: View {
     @LabStored("import.logs", default: []) private var logs: [LabImportLog]
     @LabStored("import.movements", default: []) private var movements: [LabMovement]
+    @LabStored("import.report.query", default: "") private var query: String
     @State private var message: String?
 
     private var imported: Int { logs.reduce(0) { $0 + $1.imported } }
     private var rejected: Int { logs.reduce(0) { $0 + $1.rejected } }
+    private var visibleLogs: [LabImportLog] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return needle.isEmpty ? logs : logs.filter { $0.source.localizedCaseInsensitiveContains(needle) }
+    }
 
     var body: some View {
         LabScreen(title: "Report import", subtitle: "Cronologia delle importazioni, righe accettate e righe scartate.") {
             LabBox(title: "Riepilogo", icon: "doc.text.magnifyingglass") {
+                LabField(title: "Filtra origine", text: $query, placeholder: "CSV")
                 LabStatRow {
                     LabStat(label: "Importazioni", value: "\(logs.count)")
                     LabStat(label: "Accettate", value: "\(imported)", tint: Palette.positive)
@@ -423,18 +448,20 @@ struct LabImportReportView: View {
                 if let message { InlineBanner(kind: .success, message: message) }
             }
 
-            LabBox(title: "Importazioni · \(logs.count)", icon: "clock.arrow.circlepath") {
-                if logs.isEmpty { LabEmpty(text: "Nessuna importazione registrata.") }
-                ForEach(Array(logs.enumerated()), id: \.element.id) { pair in
+            LabBox(title: "Importazioni · \(visibleLogs.count)", icon: "clock.arrow.circlepath") {
+                if visibleLogs.isEmpty { LabEmpty(text: "Nessuna importazione corrisponde al filtro.") }
+                ForEach(Array(visibleLogs.enumerated()), id: \.element.id) { pair in
                     LabRow(
                         title: pair.element.source,
                         subtitle: LabDates.day(pair.element.date) + " · \(pair.element.imported) accettate · \(pair.element.rejected) scartate",
                         trailing: pair.element.imported > 0 ? "+\(pair.element.imported)" : "0",
                         tint: pair.element.rejected > 0 ? Color(hex: 0xFFB020) : Palette.text
                     )
-                    if pair.offset < logs.count - 1 { LabDivider() }
+                                        if pair.offset < visibleLogs.count - 1 { LabDivider() }
                 }
             }
         }
     }
 }
+
+

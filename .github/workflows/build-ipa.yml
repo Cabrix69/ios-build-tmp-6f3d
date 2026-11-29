@@ -31,6 +31,7 @@ jobs:
           set -euo pipefail
           python3 scripts/lab_catalog.py --check
           python3 scripts/check_copy.py
+          python3 scripts/check_lab_matrix.py
 
       - name: Build ABT Wallet
         run: |
@@ -108,6 +109,7 @@ jobs:
           set -euo pipefail
           python3 scripts/lab_catalog.py --check
           python3 scripts/check_copy.py
+          python3 scripts/check_lab_matrix.py
 
       - name: Pick an iPhone simulator
         id: simulator
@@ -179,7 +181,29 @@ jobs:
             echo "screenshot salvato: $ROUTE"
           done
 
-          SAMPLE_IDS="lab.budget.envelopes,lab.budget.emergency,lab.import.csv,lab.import.reconcile,lab.accounts.list,lab.accounts.consolidated,lab.health.score,lab.health.runway,lab.alerts.bills,lab.alerts.lowbalance,lab.tax.withholding,lab.tax.reserve"
+          rm -f "$CONTAINER/Documents/lab-matrix-"*
+          for PHASE in seed verify; do
+            echo "=== matrice E2E $PHASE ==="
+            MATRIX="$CONTAINER/Documents/lab-matrix-$PHASE.txt"
+            rm -f "$MATRIX"
+            limit 90 xcrun simctl launch --terminate-running-process "$UDID" com.abt.wallet -abt-smoke-route lab-matrix -abt-matrix-phase "$PHASE"
+            for _ in $(seq 1 180); do
+              [ -f "$MATRIX" ] && break
+              sleep 1
+            done
+            test -f "$MATRIX" || { echo "error: matrice $PHASE non completata"; exit 1; }
+            cat "$MATRIX"; echo
+            cp "$MATRIX" "sim-proof/matrix-$PHASE.txt"
+            cp "$CONTAINER/Documents/lab-matrix-$PHASE.json" "sim-proof/matrix-$PHASE.json"
+            RUNNING=$(limit 30 xcrun simctl spawn "$UDID" launchctl list || true)
+            if [[ "$RUNNING" != *"UIKitApplication:com.abt.wallet"* ]]; then
+              echo "error: app chiusa durante la matrice $PHASE"
+              limit 30 xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "ABTWallet"' > "sim-proof/matrix-$PHASE-crash.log" 2>/dev/null || true
+              exit 1
+            fi
+          done
+
+          SAMPLE_IDS="lab.budget.envelopes,lab.import.csv,lab.tax.withholding"
           for LAB_ID in $(echo "$SAMPLE_IDS" | tr ',' ' '); do
             echo "=== funzione $LAB_ID ==="
             rm -f "$MARKER"
@@ -204,7 +228,7 @@ jobs:
 
           SELFTEST="$CONTAINER/Documents/selftest.txt"
           rm -f "$SELFTEST"
-          limit 90 xcrun simctl launch --terminate-running-process "$UDID" com.abt.wallet -abt-smoke-route lab-self-test -abt-selftest-visits "$SAMPLE_IDS"
+          limit 90 xcrun simctl launch --terminate-running-process "$UDID" com.abt.wallet -abt-smoke-route lab-self-test
           for _ in $(seq 1 30); do
             [ -f "$SELFTEST" ] && break
             sleep 1

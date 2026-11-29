@@ -27,6 +27,15 @@ struct LabSelfTestView: View {
 }
 
 enum LabSelfTest {
+    private static func loadMatrix(_ phase: String) -> LabMatrixReport? {
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return nil }
+        let url = documents.appendingPathComponent("lab-matrix-\(phase).json")
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(LabMatrixReport.self, from: data)
+    }
+
     private struct Probe: Codable, Equatable {
         var id: UUID
         var values: [Double]
@@ -96,7 +105,53 @@ enum LabSelfTest {
             }
         }
 
-        let details = "functions=\(LabCatalog.total) groups=\(LabCatalog.groupCount) free=\(LabCatalog.freeCount) pro=\(LabCatalog.proCount) visits=\(required.count)"
+        let expected = LabCatalog.e2eFunctions
+        if expected.isEmpty {
+            failures.append("nessuna funzione marcata e2e nel catalogo")
+        }
+        if let seed = loadMatrix("seed"), let verify = loadMatrix("verify") {
+            if seed.expected != expected.count || seed.entries.count != expected.count {
+                failures.append("matrice seed incompleta: \(seed.entries.count)/\(expected.count)")
+            }
+            if verify.expected != expected.count || verify.entries.count != expected.count {
+                failures.append("matrice verify incompleta: \(verify.entries.count)/\(expected.count)")
+            }
+            var seedByID: [String: LabMatrixEntry] = [:]
+            var verifyByID: [String: LabMatrixEntry] = [:]
+            for entry in seed.entries { seedByID[entry.id] = entry }
+            for entry in verify.entries { verifyByID[entry.id] = entry }
+            for function in expected {
+                guard let first = seedByID[function.id], let second = verifyByID[function.id] else {
+                    failures.append("funzione nuova non aperta dalla matrice: \(function.id)")
+                    continue
+                }
+                if !first.opened || first.missing || !first.visited {
+                    failures.append("schermata non raggiungibile: \(function.id)")
+                }
+                if first.fields == 0 {
+                    failures.append("nessun campo di input verificato: \(function.id)")
+                }
+                if !first.emptyApplied {
+                    failures.append("input vuoto non applicato: \(function.id)")
+                }
+                if !first.invalidApplied {
+                    failures.append("input non valido non applicato: \(function.id)")
+                }
+                if first.keys.isEmpty {
+                    failures.append("nessuno stato @LabStored nella schermata: \(function.id)")
+                }
+                if Set(first.keys.keys) != Set(second.keys.keys) {
+                    failures.append("chiavi persistenti cambiate tra i due avvii: \(function.id)")
+                }
+                for (key, restored) in second.keys where !restored {
+                    failures.append("stato non riletto dopo il riavvio: \(function.id) · \(key)")
+                }
+            }
+        } else {
+            failures.append("report matrice seed/verify mancante")
+        }
+
+        let details = "functions=\(LabCatalog.total) groups=\(LabCatalog.groupCount) free=\(LabCatalog.freeCount) pro=\(LabCatalog.proCount) e2e=\(expected.count) visits=\(required.count)"
         if failures.isEmpty {
             return "LAB_SELFTEST PASS " + details
         }

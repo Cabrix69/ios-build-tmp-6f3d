@@ -167,14 +167,19 @@ struct LabConsolidatedBalanceView: View {
     @LabStored("accounts.list", default: []) private var accounts: [LabAccount]
     @LabStored("accounts.rates", default: LabAccountFX.defaults) private var rates: [LabFXRate]
     @LabStored("accounts.base", default: "USD") private var base: String
+    @LabStored("accounts.consolidated.query", default: "") private var query: String
 
-    private var totalUSD: Double { LabAccountFX.totalUSD(accounts, rates: rates) }
+    private var totalUSD: Double { LabAccountFX.totalUSD(active, rates: rates) }
     private var totalBase: Double { totalUSD * LabAccountFX.rate(base, in: rates) }
-    private var active: [LabAccount] { accounts.filter { !$0.archived } }
+    private var active: [LabAccount] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return accounts.filter { !$0.archived && (needle.isEmpty || $0.name.localizedCaseInsensitiveContains(needle)) }
+    }
 
     var body: some View {
         LabScreen(title: "Saldo consolidato", subtitle: "Tutti i conti convertiti nella valuta che scegli, con il peso di ognuno.") {
             LabBox(title: "Valuta base", icon: "globe.europe.africa.fill") {
+                LabField(title: "Filtra conti", text: $query, placeholder: "Conto principale")
                 Picker("Mostra in", selection: $base) {
                     ForEach(labCurrencies, id: \.self) { Text($0).tag($0) }
                 }
@@ -267,12 +272,15 @@ struct LabManualFXView: View {
 struct LabCurrencyExposureView: View {
     @LabStored("accounts.list", default: []) private var accounts: [LabAccount]
     @LabStored("accounts.rates", default: LabAccountFX.defaults) private var rates: [LabFXRate]
+    @LabStored("accounts.exposure.query", default: "") private var query: String
 
     private var totals: [(code: String, usd: Double)] {
-        Dictionary(grouping: accounts.filter { !$0.archived }, by: { $0.currency.uppercased() })
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Dictionary(grouping: accounts.filter { !$0.archived }, by: { $0.currency.uppercased() })
             .map { code, items in
                 (code, items.reduce(0) { $0 + LabAccountFX.usd($1.balance, currency: $1.currency, rates: rates) })
             }
+            .filter { needle.isEmpty || $0.code.localizedCaseInsensitiveContains(needle) }
             .sorted { $0.usd > $1.usd }
     }
 
@@ -281,6 +289,7 @@ struct LabCurrencyExposureView: View {
     var body: some View {
         LabScreen(title: "Esposizione valutaria", subtitle: "Quanto del tuo denaro dipende da una valuta diversa da quella base.") {
             LabBox(title: "Totale per valuta", icon: "chart.pie.fill") {
+                LabField(title: "Filtra valuta", text: $query, placeholder: "EUR")
                 LabStatRow {
                     LabStat(label: "Valute", value: "\(totals.count)")
                     LabStat(label: "Totale USD", value: Fmt.currency(total, code: "USD", decimals: 2), tint: Palette.accentBright)
@@ -416,13 +425,19 @@ struct LabAccountReconcileView: View {
 struct LabAccountArchiveView: View {
     @LabStored("accounts.list", default: []) private var accounts: [LabAccount]
     @LabStored("accounts.rates", default: LabAccountFX.defaults) private var rates: [LabFXRate]
+    @LabStored("accounts.archive.query", default: "") private var query: String
 
     private var active: [LabAccount] { accounts.filter { !$0.archived } }
     private var archived: [LabAccount] { accounts.filter { $0.archived } }
+    private var visible: [LabAccount] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return needle.isEmpty ? accounts : accounts.filter { $0.name.localizedCaseInsensitiveContains(needle) }
+    }
 
     var body: some View {
         LabScreen(title: "Archivio conti", subtitle: "Nasconde i conti chiusi dai totali senza cancellare lo storico.") {
             LabBox(title: "Riepilogo", icon: "archivebox.fill") {
+                LabField(title: "Cerca conto", text: $query, placeholder: "Conto chiuso")
                 LabStatRow {
                     LabStat(label: "Attivi", value: "\(active.count)", tint: Palette.positive)
                     LabStat(label: "Archiviati", value: "\(archived.count)")
@@ -430,9 +445,9 @@ struct LabAccountArchiveView: View {
                 }
             }
 
-            LabBox(title: "Conti · \(accounts.count)", icon: "list.bullet") {
-                if accounts.isEmpty { LabEmpty(text: "Nessun conto da archiviare.") }
-                ForEach(Array(accounts.enumerated()), id: \.element.id) { pair in
+            LabBox(title: "Conti · \(visible.count)", icon: "list.bullet") {
+                if visible.isEmpty { LabEmpty(text: "Nessun conto corrisponde al filtro.") }
+                ForEach(Array(visible.enumerated()), id: \.element.id) { pair in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
@@ -458,7 +473,7 @@ struct LabAccountArchiveView: View {
                         .buttonStyle(ABTPressableStyle())
                     }
                     .padding(.vertical, 6)
-                    if pair.offset < accounts.count - 1 { LabDivider() }
+                    if pair.offset < visible.count - 1 { LabDivider() }
                 }
             }
         }
