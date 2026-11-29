@@ -81,9 +81,10 @@ enum Lab {
     /// Rimuove tutto lo stato creato dalle funzioni del laboratorio.
     static func resetAll() {
         let defaults = UserDefaults.standard
-        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) {
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) || key.hasPrefix("abt.lab.json.") {
             defaults.removeObject(forKey: key)
         }
+        LabCodec.removeAll()
     }
 
     /// Numero di chiavi salvate: serve alla diagnostica.

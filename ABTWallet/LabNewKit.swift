@@ -9,18 +9,49 @@ import Foundation
 enum LabCodec {
     private static let prefix = "abt.lab.json."
 
+    /// I dati vivono in un file JSON con scrittura atomica: sopravvivono anche
+    /// a una chiusura forzata, dove UserDefaults potrebbe non essere ancora stato
+    /// scaricato su disco. UserDefaults resta come fallback per i dati già salvati.
+    private static var directory: URL? {
+        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        return base.appendingPathComponent("ABTLabJSON", isDirectory: true)
+    }
+
+    private static func fileURL(_ key: String) -> URL? {
+        guard let directory else { return nil }
+        let name = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key
+        return directory.appendingPathComponent(name + ".json")
+    }
+
     static func load<Value: Decodable>(_ type: Value.Type, key: String) -> Value? {
+        if let url = fileURL(key), let data = try? Data(contentsOf: url),
+           let value = try? JSONDecoder().decode(Value.self, from: data) {
+            return value
+        }
         guard let data = UserDefaults.standard.data(forKey: prefix + key) else { return nil }
         return try? JSONDecoder().decode(Value.self, from: data)
     }
 
     static func save<Value: Encodable>(_ value: Value, key: String) {
         guard let data = try? JSONEncoder().encode(value) else { return }
+        if let directory, let url = fileURL(key) {
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
         UserDefaults.standard.set(data, forKey: prefix + key)
     }
 
     static func remove(key: String) {
+        if let url = fileURL(key) { try? FileManager.default.removeItem(at: url) }
         UserDefaults.standard.removeObject(forKey: prefix + key)
+    }
+
+    static func removeAll() {
+        if let directory { try? FileManager.default.removeItem(at: directory) }
+        let defaults = UserDefaults.standard
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) {
+            defaults.removeObject(forKey: key)
+        }
     }
 }
 
@@ -61,16 +92,15 @@ struct LabStored<Value: Codable>: DynamicProperty {
 // MARK: - Visite e navigazione dal catalogo
 
 enum LabVisit {
-    private static let prefix = "abt.lab.visit."
+    private static func key(_ id: String) -> String { "visit." + id }
 
     static func mark(_ id: String) {
-        let defaults = UserDefaults.standard
-        defaults.set(defaults.integer(forKey: prefix + id) + 1, forKey: prefix + id)
-        defaults.set(Date().timeIntervalSince1970, forKey: prefix + id + ".at")
+        LabCodec.save(count(id) + 1, key: key(id))
+        LabCodec.save(Date().timeIntervalSince1970, key: key(id) + ".at")
     }
 
     static func count(_ id: String) -> Int {
-        UserDefaults.standard.integer(forKey: prefix + id)
+        LabCodec.load(Int.self, key: key(id)) ?? 0
     }
 }
 
