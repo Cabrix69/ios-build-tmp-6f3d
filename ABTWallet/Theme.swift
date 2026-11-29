@@ -320,10 +320,13 @@ extension View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return self
             .background {
-                // Liquid Glass da solo, su iOS 26, può schiarire molto la superficie:
-                // lo strato scuro sotto il vetro mantiene leggibile il testo bianco.
-                shape.fill(Palette.card.opacity(0.78))
-                    .overlay { Color.clear.abtGlass(shape) }
+                // Liquid Glass da solo, su iOS 26, può schiarire molto la superficie.
+                // Lo scrim scuro sta sopra il vetro ma sotto il contenuto: il vetro
+                // resta visibile ai bordi e il testo mantiene il contrasto.
+                ZStack {
+                    Color.clear.abtGlass(shape)
+                    shape.fill(Palette.card.opacity(0.70))
+                }
             }
             .overlay(shape.stroke(Palette.stroke.opacity(0.9), lineWidth: 1))
     }
