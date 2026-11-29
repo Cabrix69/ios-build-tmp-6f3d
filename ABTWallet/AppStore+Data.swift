@@ -128,9 +128,8 @@ extension AppStore {
         }
         newsSeenIDs = seenList
 
-        if notify, newsNotificationsEnabled {
-            NotificationService.shared.requestPermission()
-        }
+        // L'aggiornamento automatico non chiede il permesso notifiche: il dialogo
+        // compare solo quando l'utente attiva le news o un avviso nelle impostazioni.
         if notify, !baseline, newsNotificationsEnabled {
             let cutoff = Date().addingTimeInterval(-12 * 3600)
             let recent = fresh
