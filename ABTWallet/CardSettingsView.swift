@@ -1,0 +1,226 @@
+import SwiftUI
+import UIKit
+
+struct CardSettingsView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    let card: AssetCard
+
+    @State private var nickname = ""
+    @State private var copied = false
+    @State private var limitText = ""
+    @State private var showCatalog = false
+
+    /// Il catalogo carte è riservato alla carta multivaluta.
+    private var canPersonalize: Bool { card.id == LiquidityCard.id }
+
+    private var limit: Double { store.cardLimit(card.id) }
+    private var isFrozen: Bool { store.isCardFrozen(card.id) }
+    private var isDefault: Bool { store.defaultCardID == card.id.uuidString }
+    private var spentToday: Double { store.paidToday(for: card.id) }
+
+    var body: some View {
+        SheetShell(title: "Gestisci carta", subtitle: card.symbol + " · " + card.maskedNumber) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Soprannome")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                        HStack(spacing: 8) {
+                            TextField("", text: $nickname, prompt: Text("es. Spese quotidiane").foregroundStyle(Palette.textTertiary))
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(Palette.text)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 11)
+                                .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+                            Button("Salva") {
+                                store.setCardNickname(card.id, nickname)
+                                Haptics.success()
+                            }
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.accentBright)
+                        }
+                    }
+                    .padding(14)
+                    .abtCard()
+
+                    if canPersonalize {
+                        cardCatalogSection
+                    }
+
+                    VStack(spacing: 0) {
+                        Toggle(isOn: Binding(
+                            get: { isFrozen },
+                            set: { _ in
+                                store.toggleCardFreeze(card.id)
+                                Haptics.tap()
+                            }
+                        )) {
+                            Label(isFrozen ? "Carta bloccata" : "Blocca carta", systemImage: isFrozen ? "lock.fill" : "lock.open")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(Palette.text)
+                        }
+                        .tint(Palette.negative)
+                        .padding(.vertical, 10)
+
+                        divider
+
+                        Toggle(isOn: Binding(
+                            get: { isDefault },
+                            set: { value in
+                                store.setDefaultCard(value ? card.id : nil)
+                                Haptics.tap()
+                            }
+                        )) {
+                            Label("Carta predefinita per i pagamenti", systemImage: "star")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(Palette.text)
+                        }
+                        .tint(Palette.accent)
+                        .padding(.vertical, 10)
+                    }
+                    .padding(.horizontal, 14)
+                    .abtCard()
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("Limite giornaliero")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(Palette.textSecondary)
+                            Spacer()
+                            Text(limit > 0 ? Fmt.currency(limit, code: Fmt.code, decimals: 2) : "Nessun limite")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Palette.text)
+                        }
+                        HStack(spacing: 8) {
+                            ForEach([0, 50, 100, 250, 500], id: \.self) { value in
+                                Button {
+                                    store.setCardLimit(card.id, Double(value))
+                                    Haptics.tap()
+                                } label: {
+                                    Text(value == 0 ? "Off" : "\(value)")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(limit == Double(value) ? Palette.bg : Palette.text)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 8)
+                                        .background(limit == Double(value) ? Palette.accentBright : Palette.cardAlt, in: Capsule())
+                                }
+                                .buttonStyle(ABTPressableStyle())
+                            }
+                        }
+                        HStack(spacing: 8) {
+                            TextField("", text: $limitText, prompt: Text("Importo personalizzato").foregroundStyle(Palette.textTertiary))
+                                .keyboardType(.decimalPad)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Palette.text)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(Palette.bg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+                            Button("Imposta") {
+                                let raw = limitText.replacingOccurrences(of: ",", with: ".")
+                                let value = min(max(Double(raw) ?? 0, 0), 100000)
+                                store.setCardLimit(card.id, value)
+                                limitText = value > 0 ? String(format: "%.2f", value) : ""
+                                Haptics.success()
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Palette.accentBright)
+                        }
+                        Text("Speso oggi: " + Fmt.currency(spentToday, code: Fmt.code, decimals: 2))
+                            .font(.system(size: 10))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+                    .padding(14)
+                    .abtCard()
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Dati carta")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                        Text(card.number)
+                            .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Palette.text)
+                            .textSelection(.enabled)
+                        Text("Titolare: " + card.username)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.textSecondary)
+                        Button {
+                            UIPasteboard.general.string = card.number
+                            copied = true
+                            Haptics.success()
+                        } label: {
+                            Label(copied ? "Copiato" : "Copia numero", systemImage: copied ? "checkmark" : "doc.on.doc")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Palette.accentBright)
+                        }
+                        .buttonStyle(ABTPressableStyle())
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .abtCard()
+
+                    Button("Fine") { dismiss() }
+                        .buttonStyle(ABTPrimaryButtonStyle())
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 26)
+            }
+        }
+        .onAppear {
+            nickname = store.nickname(for: card.id)
+            limitText = limit > 0 ? String(format: "%.2f", limit) : ""
+        }
+        .sheet(isPresented: $showCatalog) {
+            CardDesignSheet().environmentObject(store)
+        }
+    }
+
+    private var divider: some View {
+        Rectangle().fill(Palette.stroke).frame(height: 1)
+    }
+
+    // MARK: Catalogo carte
+
+    private var cardCatalogSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Carta e layout")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Palette.textSecondary)
+            Text("Scegli una carta dal catalogo: colori, layout e colore del testo si adattano da soli.")
+                .font(.system(size: 10))
+                .foregroundStyle(Palette.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                showCatalog = true
+                Haptics.tap()
+            } label: {
+                HStack(spacing: 12) {
+                    CardDesignPreview(design: store.liquidityCardDesign)
+                        .frame(width: 96)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(store.liquidityCardDesign.name)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.text)
+                        Text(store.liquidityCardDesign.layout.label + " · " + (store.liquidityCardDesign.network?.name ?? "ABT"))
+                            .font(.system(size: 10))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+                    Spacer(minLength: 6)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Palette.textTertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(ABTPressableStyle())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .abtCard()
+    }
+}

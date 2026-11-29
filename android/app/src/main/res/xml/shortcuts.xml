@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="tap_to_pay"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_tap_short"
+        android:shortcutLongLabel="@string/shortcut_tap_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.abt.wallet"
+            android:targetClass="com.abt.wallet.MainActivity"
+            android:data="abt://tap-to-pay" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="receipt"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_receipts_short"
+        android:shortcutLongLabel="@string/shortcut_receipts_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.abt.wallet"
+            android:targetClass="com.abt.wallet.MainActivity"
+            android:data="abt://receipts" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.abt.wallet.refresh</string>
+		<string>com.abt.wallet.processing</string>
+	</array>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>ABT Wallet</string>
+	<key>CFBundleExecutable</key>
+	<string>ABTWallet</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.abt.wallet</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>ABT Wallet</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>2.53</string>
+	<key>CFBundleVersion</key>
+	<string>72</string>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>NFCReaderUsageDescription</key>
+	<string>Legge i tag NFC con le richieste di pagamento del portafoglio.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>ABT Wallet crea eventi per ricordarti pagamenti e scadenze.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>ABT Wallet crea eventi per ricordarti pagamenti e scadenze.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>La fotocamera serve a scansionare le ricevute e leggere gli importi sul dispositivo.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>ABT Wallet salva i beneficiari dei bonifici nella tua Rubrica.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock your ABT wallet with Face ID.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Il microfono serve alla dettatura delle note di pagamento.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Il giroscopio inclina le carte del portafoglio.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save the wallet icon you create to Photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a profile picture for ABT Wallet.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>ABT Wallet crea promemoria per le scadenze del portafoglio.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>ABT Wallet crea promemoria per le scadenze del portafoglio.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>La dettatura converte la tua voce in testo per le note di pagamento, sul dispositivo.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.abt.wallet.pro</string>
+	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>IBMPlexMono-Regular.ttf</string>
+		<string>IBMPlexMono-SemiBold.ttf</string>
+		<string>IBMPlexSans.ttf</string>
+		<string>JetBrainsMono-Bold.ttf</string>
+		<string>JetBrainsMono-Medium.ttf</string>
+		<string>JetBrainsMono-Regular.ttf</string>
+		<string>NotoSansArabic.ttf</string>
+		<string>NotoSansDevanagari.ttf</string>
+		<string>NotoSansJP.ttf</string>
+		<string>NotoSansKR.ttf</string>
+		<string>NotoSansSC.ttf</string>
+		<string>NotoSansTC.ttf</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeCompose</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Converti</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.abt.wallet.convert</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeFavorite</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Carte</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.abt.wallet.cards</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeSearch</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Strumenti</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.abt.wallet.tools</string>
+		</dict>
+	</array>
+	<key>UIApplicationSupportsIndirectInputEvents</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>processing</string>
+	</array>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+	</array>
+</dict>
+</plist>
