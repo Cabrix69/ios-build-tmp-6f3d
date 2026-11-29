@@ -58,7 +58,7 @@ extension View {
                     .allowsHitTesting(false)
                 }
                 .overlay {
-                    shape.strokeBorder(
+                    shape.stroke(
                         LinearGradient(
                             colors: [.white.opacity(0.42), .white.opacity(0.08), .clear],
                             startPoint: .topLeading,
