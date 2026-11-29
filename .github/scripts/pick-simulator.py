@@ -20,14 +20,16 @@ for runtime, items in devices.items():
         name = device.get("name", "")
         if not device.get("isAvailable") or not name.startswith("iPhone"):
             continue
-        candidate = (version, name, device["udid"], runtime)
-        if best is None or candidate[:2] > best[:2]:
+        # Preferisce un iPhone recente e non SE: le schermate hanno più spazio.
+        priority = 0 if "SE" in name else 1
+        candidate = (priority, version, name, device["udid"], runtime)
+        if best is None or candidate[:3] > best[:3]:
             best = candidate
 
 if best is None:
     print("error: nessun simulatore iPhone disponibile", file=sys.stderr)
     sys.exit(1)
 
-print(best[2])
-print(best[1])
 print(best[3])
+print(best[2])
+print(best[4])
