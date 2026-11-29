@@ -179,7 +179,7 @@ jobs:
             echo "screenshot salvato: $ROUTE"
           done
 
-          SAMPLE_IDS="lab.g12.envelopes,lab.g12.emergency,lab.g13.csv,lab.g13.reconcile,lab.g14.list,lab.g14.consolidated,lab.g15.score,lab.g15.runway,lab.g16.bills,lab.g16.lowbalance,lab.g17.withholding,lab.g17.reserve"
+          SAMPLE_IDS="lab.budget.envelopes,lab.budget.emergency,lab.import.csv,lab.import.reconcile,lab.accounts.list,lab.accounts.consolidated,lab.health.score,lab.health.runway,lab.alerts.bills,lab.alerts.lowbalance,lab.tax.withholding,lab.tax.reserve"
           for LAB_ID in $(echo "$SAMPLE_IDS" | tr ',' ' '); do
             echo "=== funzione $LAB_ID ==="
             rm -f "$MARKER"

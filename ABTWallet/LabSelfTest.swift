@@ -91,8 +91,12 @@ enum LabSelfTest {
         }
 
         let required = SmokeHarness.requiredVisits
-        for id in required where LabVisit.count(id) == 0 {
-            failures.append("funzione mai aperta: \(id)")
+        for id in required {
+            if LabCatalog.function(id) == nil {
+                failures.append("id campione assente dal catalogo: \(id)")
+            } else if LabVisit.count(id) == 0 {
+                failures.append("funzione mai aperta: \(id)")
+            }
         }
 
         let details = "functions=\(LabCatalog.total) groups=\(LabCatalog.groupCount) free=\(LabCatalog.freeCount) pro=\(LabCatalog.proCount) visits=\(required.count)"

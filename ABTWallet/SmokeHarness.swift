@@ -30,7 +30,10 @@ struct SmokeRouteView: View {
 
     private var label: String {
         if route == .labFunction {
-            return "lab-function " + (SmokeHarness.labFunctionID ?? "missing")
+            guard let id = SmokeHarness.labFunctionID, LabCatalog.function(id) != nil else {
+                return "lab-function-missing " + (SmokeHarness.labFunctionID ?? "missing")
+            }
+            return "lab-function " + id
         }
         return route.rawValue
     }
