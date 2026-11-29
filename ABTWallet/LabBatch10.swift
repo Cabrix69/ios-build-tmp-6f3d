@@ -416,7 +416,7 @@ struct LabChangelogView: View {
         ("Owner", "console, broadcast, badge studio, gift drop, insights, accessi anticipati, modalità fantasma, diagnostica, feature flag, sigillo"),
         ("Sicurezza", "cassaforte AES, audit protezioni, schermata privacy, codice coercizione, dispositivi, anti-phishing, appunti protetti, conservazione, integrità, kit recupero"),
         ("Portafoglio", "ribilanciamento, piano di accumulo, Monte Carlo, report fiscale, attribuzione, rischio, correlazione, whale watch, target, profili"),
-        ("Carte", "limite contactless, limiti, carta virtuale, blocco programmato, viaggio, perk, estratto conto, PIN, sostituzione, insight"),
+        ("Carte", "notifica di pagamento, limiti, carta virtuale, blocco programmato, viaggio, perk, estratto conto, PIN, sostituzione, insight"),
         ("Social", "profilo pubblico, amici, classifica, sfide, regali crypto, messaggi, feed, referral, badge, eventi"),
         ("Automazioni", "regole, assistente, notifiche smart, backup, report settimanale, categorizzazione, consigli budget, previsione, arrotondamenti plus, attività"),
         ("Finanza", "prestito, interesse composto, pensione, cambi, fatture, IVA, debiti, deposito, protezione, budget familiare"),

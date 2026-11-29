@@ -50,6 +50,49 @@ final class NotificationService: NSObject {
         center.add(UNNotificationRequest(identifier: summaryID, content: content, trigger: trigger))
     }
 
+    // MARK: Notifiche di pagamento
+
+    static let paymentNotificationsKey = "abt.payment.notifications"
+
+    /// Attive di default: la chiave esiste solo dopo una scelta esplicita nel laboratorio.
+    static var paymentNotificationsEnabled: Bool {
+        get {
+            guard UserDefaults.standard.object(forKey: paymentNotificationsKey) != nil else { return true }
+            return UserDefaults.standard.bool(forKey: paymentNotificationsKey)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: paymentNotificationsKey) }
+    }
+
+    /// Vera notifica locale iOS: banner, suono e voce nel Centro Notifiche.
+    func notifyPayment(amount: Double,
+                       currency: String,
+                       symbol: String,
+                       last4: String,
+                       merchant: String? = nil,
+                       category: String? = nil) {
+        guard Self.paymentNotificationsEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Pagamento completato"
+        content.subtitle = "\(symbol) •••• \(last4)"
+        var body = Fmt.currency(amount, code: currency, decimals: 2)
+        if let merchant, !merchant.isEmpty {
+            body = "\(merchant) · \(body)"
+        }
+        body += " · \(PaymentCategory.from(category).label)"
+        content.body = body
+        content.sound = .default
+        content.threadIdentifier = "abt.payments"
+        content.userInfo = ["kind": "payment"]
+        authorizeIfNeeded {
+            let request = UNNotificationRequest(
+                identifier: "abt.payment.\(UUID().uuidString)",
+                content: content,
+                trigger: nil
+            )
+            UNUserNotificationCenter.current().add(request)
+        }
+    }
+
     func notify(title: String, body: String) {
         let content = UNMutableNotificationContent()
         content.title = title

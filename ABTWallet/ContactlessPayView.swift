@@ -919,7 +919,8 @@ struct ContactlessPayView: View {
                     currency: Fmt.code.uppercased(),
                     last4: cardLast4,
                     assetID: selectedCard.id,
-                    category: category.rawValue
+                    category: category.rawValue,
+                    notify: false
                 )
                 AppStore.shared.recordPayment(
                     symbol: second.symbol,
@@ -928,6 +929,15 @@ struct ContactlessPayView: View {
                     currency: Fmt.code.uppercased(),
                     last4: splitSecondLast4,
                     assetID: second.id,
+                    category: category.rawValue,
+                    notify: false
+                )
+                // Un solo avviso iOS per il pagamento diviso, con l'importo totale.
+                NotificationService.shared.notifyPayment(
+                    amount: amount,
+                    currency: Fmt.code.uppercased(),
+                    symbol: selectedCard.symbol,
+                    last4: cardLast4,
                     category: category.rawValue
                 )
             } else {

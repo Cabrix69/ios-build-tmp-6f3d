@@ -1150,7 +1150,7 @@ final class AppStore: ObservableObject {
         return savedNewsIDs.contains(id)
     }
 
-    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String, merchant: String = "", assetID: UUID? = nil, category: String = PaymentCategory.other.rawValue, debitUSD: Double? = nil) {
+    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String, merchant: String = "", assetID: UUID? = nil, category: String = PaymentCategory.other.rawValue, debitUSD: Double? = nil, notify: Bool = true) {
         let cleanMerchant = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
         let record = PaymentRecord(
             symbol: symbol,
@@ -1190,6 +1190,16 @@ final class AppStore: ObservableObject {
             if spare > 0.001 { roundUpJarUSD += toUSD(spare) }
         }
         persist()
+        if notify {
+            NotificationService.shared.notifyPayment(
+                amount: amount,
+                currency: currency,
+                symbol: symbol,
+                last4: last4,
+                merchant: cleanMerchant,
+                category: category
+            )
+        }
     }
 
     func refundPayment(_ id: UUID) {

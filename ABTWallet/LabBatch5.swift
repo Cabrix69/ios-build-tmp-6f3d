@@ -1,12 +1,13 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 
 // MARK: - Batch 5 · Carte e design (10 funzioni)
 
 struct LabBatch5Section: View {
     var body: some View {
         LabGroup(title: "5 · Carte e design") {
-            LabLink(icon: "wave.3.right", title: "Limite contactless", subtitle: "Soglia per pagamenti senza PIN") { LabContactlessLimitView() }
+            LabLink(icon: "bell.badge.fill", title: "Notifica di pagamento", subtitle: "Banner e suono veri a ogni pagamento") { LabPaymentNotificationView() }
             LabDivider()
             LabLink(icon: "gauge.with.dots.needle.67percent", title: "Limiti della carta", subtitle: "Giorno, settimana, mese") { LabCardLimitsView() }
             LabDivider()
@@ -29,44 +30,113 @@ struct LabBatch5Section: View {
     }
 }
 
-// MARK: 41 · Limite contactless
+// MARK: 41 · Notifica di pagamento
 
-struct LabContactlessLimitView: View {
-    @State private var enabled = Lab.flag("contactlessEnabled")
-    @State private var limit: Double = (Lab.number("contactlessLimit") == 0 ? 50 : Lab.number("contactlessLimit"))
+struct LabPaymentNotificationView: View {
+    @State private var enabled = NotificationService.paymentNotificationsEnabled
+    @State private var status: UNAuthorizationStatus = .notDetermined
+    @State private var sent = false
+
+    private var statusText: String {
+        switch status {
+        case .authorized, .provisional, .ephemeral: return "Attive"
+        case .denied: return "Negate"
+        case .notDetermined: return "Da consentire"
+        @unknown default: return "Sconosciute"
+        }
+    }
+
+    private var statusColor: Color {
+        switch status {
+        case .authorized, .provisional, .ephemeral: return Palette.positive
+        case .denied: return Palette.negative
+        default: return Palette.textSecondary
+        }
+    }
 
     var body: some View {
-        LabScreen(title: "Limite contactless", subtitle: "Soglia per pagamenti senza PIN e notifica oltre il limite.") {
-            LabBox(title: "Contactless", icon: "wave.3.right") {
+        LabScreen(title: "Notifica di pagamento", subtitle: "Ogni pagamento invia una vera notifica iPhone, con banner e suono.") {
+            LabBox(title: "Notifiche", icon: "bell.badge.fill") {
                 Toggle(isOn: Binding(
                     get: { enabled },
                     set: { value in
                         enabled = value
-                        Lab.setFlag(value, "contactlessEnabled")
+                        NotificationService.paymentNotificationsEnabled = value
+                        if value {
+                            NotificationService.shared.authorizeIfNeeded { refresh() }
+                        }
                     }
                 )) {
-                    Text("Pagamenti contactless attivi")
+                    Text("Notifica a ogni pagamento")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
-                Text("Soglia senza PIN: \(Fmt.fiat(limit))")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Palette.textSecondary)
-                Slider(value: $limit, in: 10...200, step: 5)
-                    .tint(Palette.accentBright)
-                    .onChange(of: limit) { _, value in
-                        Lab.setNumber(value, "contactlessLimit")
+
+                HStack {
+                    Text("Permesso iOS")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Palette.text)
+                    Spacer()
+                    Text(statusText)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(statusColor)
+                }
+
+                if status == .denied {
+                    LabButton(title: "Apri Impostazioni", icon: "gearshape.fill") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
                     }
-                LabButton(title: "Salva", icon: "checkmark.seal.fill") {
-                    Lab.setFlag(enabled, "contactlessEnabled")
-                    Lab.setNumber(limit, "contactlessLimit")
+                } else if status == .notDetermined {
+                    LabButton(title: "Consenti notifiche", icon: "bell.fill") {
+                        NotificationService.shared.authorizeIfNeeded { refresh() }
+                    }
+                }
+
+                LabButton(title: "Invia notifica di prova", icon: "paperplane.fill") {
+                    NotificationService.shared.notifyPayment(
+                        amount: 24.90,
+                        currency: "EUR",
+                        symbol: "VISA",
+                        last4: "4242",
+                        category: PaymentCategory.shopping.rawValue
+                    )
                     Haptics.success()
+                    sent = true
+                    refresh()
+                }
+
+                if sent {
+                    LabNote(text: "Inviata: guarda il banner in alto o il Centro Notifiche. Se non arriva, controlla il permesso iOS.")
                 }
             }
-            LabBox(title: "Comportamento", icon: "info.circle.fill") {
-                LabNote(text: "Sopra la soglia il pagamento richiede PIN o biometria. La soglia resta sul dispositivo.")
+
+            LabBox(title: "Anteprima", icon: "iphone") {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Pagamento completato")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Palette.text)
+                    Text("VISA •••• 4242")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Palette.textSecondary)
+                    Text(Fmt.currency(24.90, code: "EUR", decimals: 2) + " · Acquisti")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Palette.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                LabNote(text: "La notifica arriva dal sistema iOS anche con l'app aperta: banner, suono e storico nel Centro Notifiche. Ogni pagamento reale la invia una sola volta.")
             }
+        }
+        .onAppear { refresh() }
+    }
+
+    private func refresh() {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            DispatchQueue.main.async { status = settings.authorizationStatus }
         }
     }
 }
