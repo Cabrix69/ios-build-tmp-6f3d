@@ -302,34 +302,43 @@ struct LabMonthlySnapshotView: View {
 
 struct LabSnapshotCompareView: View {
     @LabStored("health.snapshots", default: []) private var snapshots: [LabHealthSnapshot]
+    @LabStored("health.compare.query", default: "") private var query: String
     @State private var firstID: UUID?
     @State private var secondID: UUID?
 
-    private var first: LabHealthSnapshot? { snapshots.first { $0.id == firstID } ?? snapshots.first }
+    private var visible: [LabHealthSnapshot] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return needle.isEmpty ? snapshots : snapshots.filter { $0.label.localizedCaseInsensitiveContains(needle) }
+    }
+
+    private var first: LabHealthSnapshot? { visible.first { $0.id == firstID } ?? visible.first }
     private var second: LabHealthSnapshot? {
-        let candidate = snapshots.first { $0.id == secondID } ?? snapshots.dropFirst().first
-        return candidate?.id == first?.id ? snapshots.first { $0.id != first?.id } : candidate
+        let candidate = visible.first { $0.id == secondID } ?? visible.dropFirst().first
+        return candidate?.id == first?.id ? visible.first { $0.id != first?.id } : candidate
     }
 
     var body: some View {
         LabScreen(title: "Confronto istantanee", subtitle: "Due mesi a confronto su reddito, spese e risparmio.") {
-            if snapshots.count < 2 {
+            LabBox(title: "Filtro", icon: "magnifyingglass") {
+                LabField(title: "Filtra etichetta", text: $query, placeholder: "Novembre")
+            }
+            if visible.count < 2 {
                 InlineBanner(kind: .info, message: "Servono almeno due istantanee: creale nella funzione Istantanea mensile.")
             } else {
                 LabBox(title: "Scegli i mesi", icon: "arrow.left.and.right") {
                     Picker("Primo", selection: Binding(
-                        get: { first?.id ?? snapshots[0].id },
+                        get: { first?.id ?? visible[0].id },
                         set: { firstID = $0 }
                     )) {
-                        ForEach(snapshots) { item in Text(item.label).tag(item.id) }
+                        ForEach(visible) { item in Text(item.label).tag(item.id) }
                     }
                     .pickerStyle(.menu)
                     .tint(Palette.accentBright)
                     Picker("Secondo", selection: Binding(
-                        get: { second?.id ?? snapshots[1].id },
+                        get: { second?.id ?? visible[1].id },
                         set: { secondID = $0 }
                     )) {
-                        ForEach(snapshots) { item in Text(item.label).tag(item.id) }
+                        ForEach(visible) { item in Text(item.label).tag(item.id) }
                     }
                     .pickerStyle(.menu)
                     .tint(Palette.accentBright)

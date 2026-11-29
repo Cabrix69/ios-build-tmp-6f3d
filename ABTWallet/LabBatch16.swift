@@ -300,6 +300,7 @@ struct LabQuietHoursView: View {
     @LabStored("alerts.quiet.enabled", default: true) private var enabled: Bool
     @LabStored("alerts.quiet.start", default: 22.0) private var start: Double
     @LabStored("alerts.quiet.end", default: 7.0) private var end: Double
+    @LabStored("alerts.quiet.note", default: "") private var note: String
     @State private var message: String?
 
     private var valid: Bool { Int(start) != Int(end) }
@@ -308,6 +309,7 @@ struct LabQuietHoursView: View {
     var body: some View {
         LabScreen(title: "Silenzio notturno", subtitle: "Scegli la fascia in cui gli avvisi restano muti, anche quelli importanti.") {
             LabBox(title: "Fascia", icon: "moon.fill") {
+                LabField(title: "Nota fascia", text: $note, placeholder: "Weekend, viaggio…")
                 Toggle("Silenzio attivo", isOn: $enabled)
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.textSecondary)
@@ -339,7 +341,8 @@ struct LabQuietHoursView: View {
                     LabStat(label: "Durata", value: "\(Int((end - start + 24).truncatingRemainder(dividingBy: 24))) ore")
                 }
                 LabButton(title: "Salva fascia", icon: "checkmark", enabled: valid) {
-                    LabAlertLog.append("Silenzio notturno " + summary)
+                    let suffix = note.trimmingCharacters(in: .whitespacesAndNewlines)
+                    LabAlertLog.append("Silenzio notturno " + summary + (suffix.isEmpty ? "" : " · " + suffix))
                     message = "Fascia salvata."
                 }
                 if !valid {
@@ -354,11 +357,18 @@ struct LabQuietHoursView: View {
 
 struct LabAutomationLogView: View {
     @LabStored("alerts.log", default: []) private var events: [LabAutomationEvent]
+    @LabStored("alerts.log.query", default: "") private var query: String
     @State private var message: String?
+
+    private var visible: [LabAutomationEvent] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return needle.isEmpty ? events : events.filter { $0.title.localizedCaseInsensitiveContains(needle) }
+    }
 
     var body: some View {
         LabScreen(title: "Registro automazioni", subtitle: "Eventi generati dalle regole, con esito e ora.") {
             LabBox(title: "Riepilogo", icon: "list.bullet.rectangle") {
+                LabField(title: "Cerca evento", text: $query, placeholder: "Budget")
                 LabStatRow {
                     LabStat(label: "Eventi", value: "\(events.count)")
                     LabStat(label: "Riusciti", value: "\(events.filter { $0.success }.count)", tint: Palette.positive)
@@ -371,9 +381,9 @@ struct LabAutomationLogView: View {
                 if let message { InlineBanner(kind: .success, message: message) }
             }
 
-            LabBox(title: "Eventi · \(events.count)", icon: "clock.arrow.circlepath") {
-                if events.isEmpty { LabEmpty(text: "Nessun evento: salva una regola per generarne uno.") }
-                ForEach(Array(events.enumerated()), id: \.element.id) { pair in
+            LabBox(title: "Eventi · \(visible.count)", icon: "clock.arrow.circlepath") {
+                if visible.isEmpty { LabEmpty(text: "Nessun evento corrisponde al filtro.") }
+                ForEach(Array(visible.enumerated()), id: \.element.id) { pair in
                     HStack {
                         Image(systemName: pair.element.success ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                             .font(.system(size: 13))
@@ -389,7 +399,7 @@ struct LabAutomationLogView: View {
                         Spacer()
                     }
                     .padding(.vertical, 5)
-                    if pair.offset < events.count - 1 { LabDivider() }
+                    if pair.offset < visible.count - 1 { LabDivider() }
                 }
             }
         }

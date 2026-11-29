@@ -7,7 +7,8 @@ Portafoglio iOS con pagamenti simulati, mercati, AI e un laboratorio di funzioni
 **170 funzioni** in **17 gruppi**: **60 Free** in 6 gruppi e **110 Pro** in 11 gruppi.
 
 Il numero qui sopra, il badge nella schermata Lab, il paywall e l'onboarding leggono tutti da
-`LabCatalog.json`. Per aggiornare i testi dopo una modifica al catalogo:
+`LabCatalog.json`. Le **60 funzioni nuove** sono aperte una per una dalla matrice E2E.
+Per aggiornare i testi dopo una modifica al catalogo:
 
 ```bash
 python3 scripts/lab_catalog.py --write

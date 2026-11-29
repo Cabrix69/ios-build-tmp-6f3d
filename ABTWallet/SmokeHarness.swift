@@ -12,6 +12,7 @@ enum SmokeRoute: String, CaseIterable {
     case mcp
     case settings
     case labFunction = "lab-function"
+    case labMatrix = "lab-matrix"
     case labSelfTest = "lab-self-test"
 
     static var selected: SmokeRoute? {
@@ -35,6 +36,7 @@ struct SmokeRouteView: View {
             }
             return "lab-function " + id
         }
+        if route == .labMatrix { return "lab-matrix " + SmokeHarness.matrixPhase }
         return route.rawValue
     }
 
@@ -66,6 +68,8 @@ struct SmokeRouteView: View {
                     }
                 }
             }
+        case .labMatrix:
+            LabMatrixView(phase: SmokeHarness.matrixPhase)
         case .labSelfTest:
             LabSelfTestView()
         }
@@ -88,6 +92,10 @@ enum SmokeHarness {
     static var requiredVisits: [String] {
         guard let raw = argument("-abt-selftest-visits") else { return [] }
         return raw.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    static var matrixPhase: String {
+        argument("-abt-matrix-phase") ?? "seed"
     }
 
     /// Scrive un marcatore leggibile dal container dell'app: la CI lo usa per

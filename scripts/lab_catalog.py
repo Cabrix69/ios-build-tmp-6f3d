@@ -41,6 +41,8 @@ def load_catalog():
     for item in functions:
         if item["group"] not in group_ids:
             raise ValueError("gruppo sconosciuto per %s" % item["id"])
+        if not isinstance(item.get("e2e", True), bool):
+            raise ValueError("e2e non booleano per %s" % item["id"])
     for group in groups:
         if group["tier"] not in ("free", "pro"):
             raise ValueError("tier non valido per %s" % group["id"])
@@ -69,6 +71,7 @@ def render_catalog(groups, functions):
     lines.append("    let subtitle: String")
     lines.append("    let icon: String")
     lines.append("    let destination: String")
+    lines.append("    let e2e: Bool")
     lines.append("}\n")
     lines.append("enum LabCatalog {")
     lines.append("    static let groups: [LabCatalogGroup] = [")
@@ -78,9 +81,10 @@ def render_catalog(groups, functions):
     lines.append("    ]\n")
     lines.append("    static let functions: [LabCatalogFunction] = [")
     for item in functions:
-        lines.append("        LabCatalogFunction(id: %s, groupID: %s, title: %s, subtitle: %s, icon: %s, destination: %s)," % (
+        lines.append("        LabCatalogFunction(id: %s, groupID: %s, title: %s, subtitle: %s, icon: %s, destination: %s, e2e: %s)," % (
             swift_string(item["id"]), swift_string(item["group"]), swift_string(item["title"]),
-            swift_string(item["subtitle"]), swift_string(item["icon"]), swift_string(item["destination"])))
+            swift_string(item["subtitle"]), swift_string(item["icon"]), swift_string(item["destination"]),
+            "true" if item.get("e2e", True) else "false"))
     lines.append("    ]\n")
     lines.append("    static var total: Int { functions.count }")
     lines.append("    static var groupCount: Int { groups.count }")
@@ -88,6 +92,8 @@ def render_catalog(groups, functions):
     lines.append("    static var proGroups: [LabCatalogGroup] { groups.filter { $0.tier == .pro } }")
     lines.append("    static var freeCount: Int { functions.filter { group($0.groupID)?.tier == .free }.count }")
     lines.append("    static var proCount: Int { functions.filter { group($0.groupID)?.tier == .pro }.count }")
+    lines.append("    static var e2eFunctions: [LabCatalogFunction] { functions.filter { $0.e2e } }")
+    lines.append("    static var e2eCount: Int { e2eFunctions.count }")
     lines.append("    static func group(_ id: String) -> LabCatalogGroup? { groups.first { $0.id == id } }")
     lines.append("    static func functions(in groupID: String) -> [LabCatalogFunction] { functions.filter { $0.groupID == groupID } }")
     lines.append("    static func function(_ id: String) -> LabCatalogFunction? { functions.first { $0.id == id } }")
@@ -128,7 +134,8 @@ def render_readme(groups, functions):
             len(functions), len(groups), free_count, len(free), pro_count, len(pro)),
         "",
         "Il numero qui sopra, il badge nella schermata Lab, il paywall e l'onboarding leggono tutti da",
-        "`LabCatalog.json`. Per aggiornare i testi dopo una modifica al catalogo:",
+        "`LabCatalog.json`. Le **%d funzioni nuove** sono aperte una per una dalla matrice E2E." % len([f for f in functions if f.get("e2e", True)]),
+        "Per aggiornare i testi dopo una modifica al catalogo:",
         "",
         "```bash",
         "python3 scripts/lab_catalog.py --write",

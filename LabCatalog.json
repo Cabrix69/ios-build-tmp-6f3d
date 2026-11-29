@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "groups": [
     {
       "id": "payments",
@@ -94,7 +94,8 @@
       "title": "Richiesta di pagamento",
       "subtitle": "QR e codice da incassare",
       "icon": "qrcode",
-      "destination": "LabRequestPayView"
+      "destination": "LabRequestPayView",
+      "e2e": false
     },
     {
       "id": "lab.splitBill",
@@ -102,7 +103,8 @@
       "title": "Dividi il conto",
       "subtitle": "Quote, mancia e pagamento della tua parte",
       "icon": "person.2.fill",
-      "destination": "LabSplitBillView"
+      "destination": "LabSplitBillView",
+      "e2e": false
     },
     {
       "id": "lab.installments",
@@ -110,7 +112,8 @@
       "title": "Pagamento a rate",
       "subtitle": "Piano rateale con scadenze",
       "icon": "calendar.badge.clock",
-      "destination": "LabInstallmentsView"
+      "destination": "LabInstallmentsView",
+      "e2e": false
     },
     {
       "id": "lab.giftCard",
@@ -118,7 +121,8 @@
       "title": "Carte regalo",
       "subtitle": "Genera, riscatta e spendi",
       "icon": "giftcard.fill",
-      "destination": "LabGiftCardView"
+      "destination": "LabGiftCardView",
+      "e2e": false
     },
     {
       "id": "lab.escrow",
@@ -126,7 +130,8 @@
       "title": "Pagamento protetto",
       "subtitle": "Deposito escrow con rilascio",
       "icon": "hand.raised.fill",
-      "destination": "LabEscrowView"
+      "destination": "LabEscrowView",
+      "e2e": false
     },
     {
       "id": "lab.tapToPay",
@@ -134,7 +139,8 @@
       "title": "Tap to Pay",
       "subtitle": "Pagamento di prossimità animato",
       "icon": "wave.3.right",
-      "destination": "LabTapToPayView"
+      "destination": "LabTapToPayView",
+      "e2e": false
     },
     {
       "id": "lab.internationalPay",
@@ -142,7 +148,8 @@
       "title": "Pagamento internazionale",
       "subtitle": "Cambio, commissioni e invio",
       "icon": "globe.europe.africa.fill",
-      "destination": "LabInternationalPayView"
+      "destination": "LabInternationalPayView",
+      "e2e": false
     },
     {
       "id": "lab.subscriptions",
@@ -150,7 +157,8 @@
       "title": "Gestione abbonamenti",
       "subtitle": "Rileva e cancella i rinnovi",
       "icon": "repeat.circle.fill",
-      "destination": "LabSubscriptionsView"
+      "destination": "LabSubscriptionsView",
+      "e2e": false
     },
     {
       "id": "lab.dispute",
@@ -158,7 +166,8 @@
       "title": "Contestazioni e rimborsi",
       "subtitle": "Apri una disputa su un pagamento",
       "icon": "exclamationmark.bubble.fill",
-      "destination": "LabDisputeView"
+      "destination": "LabDisputeView",
+      "e2e": false
     },
     {
       "id": "lab.cashback",
@@ -166,7 +175,8 @@
       "title": "Cashback",
       "subtitle": "Accumula e riscatta il ritorno",
       "icon": "arrow.uturn.backward.circle.fill",
-      "destination": "LabCashbackView"
+      "destination": "LabCashbackView",
+      "e2e": false
     },
     {
       "id": "lab.ownerConsole",
@@ -174,7 +184,8 @@
       "title": "Console owner",
       "subtitle": "Tutto il controllo in una schermata",
       "icon": "crown.fill",
-      "destination": "LabOwnerConsoleView"
+      "destination": "LabOwnerConsoleView",
+      "e2e": false
     },
     {
       "id": "lab.broadcast",
@@ -182,7 +193,8 @@
       "title": "Broadcast locale",
       "subtitle": "Messaggi per gli utenti dell'app",
       "icon": "megaphone.fill",
-      "destination": "LabBroadcastView"
+      "destination": "LabBroadcastView",
+      "e2e": false
     },
     {
       "id": "lab.badgeStudio",
@@ -190,7 +202,8 @@
       "title": "Badge studio",
       "subtitle": "Tag, colore e firma owner",
       "icon": "rosette",
-      "destination": "LabBadgeStudioView"
+      "destination": "LabBadgeStudioView",
+      "e2e": false
     },
     {
       "id": "lab.giftDrop",
@@ -198,7 +211,8 @@
       "title": "Gift drop",
       "subtitle": "Genera codici regalo in blocco",
       "icon": "gift.fill",
-      "destination": "LabGiftDropView"
+      "destination": "LabGiftDropView",
+      "e2e": false
     },
     {
       "id": "lab.ownerInsights",
@@ -206,7 +220,8 @@
       "title": "Owner insights",
       "subtitle": "Volumi, categorie e esercenti",
       "icon": "chart.bar.xaxis",
-      "destination": "LabOwnerInsightsView"
+      "destination": "LabOwnerInsightsView",
+      "e2e": false
     },
     {
       "id": "lab.accessList",
@@ -214,7 +229,8 @@
       "title": "Accessi anticipati",
       "subtitle": "Whitelist e inviti",
       "icon": "person.badge.key.fill",
-      "destination": "LabAccessListView"
+      "destination": "LabAccessListView",
+      "e2e": false
     },
     {
       "id": "lab.ghostMode",
@@ -222,7 +238,8 @@
       "title": "Modalità fantasma",
       "subtitle": "Nasconde identità e saldi",
       "icon": "eye.slash.fill",
-      "destination": "LabGhostModeView"
+      "destination": "LabGhostModeView",
+      "e2e": false
     },
     {
       "id": "lab.diagnostics",
@@ -230,7 +247,8 @@
       "title": "Diagnostica",
       "subtitle": "Integrità dati e spazio usato",
       "icon": "stethoscope",
-      "destination": "LabDiagnosticsView"
+      "destination": "LabDiagnosticsView",
+      "e2e": false
     },
     {
       "id": "lab.featureFlags",
@@ -238,7 +256,8 @@
       "title": "Feature flag",
       "subtitle": "Accendi e spegni i comportamenti",
       "icon": "switch.2",
-      "destination": "LabFeatureFlagsView"
+      "destination": "LabFeatureFlagsView",
+      "e2e": false
     },
     {
       "id": "lab.ownerSeal",
@@ -246,7 +265,8 @@
       "title": "Sigillo owner",
       "subtitle": "Certificato condivisibile",
       "icon": "seal.fill",
-      "destination": "LabOwnerSealView"
+      "destination": "LabOwnerSealView",
+      "e2e": false
     },
     {
       "id": "lab.vault",
@@ -254,7 +274,8 @@
       "title": "Cassaforte note",
       "subtitle": "Note cifrate sul dispositivo",
       "icon": "lock.doc.fill",
-      "destination": "LabVaultView"
+      "destination": "LabVaultView",
+      "e2e": false
     },
     {
       "id": "lab.passwordAudit",
@@ -262,7 +283,8 @@
       "title": "Audit protezioni",
       "subtitle": "Punteggio e consigli concreti",
       "icon": "checkmark.shield.fill",
-      "destination": "LabPasswordAuditView"
+      "destination": "LabPasswordAuditView",
+      "e2e": false
     },
     {
       "id": "lab.privacyScreen",
@@ -270,7 +292,8 @@
       "title": "Schermata privacy",
       "subtitle": "Cosa si vede nel multitasking",
       "icon": "rectangle.on.rectangle.slash",
-      "destination": "LabPrivacyScreenView"
+      "destination": "LabPrivacyScreenView",
+      "e2e": false
     },
     {
       "id": "lab.duress",
@@ -278,7 +301,8 @@
       "title": "Codice di coercizione",
       "subtitle": "Apre un portafoglio vuoto",
       "icon": "hand.raised.slash.fill",
-      "destination": "LabDuressView"
+      "destination": "LabDuressView",
+      "e2e": false
     },
     {
       "id": "lab.sessions",
@@ -286,7 +310,8 @@
       "title": "Dispositivi",
       "subtitle": "Sessioni e revoca accesso",
       "icon": "iphone.gen3",
-      "destination": "LabSessionsView"
+      "destination": "LabSessionsView",
+      "e2e": false
     },
     {
       "id": "lab.phishingCheck",
@@ -294,7 +319,8 @@
       "title": "Anti-phishing",
       "subtitle": "Controlla un indirizzo prima di pagare",
       "icon": "link.badge.plus",
-      "destination": "LabPhishingCheckView"
+      "destination": "LabPhishingCheckView",
+      "e2e": false
     },
     {
       "id": "lab.secureClipboard",
@@ -302,7 +328,8 @@
       "title": "Appunti protetti",
       "subtitle": "Copia che si cancella da sola",
       "icon": "doc.on.clipboard.fill",
-      "destination": "LabSecureClipboardView"
+      "destination": "LabSecureClipboardView",
+      "e2e": false
     },
     {
       "id": "lab.retention",
@@ -310,7 +337,8 @@
       "title": "Conservazione dati",
       "subtitle": "Elimina i pagamenti vecchi",
       "icon": "clock.badge.xmark",
-      "destination": "LabRetentionView"
+      "destination": "LabRetentionView",
+      "e2e": false
     },
     {
       "id": "lab.integrity",
@@ -318,7 +346,8 @@
       "title": "Verifica integrità",
       "subtitle": "Impronta digitale dei tuoi dati",
       "icon": "checkmark.seal.fill",
-      "destination": "LabIntegrityView"
+      "destination": "LabIntegrityView",
+      "e2e": false
     },
     {
       "id": "lab.recoveryKit",
@@ -326,7 +355,8 @@
       "title": "Kit di recupero",
       "subtitle": "Istruzioni e codice da conservare",
       "icon": "lifepreserver.fill",
-      "destination": "LabRecoveryKitView"
+      "destination": "LabRecoveryKitView",
+      "e2e": false
     },
     {
       "id": "lab.aIStudio",
@@ -334,7 +364,8 @@
       "title": "Assistente AI",
       "subtitle": "Chat con un server OpenAI-compatible",
       "icon": "sparkles",
-      "destination": "AIStudioView"
+      "destination": "AIStudioView",
+      "e2e": false
     },
     {
       "id": "lab.aIServerSettings",
@@ -342,7 +373,8 @@
       "title": "Server AI",
       "subtitle": "Endpoint, modello e chiave nel Keychain",
       "icon": "server.rack",
-      "destination": "AIServerSettingsView"
+      "destination": "AIServerSettingsView",
+      "e2e": false
     },
     {
       "id": "lab.mCPConnector",
@@ -350,7 +382,8 @@
       "title": "Connettori MCP",
       "subtitle": "Tool da server MCP esterni",
       "icon": "point.3.connected.trianglepath.dotted",
-      "destination": "MCPConnectorView"
+      "destination": "MCPConnectorView",
+      "e2e": false
     },
     {
       "id": "lab.webhookTester",
@@ -358,7 +391,8 @@
       "title": "Webhook tester",
       "subtitle": "Invia un JSON e leggi la risposta",
       "icon": "curlybraces",
-      "destination": "WebhookTesterView"
+      "destination": "WebhookTesterView",
+      "e2e": false
     },
     {
       "id": "lab.promptLibrary",
@@ -366,7 +400,8 @@
       "title": "Prompt pronti",
       "subtitle": "Domande utili per il portafoglio",
       "icon": "text.book.closed.fill",
-      "destination": "PromptLibraryView"
+      "destination": "PromptLibraryView",
+      "e2e": false
     },
     {
       "id": "lab.aIDiagnostics",
@@ -374,7 +409,8 @@
       "title": "Diagnostica AI",
       "subtitle": "Endpoint, chiave e rete",
       "icon": "stethoscope",
-      "destination": "AIDiagnosticsView"
+      "destination": "AIDiagnosticsView",
+      "e2e": false
     },
     {
       "id": "lab.aIModels",
@@ -382,7 +418,8 @@
       "title": "Modelli consigliati",
       "subtitle": "Preset per provider e server locali",
       "icon": "cpu",
-      "destination": "AIModelsView"
+      "destination": "AIModelsView",
+      "e2e": false
     },
     {
       "id": "lab.aIPrivacy",
@@ -390,7 +427,8 @@
       "title": "Privacy AI",
       "subtitle": "Scegli cosa inviare al server",
       "icon": "hand.raised.fill",
-      "destination": "AIPrivacyView"
+      "destination": "AIPrivacyView",
+      "e2e": false
     },
     {
       "id": "lab.aIChatExport",
@@ -398,7 +436,8 @@
       "title": "Esporta chat",
       "subtitle": "Condividi la conversazione",
       "icon": "square.and.arrow.up",
-      "destination": "AIChatExportView"
+      "destination": "AIChatExportView",
+      "e2e": false
     },
     {
       "id": "lab.liquidGlassPreview",
@@ -406,7 +445,8 @@
       "title": "Prova Liquid Glass",
       "subtitle": "Vetro reale su sfondo colorato",
       "icon": "rectangle.on.rectangle.angled",
-      "destination": "LiquidGlassPreviewView"
+      "destination": "LiquidGlassPreviewView",
+      "e2e": false
     },
     {
       "id": "lab.budget.envelopes",
@@ -414,7 +454,8 @@
       "title": "Buste mensili",
       "subtitle": "Budget per categoria con speso reale",
       "icon": "tray.full.fill",
-      "destination": "LabEnvelopeBudgetView"
+      "destination": "LabEnvelopeBudgetView",
+      "e2e": true
     },
     {
       "id": "lab.budget.rule503020",
@@ -422,7 +463,8 @@
       "title": "Regola 50/30/20",
       "subtitle": "Dividi il reddito tra bisogni, desideri e risparmio",
       "icon": "chart.pie.fill",
-      "destination": "LabRule503020View"
+      "destination": "LabRule503020View",
+      "e2e": true
     },
     {
       "id": "lab.budget.dailycap",
@@ -430,7 +472,8 @@
       "title": "Tetto giornaliero",
       "subtitle": "Quanto puoi spendere oggi senza sforare",
       "icon": "sun.max.fill",
-      "destination": "LabDailyCapView"
+      "destination": "LabDailyCapView",
+      "e2e": true
     },
     {
       "id": "lab.budget.fixedvariable",
@@ -438,7 +481,8 @@
       "title": "Fissi e variabili",
       "subtitle": "Separa le spese fisse da quelle che puoi tagliare",
       "icon": "square.split.2x1.fill",
-      "destination": "LabFixedVariableView"
+      "destination": "LabFixedVariableView",
+      "e2e": true
     },
     {
       "id": "lab.budget.emergency",
@@ -446,7 +490,8 @@
       "title": "Fondo emergenza",
       "subtitle": "Quanti mesi di spese copre il tuo fondo",
       "icon": "umbrella.fill",
-      "destination": "LabEmergencyFundView"
+      "destination": "LabEmergencyFundView",
+      "e2e": true
     },
     {
       "id": "lab.budget.habitcost",
@@ -454,7 +499,8 @@
       "title": "Costo delle abitudini",
       "subtitle": "Quanto costa un gesto quotidiano in un anno",
       "icon": "cup.and.saucer.fill",
-      "destination": "LabHabitCostView"
+      "destination": "LabHabitCostView",
+      "e2e": true
     },
     {
       "id": "lab.budget.housing",
@@ -462,7 +508,8 @@
       "title": "Casa e reddito",
       "subtitle": "Peso di affitto o mutuo sullo stipendio",
       "icon": "house.fill",
-      "destination": "LabHousingRatioView"
+      "destination": "LabHousingRatioView",
+      "e2e": true
     },
     {
       "id": "lab.budget.cutplan",
@@ -470,7 +517,8 @@
       "title": "Piano di taglio",
       "subtitle": "Scegli cosa ridurre e calcola il risparmio",
       "icon": "scissors",
-      "destination": "LabCutPlanView"
+      "destination": "LabCutPlanView",
+      "e2e": true
     },
     {
       "id": "lab.budget.gifts",
@@ -478,7 +526,8 @@
       "title": "Budget regali",
       "subtitle": "Quanto spendere per persona e occasione",
       "icon": "gift.fill",
-      "destination": "LabGiftBudgetView"
+      "destination": "LabGiftBudgetView",
+      "e2e": true
     },
     {
       "id": "lab.budget.trip",
@@ -486,7 +535,8 @@
       "title": "Budget vacanza",
       "subtitle": "Costo del viaggio tra trasporti, hotel e extra",
       "icon": "airplane",
-      "destination": "LabTripBudgetView"
+      "destination": "LabTripBudgetView",
+      "e2e": true
     },
     {
       "id": "lab.health.score",
@@ -494,7 +544,8 @@
       "title": "Punteggio salute",
       "subtitle": "Cinque indicatori, un voto da 0 a 100",
       "icon": "heart.text.square.fill",
-      "destination": "LabHealthScoreView"
+      "destination": "LabHealthScoreView",
+      "e2e": true
     },
     {
       "id": "lab.health.dti",
@@ -502,7 +553,8 @@
       "title": "Debito e reddito",
       "subtitle": "Rapporto tra rate e stipendio",
       "icon": "scalemass.fill",
-      "destination": "LabDebtToIncomeView"
+      "destination": "LabDebtToIncomeView",
+      "e2e": true
     },
     {
       "id": "lab.health.savings",
@@ -510,7 +562,8 @@
       "title": "Tasso di risparmio",
       "subtitle": "Quanto reddito resta ogni mese",
       "icon": "percent",
-      "destination": "LabSavingsRateView"
+      "destination": "LabSavingsRateView",
+      "e2e": true
     },
     {
       "id": "lab.health.runway",
@@ -518,7 +571,8 @@
       "title": "Autonomia di cassa",
       "subtitle": "Quanti mesi copre la liquidità disponibile",
       "icon": "calendar.badge.clock",
-      "destination": "LabRunwayView"
+      "destination": "LabRunwayView",
+      "e2e": true
     },
     {
       "id": "lab.health.stress",
@@ -526,7 +580,8 @@
       "title": "Stress test",
       "subtitle": "Cosa succede se le spese salgono o il reddito cala",
       "icon": "bolt.fill",
-      "destination": "LabStressTestView"
+      "destination": "LabStressTestView",
+      "e2e": true
     },
     {
       "id": "lab.health.snapshot",
@@ -534,7 +589,8 @@
       "title": "Istantanea mensile",
       "subtitle": "Salva uno snapshot e confrontalo nel tempo",
       "icon": "camera.fill",
-      "destination": "LabMonthlySnapshotView"
+      "destination": "LabMonthlySnapshotView",
+      "e2e": true
     },
     {
       "id": "lab.health.compare",
@@ -542,7 +598,8 @@
       "title": "Confronto istantanee",
       "subtitle": "Due mesi a confronto, voce per voce",
       "icon": "arrow.left.and.right",
-      "destination": "LabSnapshotCompareView"
+      "destination": "LabSnapshotCompareView",
+      "e2e": true
     },
     {
       "id": "lab.health.insurance",
@@ -550,7 +607,8 @@
       "title": "Coperture assicurative",
       "subtitle": "Cosa è protetto e cosa manca",
       "icon": "shield.lefthalf.filled",
-      "destination": "LabInsuranceCoverageView"
+      "destination": "LabInsuranceCoverageView",
+      "e2e": true
     },
     {
       "id": "lab.health.checklist",
@@ -558,7 +616,8 @@
       "title": "Checklist salute",
       "subtitle": "Controlli essenziali con stato",
       "icon": "checklist.checked",
-      "destination": "LabHealthChecklistView"
+      "destination": "LabHealthChecklistView",
+      "e2e": true
     },
     {
       "id": "lab.health.payoff",
@@ -566,7 +625,8 @@
       "title": "Piano debiti",
       "subtitle": "Snowball o avalanche, con date stimate",
       "icon": "snowflake",
-      "destination": "LabDebtPayoffView"
+      "destination": "LabDebtPayoffView",
+      "e2e": true
     },
     {
       "id": "lab.rebalance",
@@ -574,7 +634,8 @@
       "title": "Ribilanciamento",
       "subtitle": "Quanto comprare o vendere per ogni asset",
       "icon": "scale.3d",
-      "destination": "LabRebalanceView"
+      "destination": "LabRebalanceView",
+      "e2e": false
     },
     {
       "id": "lab.dCA",
@@ -582,7 +643,8 @@
       "title": "Piano di accumulo",
       "subtitle": "DCA programmato con esecuzione",
       "icon": "calendar.badge.plus",
-      "destination": "LabDCAView"
+      "destination": "LabDCAView",
+      "e2e": false
     },
     {
       "id": "lab.monteCarlo",
@@ -590,7 +652,8 @@
       "title": "Simulazione Monte Carlo",
       "subtitle": "Scenari a 1, 3 e 5 anni",
       "icon": "chart.xyaxis.line",
-      "destination": "LabMonteCarloView"
+      "destination": "LabMonteCarloView",
+      "e2e": false
     },
     {
       "id": "lab.taxReport",
@@ -598,7 +661,8 @@
       "title": "Report fiscale",
       "subtitle": "Plusvalenze realizzate e imposta",
       "icon": "doc.text.fill",
-      "destination": "LabTaxReportView"
+      "destination": "LabTaxReportView",
+      "e2e": false
     },
     {
       "id": "lab.attribution",
@@ -606,7 +670,8 @@
       "title": "Attribuzione performance",
       "subtitle": "Chi ha prodotto il guadagno",
       "icon": "chart.pie.fill",
-      "destination": "LabAttributionView"
+      "destination": "LabAttributionView",
+      "e2e": false
     },
     {
       "id": "lab.riskScore",
@@ -614,7 +679,8 @@
       "title": "Punteggio di rischio",
       "subtitle": "Volatilità, concentrazione, liquidità",
       "icon": "waveform.path.ecg",
-      "destination": "LabRiskScoreView"
+      "destination": "LabRiskScoreView",
+      "e2e": false
     },
     {
       "id": "lab.correlation",
@@ -622,7 +688,8 @@
       "title": "Correlazione asset",
       "subtitle": "Quanto si muovono insieme",
       "icon": "circles.hexagonpath",
-      "destination": "LabCorrelationView"
+      "destination": "LabCorrelationView",
+      "e2e": false
     },
     {
       "id": "lab.whaleWatch",
@@ -630,7 +697,8 @@
       "title": "Whale watch",
       "subtitle": "Pagamenti sopra la soglia",
       "icon": "eye.fill",
-      "destination": "LabWhaleWatchView"
+      "destination": "LabWhaleWatchView",
+      "e2e": false
     },
     {
       "id": "lab.watchTargets",
@@ -638,7 +706,8 @@
       "title": "Obiettivi watchlist",
       "subtitle": "Prezzi target sui mercati seguiti",
       "icon": "target",
-      "destination": "LabWatchTargetsView"
+      "destination": "LabWatchTargetsView",
+      "e2e": false
     },
     {
       "id": "lab.profiles",
@@ -646,7 +715,8 @@
       "title": "Profili di portafoglio",
       "subtitle": "Fotografie nel tempo a confronto",
       "icon": "square.stack.3d.up.fill",
-      "destination": "LabProfilesView"
+      "destination": "LabProfilesView",
+      "e2e": false
     },
     {
       "id": "lab.paymentNotification",
@@ -654,7 +724,8 @@
       "title": "Notifica di pagamento",
       "subtitle": "Banner e suono veri a ogni pagamento",
       "icon": "bell.badge.fill",
-      "destination": "LabPaymentNotificationView"
+      "destination": "LabPaymentNotificationView",
+      "e2e": false
     },
     {
       "id": "lab.cardLimits",
@@ -662,7 +733,8 @@
       "title": "Limiti della carta",
       "subtitle": "Giorno, settimana, mese",
       "icon": "gauge.with.dots.needle.67percent",
-      "destination": "LabCardLimitsView"
+      "destination": "LabCardLimitsView",
+      "e2e": false
     },
     {
       "id": "lab.virtualCard",
@@ -670,7 +742,8 @@
       "title": "Carta virtuale",
       "subtitle": "Numero valido Luhn, CVV e blocco",
       "icon": "creditcard.and.123",
-      "destination": "LabVirtualCardView"
+      "destination": "LabVirtualCardView",
+      "e2e": false
     },
     {
       "id": "lab.freezeSchedule",
@@ -678,7 +751,8 @@
       "title": "Blocco programmato",
       "subtitle": "Congela la carta in certe ore",
       "icon": "snowflake",
-      "destination": "LabFreezeScheduleView"
+      "destination": "LabFreezeScheduleView",
+      "e2e": false
     },
     {
       "id": "lab.travelMode",
@@ -686,7 +760,8 @@
       "title": "Modalità viaggio",
       "subtitle": "Paesi abilitati e restrizioni",
       "icon": "airplane.departure",
-      "destination": "LabTravelModeView"
+      "destination": "LabTravelModeView",
+      "e2e": false
     },
     {
       "id": "lab.perks",
@@ -694,7 +769,8 @@
       "title": "Programma perk",
       "subtitle": "Punti, livelli e premi",
       "icon": "star.circle.fill",
-      "destination": "LabPerksView"
+      "destination": "LabPerksView",
+      "e2e": false
     },
     {
       "id": "lab.statement",
@@ -702,7 +778,8 @@
       "title": "Estratto conto",
       "subtitle": "Riepilogo mensile condivisibile",
       "icon": "doc.plaintext.fill",
-      "destination": "LabStatementView"
+      "destination": "LabStatementView",
+      "e2e": false
     },
     {
       "id": "lab.cardPIN",
@@ -710,7 +787,8 @@
       "title": "PIN della carta",
       "subtitle": "Genera e verifica con biometria",
       "icon": "key.horizontal.fill",
-      "destination": "LabCardPINView"
+      "destination": "LabCardPINView",
+      "e2e": false
     },
     {
       "id": "lab.replaceCard",
@@ -718,7 +796,8 @@
       "title": "Sostituzione carta",
       "subtitle": "Procedura guidata in tre passi",
       "icon": "arrow.triangle.2.circlepath.circle.fill",
-      "destination": "LabReplaceCardView"
+      "destination": "LabReplaceCardView",
+      "e2e": false
     },
     {
       "id": "lab.spendInsights",
@@ -726,7 +805,8 @@
       "title": "Insight di spesa",
       "subtitle": "Esercenti, giorni e categorie",
       "icon": "chart.bar.doc.horizontal.fill",
-      "destination": "LabSpendInsightsView"
+      "destination": "LabSpendInsightsView",
+      "e2e": false
     },
     {
       "id": "lab.publicProfile",
@@ -734,7 +814,8 @@
       "title": "Profilo pubblico",
       "subtitle": "Bio, città e visibilità",
       "icon": "person.text.rectangle.fill",
-      "destination": "LabPublicProfileView"
+      "destination": "LabPublicProfileView",
+      "e2e": false
     },
     {
       "id": "lab.friends",
@@ -742,7 +823,8 @@
       "title": "Amici",
       "subtitle": "Rubrica locale con note",
       "icon": "person.2.badge.plus.fill",
-      "destination": "LabFriendsView"
+      "destination": "LabFriendsView",
+      "e2e": false
     },
     {
       "id": "lab.friendLeaderboard",
@@ -750,7 +832,8 @@
       "title": "Classifica",
       "subtitle": "Tu e i tuoi amici per valore",
       "icon": "list.number",
-      "destination": "LabFriendLeaderboardView"
+      "destination": "LabFriendLeaderboardView",
+      "e2e": false
     },
     {
       "id": "lab.challenges",
@@ -758,7 +841,8 @@
       "title": "Sfide di risparmio",
       "subtitle": "Obiettivi condivisi e progresso",
       "icon": "flag.checkered",
-      "destination": "LabChallengesView"
+      "destination": "LabChallengesView",
+      "e2e": false
     },
     {
       "id": "lab.giftCrypto",
@@ -766,7 +850,8 @@
       "title": "Regala crypto",
       "subtitle": "Codice riscatto con importo",
       "icon": "gift.and.ribbon.fill",
-      "destination": "LabGiftCryptoView"
+      "destination": "LabGiftCryptoView",
+      "e2e": false
     },
     {
       "id": "lab.messages",
@@ -774,7 +859,8 @@
       "title": "Messaggi",
       "subtitle": "Conversazioni salvate in locale",
       "icon": "bubble.left.and.bubble.right.fill",
-      "destination": "LabMessagesView"
+      "destination": "LabMessagesView",
+      "e2e": false
     },
     {
       "id": "lab.activityFeed",
@@ -782,7 +868,8 @@
       "title": "Feed attività",
       "subtitle": "Pagamenti e conversioni insieme",
       "icon": "bolt.horizontal.circle.fill",
-      "destination": "LabActivityFeedView"
+      "destination": "LabActivityFeedView",
+      "e2e": false
     },
     {
       "id": "lab.referral",
@@ -790,7 +877,8 @@
       "title": "Inviti e referral",
       "subtitle": "Codice personale e premi",
       "icon": "megaphone.arrow.up",
-      "destination": "LabReferralView"
+      "destination": "LabReferralView",
+      "e2e": false
     },
     {
       "id": "lab.achievements",
@@ -798,7 +886,8 @@
       "title": "Obiettivi e badge",
       "subtitle": "Dodici traguardi sbloccabili",
       "icon": "trophy.fill",
-      "destination": "LabAchievementsView"
+      "destination": "LabAchievementsView",
+      "e2e": false
     },
     {
       "id": "lab.events",
@@ -806,7 +895,8 @@
       "title": "Eventi community",
       "subtitle": "Partecipa con un tocco",
       "icon": "calendar.badge.plus",
-      "destination": "LabEventsView"
+      "destination": "LabEventsView",
+      "e2e": false
     },
     {
       "id": "lab.rules",
@@ -814,7 +904,8 @@
       "title": "Regole automatiche",
       "subtitle": "Se succede questo, fai quello",
       "icon": "gearshape.2.fill",
-      "destination": "LabRulesView"
+      "destination": "LabRulesView",
+      "e2e": false
     },
     {
       "id": "lab.assistant",
@@ -822,7 +913,8 @@
       "title": "Assistente ABT",
       "subtitle": "Chiedi saldo, pagamenti e consigli",
       "icon": "bubble.left.and.text.bubble.right.fill",
-      "destination": "LabAssistantView"
+      "destination": "LabAssistantView",
+      "e2e": false
     },
     {
       "id": "lab.smartNotify",
@@ -830,7 +922,8 @@
       "title": "Notifiche intelligenti",
       "subtitle": "Anteprima e orari preferiti",
       "icon": "bell.badge.fill",
-      "destination": "LabSmartNotifyView"
+      "destination": "LabSmartNotifyView",
+      "e2e": false
     },
     {
       "id": "lab.autoBackup",
@@ -838,7 +931,8 @@
       "title": "Backup automatico",
       "subtitle": "Copie locali con data",
       "icon": "externaldrive.badge.timemachine",
-      "destination": "LabAutoBackupView"
+      "destination": "LabAutoBackupView",
+      "e2e": false
     },
     {
       "id": "lab.weeklyReport",
@@ -846,7 +940,8 @@
       "title": "Report settimanale",
       "subtitle": "Sintesi degli ultimi sette giorni",
       "icon": "doc.text.below.ecg.fill",
-      "destination": "LabWeeklyReportView"
+      "destination": "LabWeeklyReportView",
+      "e2e": false
     },
     {
       "id": "lab.smartCategory",
@@ -854,7 +949,8 @@
       "title": "Categorizzazione smart",
       "subtitle": "Riconosce gli esercenti dal nome",
       "icon": "tag.fill",
-      "destination": "LabSmartCategoryView"
+      "destination": "LabSmartCategoryView",
+      "e2e": false
     },
     {
       "id": "lab.budgetAdvisor",
@@ -862,7 +958,8 @@
       "title": "Consigli di budget",
       "subtitle": "Suggerimenti sui tuoi numeri",
       "icon": "brain.head.profile",
-      "destination": "LabBudgetAdvisorView"
+      "destination": "LabBudgetAdvisorView",
+      "e2e": false
     },
     {
       "id": "lab.forecast",
@@ -870,7 +967,8 @@
       "title": "Previsione spese",
       "subtitle": "Stima del prossimo mese",
       "icon": "chart.line.uptrend.xyaxis",
-      "destination": "LabForecastView"
+      "destination": "LabForecastView",
+      "e2e": false
     },
     {
       "id": "lab.roundUpPlus",
@@ -878,7 +976,8 @@
       "title": "Arrotondamenti plus",
       "subtitle": "Moltiplicatore del salvadanaio",
       "icon": "arrow.up.forward.circle.fill",
-      "destination": "LabRoundUpPlusView"
+      "destination": "LabRoundUpPlusView",
+      "e2e": false
     },
     {
       "id": "lab.scheduler",
@@ -886,7 +985,8 @@
       "title": "Attività programmate",
       "subtitle": "Promemoria con stato",
       "icon": "calendar.badge.checkmark",
-      "destination": "LabSchedulerView"
+      "destination": "LabSchedulerView",
+      "e2e": false
     },
     {
       "id": "lab.loan",
@@ -894,7 +994,8 @@
       "title": "Calcolo prestito",
       "subtitle": "Rata e piano di ammortamento",
       "icon": "building.columns.fill",
-      "destination": "LabLoanView"
+      "destination": "LabLoanView",
+      "e2e": false
     },
     {
       "id": "lab.compound",
@@ -902,7 +1003,8 @@
       "title": "Interesse composto",
       "subtitle": "Crescita con versamenti",
       "icon": "chart.line.flattrend.xyaxis",
-      "destination": "LabCompoundView"
+      "destination": "LabCompoundView",
+      "e2e": false
     },
     {
       "id": "lab.retirement",
@@ -910,7 +1012,8 @@
       "title": "Obiettivo pensione",
       "subtitle": "Quanto ti serve davvero",
       "icon": "figure.walk.motion",
-      "destination": "LabRetirementView"
+      "destination": "LabRetirementView",
+      "e2e": false
     },
     {
       "id": "lab.fxConverter",
@@ -918,7 +1021,8 @@
       "title": "Convertitore valute",
       "subtitle": "Cambi salvati in locale",
       "icon": "arrow.left.arrow.right.circle.fill",
-      "destination": "LabFxConverterView"
+      "destination": "LabFxConverterView",
+      "e2e": false
     },
     {
       "id": "lab.invoice",
@@ -926,7 +1030,8 @@
       "title": "Generatore fatture",
       "subtitle": "Voci, imposta e condivisione",
       "icon": "doc.richtext.fill",
-      "destination": "LabInvoiceView"
+      "destination": "LabInvoiceView",
+      "e2e": false
     },
     {
       "id": "lab.vAT",
@@ -934,7 +1039,8 @@
       "title": "Calcolo IVA",
       "subtitle": "Netto, lordo e imposta",
       "icon": "percent",
-      "destination": "LabVATView"
+      "destination": "LabVATView",
+      "e2e": false
     },
     {
       "id": "lab.debts",
@@ -942,7 +1048,8 @@
       "title": "Debiti e crediti",
       "subtitle": "Chi deve cosa, con saldo",
       "icon": "person.2.crop.square.stack.fill",
-      "destination": "LabDebtsView"
+      "destination": "LabDebtsView",
+      "e2e": false
     },
     {
       "id": "lab.deposit",
@@ -950,7 +1057,8 @@
       "title": "Conto deposito",
       "subtitle": "Interessi e scadenza",
       "icon": "banknote.fill",
-      "destination": "LabDepositView"
+      "destination": "LabDepositView",
+      "e2e": false
     },
     {
       "id": "lab.protection",
@@ -958,7 +1066,8 @@
       "title": "Protezione portafoglio",
       "subtitle": "Copertura e premio stimato",
       "icon": "shield.checkerboard",
-      "destination": "LabProtectionView"
+      "destination": "LabProtectionView",
+      "e2e": false
     },
     {
       "id": "lab.familyBudget",
@@ -966,7 +1075,8 @@
       "title": "Budget familiare",
       "subtitle": "Quote e spese condivise",
       "icon": "person.3.fill",
-      "destination": "LabFamilyBudgetView"
+      "destination": "LabFamilyBudgetView",
+      "e2e": false
     },
     {
       "id": "lab.screener",
@@ -974,7 +1084,8 @@
       "title": "Screener crypto",
       "subtitle": "Filtra per prezzo e variazione",
       "icon": "line.3.horizontal.decrease.circle.fill",
-      "destination": "LabScreenerView"
+      "destination": "LabScreenerView",
+      "e2e": false
     },
     {
       "id": "lab.compare",
@@ -982,7 +1093,8 @@
       "title": "Confronta asset",
       "subtitle": "Due crypto fianco a fianco",
       "icon": "rectangle.split.2x1.fill",
-      "destination": "LabCompareView"
+      "destination": "LabCompareView",
+      "e2e": false
     },
     {
       "id": "lab.heatmap",
@@ -990,7 +1102,8 @@
       "title": "Mappa di calore",
       "subtitle": "Il mercato a colpo d'occhio",
       "icon": "square.grid.3x3.fill",
-      "destination": "LabHeatmapView"
+      "destination": "LabHeatmapView",
+      "e2e": false
     },
     {
       "id": "lab.economicCalendar",
@@ -998,7 +1111,8 @@
       "title": "Calendario economico",
       "subtitle": "Eventi e impatto atteso",
       "icon": "calendar.day.timeline.left",
-      "destination": "LabEconomicCalendarView"
+      "destination": "LabEconomicCalendarView",
+      "e2e": false
     },
     {
       "id": "lab.sentiment",
@@ -1006,7 +1120,8 @@
       "title": "Sentiment di mercato",
       "subtitle": "Quanti asset stanno salendo",
       "icon": "gauge.with.needle.fill",
-      "destination": "LabSentimentView"
+      "destination": "LabSentimentView",
+      "e2e": false
     },
     {
       "id": "lab.index",
@@ -1014,7 +1129,8 @@
       "title": "Indice ABT",
       "subtitle": "Un paniere personalizzato",
       "icon": "chart.bar.xaxis",
-      "destination": "LabIndexView"
+      "destination": "LabIndexView",
+      "e2e": false
     },
     {
       "id": "lab.historyStats",
@@ -1022,7 +1138,8 @@
       "title": "Statistiche storiche",
       "subtitle": "Giorni migliori e peggiori",
       "icon": "clock.arrow.circlepath",
-      "destination": "LabHistoryStatsView"
+      "destination": "LabHistoryStatsView",
+      "e2e": false
     },
     {
       "id": "lab.exportCenter",
@@ -1030,7 +1147,8 @@
       "title": "Centro esportazione",
       "subtitle": "CSV e JSON pronti da copiare",
       "icon": "square.and.arrow.up.fill",
-      "destination": "LabExportCenterView"
+      "destination": "LabExportCenterView",
+      "e2e": false
     },
     {
       "id": "lab.import",
@@ -1038,7 +1156,8 @@
       "title": "Importa dati Lab",
       "subtitle": "Ripristina le chiavi salvate",
       "icon": "square.and.arrow.down.fill",
-      "destination": "LabImportView"
+      "destination": "LabImportView",
+      "e2e": false
     },
     {
       "id": "lab.documents",
@@ -1046,7 +1165,8 @@
       "title": "Archivio documenti",
       "subtitle": "Testi importanti sempre con te",
       "icon": "folder.badge.plus",
-      "destination": "LabDocumentsView"
+      "destination": "LabDocumentsView",
+      "e2e": false
     },
     {
       "id": "lab.dashboard",
@@ -1054,7 +1174,8 @@
       "title": "Dashboard personale",
       "subtitle": "Scegli cosa vedere in alto",
       "icon": "rectangle.3.group.fill",
-      "destination": "LabDashboardView"
+      "destination": "LabDashboardView",
+      "e2e": false
     },
     {
       "id": "lab.themes",
@@ -1062,7 +1183,8 @@
       "title": "Temi premium",
       "subtitle": "Combinazioni di colore pronte",
       "icon": "paintpalette.fill",
-      "destination": "LabThemesView"
+      "destination": "LabThemesView",
+      "e2e": false
     },
     {
       "id": "lab.soundStudio",
@@ -1070,7 +1192,8 @@
       "title": "Suoni e aptica",
       "subtitle": "Prova feedback e vibrazioni",
       "icon": "speaker.wave.2.fill",
-      "destination": "LabSoundStudioView"
+      "destination": "LabSoundStudioView",
+      "e2e": false
     },
     {
       "id": "lab.tour",
@@ -1078,7 +1201,8 @@
       "title": "Tour dell'app",
       "subtitle": "Le funzioni principali in quattro passi",
       "icon": "hand.wave.fill",
-      "destination": "LabTourView"
+      "destination": "LabTourView",
+      "e2e": false
     },
     {
       "id": "lab.fAQ",
@@ -1086,7 +1210,8 @@
       "title": "Domande frequenti",
       "subtitle": "Risposte rapide sull'uso",
       "icon": "questionmark.circle.fill",
-      "destination": "LabFAQView"
+      "destination": "LabFAQView",
+      "e2e": false
     },
     {
       "id": "lab.secret",
@@ -1094,7 +1219,8 @@
       "title": "Modalità segreta",
       "subtitle": "Un extra nascosto da sbloccare",
       "icon": "sparkles.rectangle.stack.fill",
-      "destination": "LabSecretView"
+      "destination": "LabSecretView",
+      "e2e": false
     },
     {
       "id": "lab.changelog",
@@ -1102,7 +1228,8 @@
       "title": "Novità della versione",
       "subtitle": "Tutte le funzioni e i gruppi di questa versione",
       "icon": "list.star",
-      "destination": "LabChangelogView"
+      "destination": "LabChangelogView",
+      "e2e": false
     },
     {
       "id": "lab.usageStats",
@@ -1110,7 +1237,8 @@
       "title": "Statistiche d'uso",
       "subtitle": "Aperture, costanza e anzianità",
       "icon": "chart.bar.fill",
-      "destination": "LabUsageStatsView"
+      "destination": "LabUsageStatsView",
+      "e2e": false
     },
     {
       "id": "lab.wrapped",
@@ -1118,7 +1246,8 @@
       "title": "ABT Wrapped",
       "subtitle": "Il tuo anno in cinque schede",
       "icon": "sparkles",
-      "destination": "LabWrappedView"
+      "destination": "LabWrappedView",
+      "e2e": false
     },
     {
       "id": "lab.about",
@@ -1126,7 +1255,8 @@
       "title": "Informazioni su Lab",
       "subtitle": "Crediti e azzeramento dati",
       "icon": "info.circle.fill",
-      "destination": "LabAboutView"
+      "destination": "LabAboutView",
+      "e2e": false
     },
     {
       "id": "lab.import.csv",
@@ -1134,7 +1264,8 @@
       "title": "Importa CSV",
       "subtitle": "Incolla movimenti e controlla ogni riga",
       "icon": "square.and.arrow.down.fill",
-      "destination": "LabCSVImportView"
+      "destination": "LabCSVImportView",
+      "e2e": true
     },
     {
       "id": "lab.import.dates",
@@ -1142,7 +1273,8 @@
       "title": "Normalizza date",
       "subtitle": "Riconosce più formati senza errori",
       "icon": "calendar.badge.clock",
-      "destination": "LabDateNormalizerView"
+      "destination": "LabDateNormalizerView",
+      "e2e": true
     },
     {
       "id": "lab.import.duplicates",
@@ -1150,7 +1282,8 @@
       "title": "Deduplica movimenti",
       "subtitle": "Trova righe identiche prima di importare",
       "icon": "doc.on.doc.fill",
-      "destination": "LabDuplicateFinderView"
+      "destination": "LabDuplicateFinderView",
+      "e2e": true
     },
     {
       "id": "lab.import.reconcile",
@@ -1158,7 +1291,8 @@
       "title": "Riconcilia estratto",
       "subtitle": "Confronta atteso e reale, centesimo per centesimo",
       "icon": "checklist",
-      "destination": "LabStatementReconcileView"
+      "destination": "LabStatementReconcileView",
+      "e2e": true
     },
     {
       "id": "lab.import.merchants",
@@ -1166,7 +1300,8 @@
       "title": "Mappa esercenti",
       "subtitle": "Pulisci i nomi e assegna una categoria",
       "icon": "storefront.fill",
-      "destination": "LabMerchantMapView"
+      "destination": "LabMerchantMapView",
+      "e2e": true
     },
     {
       "id": "lab.import.exclusions",
@@ -1174,7 +1309,8 @@
       "title": "Esclusi dall'import",
       "subtitle": "Esercenti che non vuoi più importare",
       "icon": "eye.slash.fill",
-      "destination": "LabExclusionListView"
+      "destination": "LabExclusionListView",
+      "e2e": true
     },
     {
       "id": "lab.import.recurring",
@@ -1182,7 +1318,8 @@
       "title": "Ricorrenti sospetti",
       "subtitle": "Individua addebiti mensili nello stesso giorno",
       "icon": "repeat.circle.fill",
-      "destination": "LabRecurringDetectorView"
+      "destination": "LabRecurringDetectorView",
+      "e2e": true
     },
     {
       "id": "lab.import.totals",
@@ -1190,7 +1327,8 @@
       "title": "Controllo totali",
       "subtitle": "Verifica somme per categoria e periodo",
       "icon": "sum",
-      "destination": "LabTotalCheckView"
+      "destination": "LabTotalCheckView",
+      "e2e": true
     },
     {
       "id": "lab.import.export",
@@ -1198,7 +1336,8 @@
       "title": "Esporta puliti",
       "subtitle": "CSV normalizzato pronto da condividere",
       "icon": "square.and.arrow.up.fill",
-      "destination": "LabCleanExportView"
+      "destination": "LabCleanExportView",
+      "e2e": true
     },
     {
       "id": "lab.import.report",
@@ -1206,7 +1345,8 @@
       "title": "Report import",
       "subtitle": "Cronologia, scarti e righe accettate",
       "icon": "doc.text.magnifyingglass",
-      "destination": "LabImportReportView"
+      "destination": "LabImportReportView",
+      "e2e": true
     },
     {
       "id": "lab.accounts.list",
@@ -1214,7 +1354,8 @@
       "title": "Conti multipli",
       "subtitle": "Saldi separati per banca, contanti e carta",
       "icon": "building.columns.fill",
-      "destination": "LabAccountsView"
+      "destination": "LabAccountsView",
+      "e2e": true
     },
     {
       "id": "lab.accounts.transfer",
@@ -1222,7 +1363,8 @@
       "title": "Trasferimento interno",
       "subtitle": "Sposta denaro tra conti con controllo saldo",
       "icon": "arrow.left.arrow.right",
-      "destination": "LabTransferView"
+      "destination": "LabTransferView",
+      "e2e": true
     },
     {
       "id": "lab.accounts.consolidated",
@@ -1230,7 +1372,8 @@
       "title": "Saldo consolidato",
       "subtitle": "Tutti i conti nella valuta base",
       "icon": "chart.pie.fill",
-      "destination": "LabConsolidatedBalanceView"
+      "destination": "LabConsolidatedBalanceView",
+      "e2e": true
     },
     {
       "id": "lab.accounts.rates",
@@ -1238,7 +1381,8 @@
       "title": "Cambi manuali",
       "subtitle": "Fissa un tasso quando il mercato non basta",
       "icon": "slider.horizontal.3",
-      "destination": "LabManualFXView"
+      "destination": "LabManualFXView",
+      "e2e": true
     },
     {
       "id": "lab.accounts.exposure",
@@ -1246,7 +1390,8 @@
       "title": "Esposizione valutaria",
       "subtitle": "Quanto pesa ogni valuta sul totale",
       "icon": "globe.europe.africa.fill",
-      "destination": "LabCurrencyExposureView"
+      "destination": "LabCurrencyExposureView",
+      "e2e": true
     },
     {
       "id": "lab.accounts.limits",
@@ -1254,7 +1399,8 @@
       "title": "Limiti per conto",
       "subtitle": "Tetto mensile e utilizzo per singolo conto",
       "icon": "gauge.with.dots.needle.67percent",
-      "destination": "LabAccountLimitsView"
+      "destination": "LabAccountLimitsView",
+      "e2e": true
     },
     {
       "id": "lab.accounts.reconcile",
@@ -1262,7 +1408,8 @@
       "title": "Riconcilia conto",
       "subtitle": "Confronta saldo atteso e saldo reale",
       "icon": "checkmark.circle.fill",
-      "destination": "LabAccountReconcileView"
+      "destination": "LabAccountReconcileView",
+      "e2e": true
     },
     {
       "id": "lab.accounts.archive",
@@ -1270,7 +1417,8 @@
       "title": "Archivio conti",
       "subtitle": "Nascondi i conti chiusi senza cancellarli",
       "icon": "archivebox.fill",
-      "destination": "LabAccountArchiveView"
+      "destination": "LabAccountArchiveView",
+      "e2e": true
     },
     {
       "id": "lab.accounts.cards",
@@ -1278,7 +1426,8 @@
       "title": "Carte per conto",
       "subtitle": "Collega la carta giusta a ogni conto",
       "icon": "creditcard.fill",
-      "destination": "LabAccountCardsView"
+      "destination": "LabAccountCardsView",
+      "e2e": true
     },
     {
       "id": "lab.accounts.report",
@@ -1286,7 +1435,8 @@
       "title": "Report multi-valuta",
       "subtitle": "Totali, quote e cambi usati",
       "icon": "tablecells",
-      "destination": "LabMultiCurrencyReportView"
+      "destination": "LabMultiCurrencyReportView",
+      "e2e": true
     },
     {
       "id": "lab.alerts.bills",
@@ -1294,7 +1444,8 @@
       "title": "Scadenze bollette",
       "subtitle": "Prossime scadenze con giorni rimanenti",
       "icon": "calendar.badge.exclamationmark",
-      "destination": "LabBillRemindersView"
+      "destination": "LabBillRemindersView",
+      "e2e": true
     },
     {
       "id": "lab.alerts.lowbalance",
@@ -1302,7 +1453,8 @@
       "title": "Saldo basso",
       "subtitle": "Avvisa quando la liquidità scende sotto la soglia",
       "icon": "exclamationmark.triangle.fill",
-      "destination": "LabLowBalanceAlertView"
+      "destination": "LabLowBalanceAlertView",
+      "e2e": true
     },
     {
       "id": "lab.alerts.budget",
@@ -1310,7 +1462,8 @@
       "title": "Budget in crescita",
       "subtitle": "Avvisa quando una categoria supera il tetto",
       "icon": "chart.line.uptrend.xyaxis",
-      "destination": "LabCategoryBudgetAlertView"
+      "destination": "LabCategoryBudgetAlertView",
+      "e2e": true
     },
     {
       "id": "lab.alerts.autosave",
@@ -1318,7 +1471,8 @@
       "title": "Risparmio automatico",
       "subtitle": "Piano mensile con data del prossimo versamento",
       "icon": "arrow.up.circle.fill",
-      "destination": "LabAutoSavingsPlanView"
+      "destination": "LabAutoSavingsPlanView",
+      "e2e": true
     },
     {
       "id": "lab.alerts.large",
@@ -1326,7 +1480,8 @@
       "title": "Spese grandi",
       "subtitle": "Soglia per pagamenti fuori dall'ordinario",
       "icon": "banknote.fill",
-      "destination": "LabLargeExpenseAlertView"
+      "destination": "LabLargeExpenseAlertView",
+      "e2e": true
     },
     {
       "id": "lab.alerts.quiet",
@@ -1334,7 +1489,8 @@
       "title": "Silenzio notturno",
       "subtitle": "Fascia in cui gli avvisi restano muti",
       "icon": "moon.fill",
-      "destination": "LabQuietHoursView"
+      "destination": "LabQuietHoursView",
+      "e2e": true
     },
     {
       "id": "lab.alerts.log",
@@ -1342,7 +1498,8 @@
       "title": "Registro automazioni",
       "subtitle": "Eventi generati, esito e ora",
       "icon": "list.bullet.rectangle",
-      "destination": "LabAutomationLogView"
+      "destination": "LabAutomationLogView",
+      "e2e": true
     },
     {
       "id": "lab.alerts.test",
@@ -1350,7 +1507,8 @@
       "title": "Prova regole",
       "subtitle": "Simula un movimento e vedi quali regole scattano",
       "icon": "play.circle.fill",
-      "destination": "LabRuleTesterView"
+      "destination": "LabRuleTesterView",
+      "e2e": true
     },
     {
       "id": "lab.alerts.renewals",
@@ -1358,7 +1516,8 @@
       "title": "Rinnovi in arrivo",
       "subtitle": "Abbonamenti vicini alla scadenza",
       "icon": "arrow.triangle.2.circlepath",
-      "destination": "LabRenewalRemindersView"
+      "destination": "LabRenewalRemindersView",
+      "e2e": true
     },
     {
       "id": "lab.alerts.report",
@@ -1366,7 +1525,8 @@
       "title": "Report automazioni",
       "subtitle": "Quante regole hanno agito nel mese",
       "icon": "doc.text.fill",
-      "destination": "LabAutomationReportView"
+      "destination": "LabAutomationReportView",
+      "e2e": true
     },
     {
       "id": "lab.tax.withholding",
@@ -1374,7 +1534,8 @@
       "title": "Ritenuta d'acconto",
       "subtitle": "Calcola lordo, ritenuta e netto",
       "icon": "percent",
-      "destination": "LabWithholdingTaxView"
+      "destination": "LabWithholdingTaxView",
+      "e2e": true
     },
     {
       "id": "lab.tax.reserve",
@@ -1382,7 +1543,8 @@
       "title": "Accantonamento tasse",
       "subtitle": "Quanto mettere da parte su ogni incasso",
       "icon": "banknote.fill",
-      "destination": "LabTaxReserveView"
+      "destination": "LabTaxReserveView",
+      "e2e": true
     },
     {
       "id": "lab.tax.deadlines",
@@ -1390,7 +1552,8 @@
       "title": "Scadenze fiscali",
       "subtitle": "Date, giorni rimanenti e stato",
       "icon": "calendar.badge.clock",
-      "destination": "LabTaxDeadlinesView"
+      "destination": "LabTaxDeadlinesView",
+      "e2e": true
     },
     {
       "id": "lab.tax.receipts",
@@ -1398,7 +1561,8 @@
       "title": "Ricevute deducibili",
       "subtitle": "Totale spese e quota detraibile",
       "icon": "doc.text.fill",
-      "destination": "LabDeductibleReceiptsView"
+      "destination": "LabDeductibleReceiptsView",
+      "e2e": true
     },
     {
       "id": "lab.tax.categories",
@@ -1406,7 +1570,8 @@
       "title": "Categorie fiscali",
       "subtitle": "Associa ogni categoria al trattamento corretto",
       "icon": "tag.fill",
-      "destination": "LabTaxCategoriesView"
+      "destination": "LabTaxCategoriesView",
+      "e2e": true
     },
     {
       "id": "lab.tax.regimes",
@@ -1414,7 +1579,8 @@
       "title": "Regimi a confronto",
       "subtitle": "Forfettario e ordinario, stima semplificata",
       "icon": "scale.3d",
-      "destination": "LabTaxRegimeCompareView"
+      "destination": "LabTaxRegimeCompareView",
+      "e2e": true
     },
     {
       "id": "lab.tax.package",
@@ -1422,7 +1588,8 @@
       "title": "Pacchetto fiscale",
       "subtitle": "Riepilogo pronto da esportare",
       "icon": "shippingbox.fill",
-      "destination": "LabTaxPackageExportView"
+      "destination": "LabTaxPackageExportView",
+      "e2e": true
     },
     {
       "id": "lab.tax.quote",
@@ -1430,7 +1597,8 @@
       "title": "Preventivo professionista",
       "subtitle": "Tariffa oraria, ore e imposte",
       "icon": "person.crop.rectangle.stack.fill",
-      "destination": "LabFreelanceQuoteView"
+      "destination": "LabFreelanceQuoteView",
+      "e2e": true
     },
     {
       "id": "lab.tax.depreciation",
@@ -1438,7 +1606,8 @@
       "title": "Ammortamento beni",
       "subtitle": "Quota annua di un bene strumentale",
       "icon": "chart.line.flattrend.xyaxis",
-      "destination": "LabDepreciationView"
+      "destination": "LabDepreciationView",
+      "e2e": true
     },
     {
       "id": "lab.tax.compliance",
@@ -1446,7 +1615,8 @@
       "title": "Checklist conformità",
       "subtitle": "Documenti e scadenze da non dimenticare",
       "icon": "checkmark.shield.fill",
-      "destination": "LabComplianceChecklistView"
+      "destination": "LabComplianceChecklistView",
+      "e2e": true
     }
   ]
 }

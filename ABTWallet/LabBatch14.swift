@@ -96,35 +96,41 @@ struct LabTransferView: View {
     @State private var fromID: UUID?
     @State private var toID: UUID?
     @LabStored("accounts.transfer.amount", default: 0.0) private var amount: Double
+    @LabStored("accounts.transfer.query", default: "") private var query: String
     @State private var message: String?
 
-    private var fromAccount: LabAccount? { accounts.first { $0.id == fromID } ?? accounts.first }
+    private var visibleAccounts: [LabAccount] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return needle.isEmpty ? accounts : accounts.filter { $0.name.localizedCaseInsensitiveContains(needle) }
+    }
+    private var fromAccount: LabAccount? { visibleAccounts.first { $0.id == fromID } ?? visibleAccounts.first }
     private var toAccount: LabAccount? {
-        let candidate = accounts.first { $0.id == toID } ?? accounts.dropFirst().first
-        return candidate?.id == fromAccount?.id ? accounts.first { $0.id != fromAccount?.id } : candidate
+        let candidate = visibleAccounts.first { $0.id == toID } ?? visibleAccounts.dropFirst().first
+        return candidate?.id == fromAccount?.id ? visibleAccounts.first { $0.id != fromAccount?.id } : candidate
     }
 
     var body: some View {
         LabScreen(title: "Trasferimento interno", subtitle: "Sposta denaro tra due conti senza cambiare il totale complessivo.") {
             LabBox(title: "Movimento", icon: "arrow.left.arrow.right") {
-                if accounts.count < 2 {
+                LabField(title: "Cerca conto", text: $query, placeholder: "Conto principale")
+                if visibleAccounts.count < 2 {
                     InlineBanner(kind: .info, message: "Servono almeno due conti: creali in Conti multipli.")
                 } else {
                     Picker("Da", selection: Binding(
-                        get: { fromAccount?.id ?? accounts[0].id },
+                        get: { fromAccount?.id ?? visibleAccounts[0].id },
                         set: { fromID = $0 }
                     )) {
-                        ForEach(accounts) { account in
+                        ForEach(visibleAccounts) { account in
                             Text(account.name + " · " + account.currency).tag(account.id)
                         }
                     }
                     .pickerStyle(.menu)
                     .tint(Palette.accentBright)
                     Picker("A", selection: Binding(
-                        get: { toAccount?.id ?? accounts[1].id },
+                        get: { toAccount?.id ?? visibleAccounts[1].id },
                         set: { toID = $0 }
                     )) {
-                        ForEach(accounts) { account in
+                        ForEach(visibleAccounts) { account in
                             Text(account.name + " · " + account.currency).tag(account.id)
                         }
                     }
@@ -167,14 +173,19 @@ struct LabConsolidatedBalanceView: View {
     @LabStored("accounts.list", default: []) private var accounts: [LabAccount]
     @LabStored("accounts.rates", default: LabAccountFX.defaults) private var rates: [LabFXRate]
     @LabStored("accounts.base", default: "USD") private var base: String
+    @LabStored("accounts.consolidated.query", default: "") private var query: String
 
-    private var totalUSD: Double { LabAccountFX.totalUSD(accounts, rates: rates) }
+    private var totalUSD: Double { LabAccountFX.totalUSD(active, rates: rates) }
     private var totalBase: Double { totalUSD * LabAccountFX.rate(base, in: rates) }
-    private var active: [LabAccount] { accounts.filter { !$0.archived } }
+    private var active: [LabAccount] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return accounts.filter { !$0.archived && (needle.isEmpty || $0.name.localizedCaseInsensitiveContains(needle)) }
+    }
 
     var body: some View {
         LabScreen(title: "Saldo consolidato", subtitle: "Tutti i conti convertiti nella valuta che scegli, con il peso di ognuno.") {
             LabBox(title: "Valuta base", icon: "globe.europe.africa.fill") {
+                LabField(title: "Filtra conti", text: $query, placeholder: "Conto principale")
                 Picker("Mostra in", selection: $base) {
                     ForEach(labCurrencies, id: \.self) { Text($0).tag($0) }
                 }
@@ -267,12 +278,15 @@ struct LabManualFXView: View {
 struct LabCurrencyExposureView: View {
     @LabStored("accounts.list", default: []) private var accounts: [LabAccount]
     @LabStored("accounts.rates", default: LabAccountFX.defaults) private var rates: [LabFXRate]
+    @LabStored("accounts.exposure.query", default: "") private var query: String
 
     private var totals: [(code: String, usd: Double)] {
-        Dictionary(grouping: accounts.filter { !$0.archived }, by: { $0.currency.uppercased() })
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Dictionary(grouping: accounts.filter { !$0.archived }, by: { $0.currency.uppercased() })
             .map { code, items in
                 (code, items.reduce(0) { $0 + LabAccountFX.usd($1.balance, currency: $1.currency, rates: rates) })
             }
+            .filter { needle.isEmpty || $0.code.localizedCaseInsensitiveContains(needle) }
             .sorted { $0.usd > $1.usd }
     }
 
@@ -281,6 +295,7 @@ struct LabCurrencyExposureView: View {
     var body: some View {
         LabScreen(title: "Esposizione valutaria", subtitle: "Quanto del tuo denaro dipende da una valuta diversa da quella base.") {
             LabBox(title: "Totale per valuta", icon: "chart.pie.fill") {
+                LabField(title: "Filtra valuta", text: $query, placeholder: "EUR")
                 LabStatRow {
                     LabStat(label: "Valute", value: "\(totals.count)")
                     LabStat(label: "Totale USD", value: Fmt.currency(total, code: "USD", decimals: 2), tint: Palette.accentBright)
@@ -317,12 +332,19 @@ struct LabCurrencyExposureView: View {
 
 struct LabAccountLimitsView: View {
     @LabStored("accounts.list", default: []) private var accounts: [LabAccount]
+    @LabStored("accounts.limits.query", default: "") private var query: String
+
+    private var visible: [LabAccount] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return needle.isEmpty ? accounts : accounts.filter { $0.name.localizedCaseInsensitiveContains(needle) }
+    }
 
     var body: some View {
         LabScreen(title: "Limiti per conto", subtitle: "Imposta un tetto mensile e registra quanto hai già speso su ogni conto.") {
             LabBox(title: "Utilizzo", icon: "gauge.with.dots.needle.67percent") {
-                let totalLimit = accounts.reduce(0) { $0 + $1.monthlyLimit }
-                let totalSpent = accounts.reduce(0) { $0 + $1.spent }
+                LabField(title: "Cerca conto", text: $query, placeholder: "Carta")
+                let totalLimit = visible.reduce(0) { $0 + $1.monthlyLimit }
+                let totalSpent = visible.reduce(0) { $0 + $1.spent }
                 LabStatRow {
                     LabStat(label: "Limiti", value: Fmt.currency(totalLimit, code: "USD", decimals: 0))
                     LabStat(label: "Speso", value: Fmt.currency(totalSpent, code: "USD", decimals: 0), tint: totalSpent > totalLimit ? Palette.negative : Palette.text)
@@ -330,9 +352,9 @@ struct LabAccountLimitsView: View {
                 }
             }
 
-            LabBox(title: "Conti · \(accounts.count)", icon: "list.bullet") {
-                if accounts.isEmpty { LabEmpty(text: "Crea prima un conto.") }
-                ForEach(Array(accounts.enumerated()), id: \.element.id) { pair in
+            LabBox(title: "Conti · \(visible.count)", icon: "list.bullet") {
+                if visible.isEmpty { LabEmpty(text: "Crea prima un conto o cambia il filtro.") }
+                ForEach(Array(visible.enumerated()), id: \.element.id) { pair in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(pair.element.name)
@@ -362,7 +384,7 @@ struct LabAccountLimitsView: View {
                         LabBar(ratio: LabMath.ratio(pair.element.spent, pair.element.monthlyLimit), tint: pair.element.spent > pair.element.monthlyLimit ? Palette.negative : Palette.accent, height: 4)
                     }
                     .padding(.vertical, 6)
-                    if pair.offset < accounts.count - 1 { LabDivider() }
+                    if pair.offset < visible.count - 1 { LabDivider() }
                 }
             }
         }
@@ -372,23 +394,29 @@ struct LabAccountLimitsView: View {
 struct LabAccountReconcileView: View {
     @LabStored("accounts.list", default: []) private var accounts: [LabAccount]
     @LabStored("accounts.reconcile.actual", default: 0.0) private var actual: Double
+    @LabStored("accounts.reconcile.query", default: "") private var query: String
     @State private var selected: UUID?
     @State private var message: String?
 
-    private var account: LabAccount? { accounts.first { $0.id == selected } ?? accounts.first }
+    private var visible: [LabAccount] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return needle.isEmpty ? accounts : accounts.filter { $0.name.localizedCaseInsensitiveContains(needle) }
+    }
+    private var account: LabAccount? { visible.first { $0.id == selected } ?? visible.first }
     private var difference: Double { actual - (account?.balance ?? 0) }
 
     var body: some View {
         LabScreen(title: "Riconcilia conto", subtitle: "Confronta il saldo registrato con quello reale e allinea il conto con un tocco.") {
             LabBox(title: "Conto", icon: "checkmark.circle.fill") {
-                if accounts.isEmpty {
+                LabField(title: "Cerca conto", text: $query, placeholder: "Banca")
+                if visible.isEmpty {
                     InlineBanner(kind: .info, message: "Nessun conto disponibile: crealo in Conti multipli.")
                 } else {
                     Picker("Conto", selection: Binding(
-                        get: { account?.id ?? accounts[0].id },
+                        get: { account?.id ?? visible[0].id },
                         set: { selected = $0 }
                     )) {
-                        ForEach(accounts) { item in
+                        ForEach(visible) { item in
                             Text(item.name + " · " + item.currency).tag(item.id)
                         }
                     }
@@ -416,13 +444,19 @@ struct LabAccountReconcileView: View {
 struct LabAccountArchiveView: View {
     @LabStored("accounts.list", default: []) private var accounts: [LabAccount]
     @LabStored("accounts.rates", default: LabAccountFX.defaults) private var rates: [LabFXRate]
+    @LabStored("accounts.archive.query", default: "") private var query: String
 
     private var active: [LabAccount] { accounts.filter { !$0.archived } }
     private var archived: [LabAccount] { accounts.filter { $0.archived } }
+    private var visible: [LabAccount] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return needle.isEmpty ? accounts : accounts.filter { $0.name.localizedCaseInsensitiveContains(needle) }
+    }
 
     var body: some View {
         LabScreen(title: "Archivio conti", subtitle: "Nasconde i conti chiusi dai totali senza cancellare lo storico.") {
             LabBox(title: "Riepilogo", icon: "archivebox.fill") {
+                LabField(title: "Cerca conto", text: $query, placeholder: "Conto chiuso")
                 LabStatRow {
                     LabStat(label: "Attivi", value: "\(active.count)", tint: Palette.positive)
                     LabStat(label: "Archiviati", value: "\(archived.count)")
@@ -430,9 +464,9 @@ struct LabAccountArchiveView: View {
                 }
             }
 
-            LabBox(title: "Conti · \(accounts.count)", icon: "list.bullet") {
-                if accounts.isEmpty { LabEmpty(text: "Nessun conto da archiviare.") }
-                ForEach(Array(accounts.enumerated()), id: \.element.id) { pair in
+            LabBox(title: "Conti · \(visible.count)", icon: "list.bullet") {
+                if visible.isEmpty { LabEmpty(text: "Nessun conto corrisponde al filtro.") }
+                ForEach(Array(visible.enumerated()), id: \.element.id) { pair in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
@@ -458,7 +492,7 @@ struct LabAccountArchiveView: View {
                         .buttonStyle(ABTPressableStyle())
                     }
                     .padding(.vertical, 6)
-                    if pair.offset < accounts.count - 1 { LabDivider() }
+                    if pair.offset < visible.count - 1 { LabDivider() }
                 }
             }
         }
@@ -467,12 +501,19 @@ struct LabAccountArchiveView: View {
 
 struct LabAccountCardsView: View {
     @LabStored("accounts.list", default: []) private var accounts: [LabAccount]
+    @LabStored("accounts.cards.query", default: "") private var query: String
+
+    private var visible: [LabAccount] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return needle.isEmpty ? accounts : accounts.filter { $0.name.localizedCaseInsensitiveContains(needle) }
+    }
 
     var body: some View {
         LabScreen(title: "Carte per conto", subtitle: "Collega gli ultimi quattro numeri della carta al conto da cui viene addebitata.") {
             LabBox(title: "Abbinamenti", icon: "creditcard.fill") {
-                if accounts.isEmpty { LabEmpty(text: "Crea prima un conto.") }
-                ForEach(Array(accounts.enumerated()), id: \.element.id) { pair in
+                LabField(title: "Cerca conto", text: $query, placeholder: "Carta principale")
+                if visible.isEmpty { LabEmpty(text: "Crea prima un conto o cambia il filtro.") }
+                ForEach(Array(visible.enumerated()), id: \.element.id) { pair in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(pair.element.name)
@@ -493,7 +534,7 @@ struct LabAccountCardsView: View {
                         ), placeholder: "1234", keyboard: .numberPad)
                     }
                     .padding(.vertical, 6)
-                    if pair.offset < accounts.count - 1 { LabDivider() }
+                    if pair.offset < visible.count - 1 { LabDivider() }
                 }
             }
             LabNote(text: "Il numero completo non viene mai chiesto né salvato: servono solo le quattro cifre per riconoscere la carta.")
