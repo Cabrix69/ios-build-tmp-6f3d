@@ -159,7 +159,7 @@ final class DictationController: ObservableObject {
                     self.error = "Riconoscimento vocale non autorizzato."
                     return
                 }
-                AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                AVAudioApplication.requestRecordPermission { granted in
                     DispatchQueue.main.async {
                         guard granted else {
                             self.error = "Microfono non autorizzato."
