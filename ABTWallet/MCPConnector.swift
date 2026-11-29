@@ -51,7 +51,7 @@ final class MCPClient: ObservableObject {
             let initialized = try await rpc("initialize", params: [
                 "protocolVersion": "2025-06-18",
                 "capabilities": [:] as [String: Any],
-                "clientInfo": ["name": "ABT Wallet", "version": "2.53"]
+                "clientInfo": ["name": "ABT Wallet", "version": "2.54"]
             ])
             protocolVersion = initialized["protocolVersion"] as? String ?? protocolVersion
             if let info = initialized["serverInfo"] as? [String: Any],

@@ -8,9 +8,19 @@ struct ABTWalletApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(store)
-                .tint(Palette.accentBright)
+            Group {
+                #if DEBUG
+                if let route = SmokeRoute.selected {
+                    SmokeRouteView(route: route)
+                } else {
+                    RootView()
+                }
+                #else
+                RootView()
+                #endif
+            }
+            .environmentObject(store)
+            .tint(Palette.accentBright)
         }
     }
 }

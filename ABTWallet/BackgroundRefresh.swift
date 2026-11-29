@@ -27,7 +27,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             }
             Self.handleProcessing(processing)
         }
-        NotificationService.shared.authorizeIfNeeded()
+        // Il permesso notifiche si chiede solo quando l'utente attiva un avviso,
+        // non a ogni avvio: niente dialoghi di sistema prima dell'onboarding.
         Self.refreshSchedules()
         return true
     }

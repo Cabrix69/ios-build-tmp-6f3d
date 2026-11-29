@@ -806,13 +806,16 @@ struct SettingsView: View {
                     skipped += 1
                     continue
                 }
-                var entry = aggregated[symbol]
-                if entry == nil {
-                    entry = AggregatedPosition(symbol: symbol, amount: 0, costBasis: 0, note: note.isEmpty ? "Import CSV" : note, date: date)
-                }
+                var entry = aggregated[symbol] ?? AggregatedPosition(
+                    symbol: symbol,
+                    amount: 0,
+                    costBasis: 0,
+                    note: note.isEmpty ? "Import CSV" : note,
+                    date: date
+                )
                 // Somma gli importi; il costo è la somma dei costi dichiarati.
-                entry!.amount += amount
-                entry!.costBasis += cost
+                entry.amount += amount
+                entry.costBasis += cost
                 aggregated[symbol] = entry
             } else {
                 skipped += 1
