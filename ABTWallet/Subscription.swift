@@ -46,13 +46,13 @@ enum ABTPlan: String, CaseIterable, Identifiable {
         case .free:
             return [
                 "Portafoglio, carte e pagamenti",
-                "30 funzioni ABT Lab",
+                "\(LabCatalog.freeCount) funzioni ABT Lab",
                 "Cache e spazio",
                 "Dati solo su questo iPhone"
             ]
         case .pro:
             return [
-                "Tutte le 100 funzioni ABT Lab",
+                "Tutte le \(LabCatalog.total) funzioni ABT Lab",
                 "ABT Pro: terminale, BIN, OCR ricevute",
                 "Report PDF, analytics e strumenti identità",
                 "Tutto il piano Free"
@@ -69,8 +69,8 @@ enum ABTPlan: String, CaseIterable, Identifiable {
 
     var labSectionCount: Int {
         switch self {
-        case .free: return 3
-        case .pro, .max: return 10
+        case .free: return LabCatalog.freeGroups.count
+        case .pro, .max: return LabCatalog.groups.count
         }
     }
 

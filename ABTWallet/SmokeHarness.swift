@@ -11,13 +11,12 @@ enum SmokeRoute: String, CaseIterable {
     case ai
     case mcp
     case settings
+    case labFunction = "lab-function"
+    case labSelfTest = "lab-self-test"
 
     static var selected: SmokeRoute? {
-        let arguments = ProcessInfo.processInfo.arguments
-        guard let flag = arguments.firstIndex(of: "-abt-smoke-route") else { return nil }
-        let valueIndex = arguments.index(after: flag)
-        guard valueIndex < arguments.endIndex else { return nil }
-        return SmokeRoute(rawValue: arguments[valueIndex])
+        guard let value = SmokeHarness.argument("-abt-smoke-route") else { return nil }
+        return SmokeRoute(rawValue: value)
     }
 }
 
@@ -26,7 +25,14 @@ struct SmokeRouteView: View {
 
     var body: some View {
         content
-            .onAppear { SmokeHarness.markReady(route) }
+            .onAppear { SmokeHarness.markReady(label) }
+    }
+
+    private var label: String {
+        if route == .labFunction {
+            return "lab-function " + (SmokeHarness.labFunctionID ?? "missing")
+        }
+        return route.rawValue
     }
 
     @ViewBuilder
@@ -44,17 +50,49 @@ struct SmokeRouteView: View {
             NavigationStack { MCPConnectorView() }
         case .settings:
             SettingsView()
+        case .labFunction:
+            if let id = SmokeHarness.labFunctionID, let function = LabCatalog.function(id) {
+                NavigationStack {
+                    LabFunctionHost(function: function)
+                }
+                .environmentObject(AppStore.shared)
+            } else {
+                NavigationStack {
+                    LabScreen(title: "Funzione mancante", subtitle: "ID non presente nel catalogo.") {
+                        InlineBanner(kind: .error, message: SmokeHarness.labFunctionID ?? "Nessun ID passato.")
+                    }
+                }
+            }
+        case .labSelfTest:
+            LabSelfTestView()
         }
     }
 }
 
 enum SmokeHarness {
+    static func argument(_ name: String) -> String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: name) else { return nil }
+        let valueIndex = arguments.index(after: flag)
+        guard valueIndex < arguments.endIndex else { return nil }
+        return arguments[valueIndex]
+    }
+
+    static var labFunctionID: String? {
+        argument("-abt-lab-id")
+    }
+
+    static var requiredVisits: [String] {
+        guard let raw = argument("-abt-selftest-visits") else { return [] }
+        return raw.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
     /// Scrive un marcatore leggibile dal container dell'app: la CI lo usa per
     /// distinguere una schermata realmente presentata da un crash silenzioso.
-    static func markReady(_ route: SmokeRoute) {
-        let line = "ABT_SMOKE_READY \(route.rawValue)"
+    static func markReady(_ label: String) {
+        let line = "ABT_SMOKE_READY \(label)"
         print(line)
-        UserDefaults.standard.set(true, forKey: "abt.smoke.\(route.rawValue)")
+        UserDefaults.standard.set(true, forKey: "abt.smoke.\(label)")
         guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         try? line.write(to: documents.appendingPathComponent("smoke.txt"), atomically: true, encoding: .utf8)
     }

@@ -18,7 +18,7 @@ struct LabBatch10Section: View {
             LabDivider()
             LabLink(icon: "sparkles.rectangle.stack.fill", title: "Modalità segreta", subtitle: "Un extra nascosto da sbloccare") { LabSecretView() }
             LabDivider()
-            LabLink(icon: "list.star", title: "Novità della versione", subtitle: "Le 110 funzioni aggiunte") { LabChangelogView() }
+            LabLink(icon: "list.star", title: "Novità della versione", subtitle: "Tutte le funzioni e i gruppi di questa versione") { LabChangelogView() }
             LabDivider()
             LabLink(icon: "chart.bar.fill", title: "Statistiche d'uso", subtitle: "Aperture, costanza e anzianità") { LabUsageStatsView() }
             LabDivider()
@@ -261,12 +261,14 @@ struct LabTourView: View {
         let text: String
     }
 
-    private let pages: [Page] = [
-        Page(id: 0, icon: "wallet.pass.fill", title: "Il portafoglio", text: "Asset, liquidità e pagamenti in un'unica vista. Le cifre si aggiornano dai prezzi salvati."),
-        Page(id: 1, icon: "creditcard.fill", title: "Pagare", text: "Usa la carta, il Tap to Pay o una richiesta con QR. Ogni pagamento scala davvero il saldo."),
-        Page(id: 2, icon: "lock.shield.fill", title: "Proteggere", text: "Face ID, PIN pagamenti, cassaforte cifrata e codice di coercizione sono nel laboratorio."),
-        Page(id: 3, icon: "flask.fill", title: "Il laboratorio", text: "Centodieci funzioni sperimentali. Quelle classiche restano offline; AI e MCP usano solo i server che configuri.")
-    ]
+    private var pages: [Page] {
+        [
+            Page(id: 0, icon: "wallet.pass.fill", title: "Il portafoglio", text: "Asset, liquidità e pagamenti in un'unica vista. Le cifre si aggiornano dai prezzi salvati."),
+            Page(id: 1, icon: "creditcard.fill", title: "Pagare", text: "Usa la carta, il Tap to Pay o una richiesta con QR. Ogni pagamento scala davvero il saldo."),
+            Page(id: 2, icon: "lock.shield.fill", title: "Proteggere", text: "Face ID, PIN pagamenti, cassaforte cifrata e codice di coercizione sono nel laboratorio."),
+            Page(id: 3, icon: "flask.fill", title: "Il laboratorio", text: "\(LabCatalog.total) funzioni sperimentali in \(LabCatalog.groupCount) gruppi. Quelle classiche restano offline; AI e MCP usano solo i server che configuri.")
+        ]
+    }
 
     var body: some View {
         LabScreen(title: "Tour dell'app", subtitle: "Quattro passi per orientarsi.") {
@@ -411,33 +413,21 @@ struct LabSecretView: View {
 // MARK: 97 · Novità
 
 struct LabChangelogView: View {
-    private let groups: [(String, String)] = [
-        ("Pagamenti", "richieste con QR, divisione conto, rate, carte regalo, escrow, Tap to Pay, bonifici, abbonamenti, contestazioni, cashback"),
-        ("Owner", "console, broadcast, badge studio, gift drop, insights, accessi anticipati, modalità fantasma, diagnostica, feature flag, sigillo"),
-        ("Sicurezza", "cassaforte AES, audit protezioni, schermata privacy, codice coercizione, dispositivi, anti-phishing, appunti protetti, conservazione, integrità, kit recupero"),
-        ("Portafoglio", "ribilanciamento, piano di accumulo, Monte Carlo, report fiscale, attribuzione, rischio, correlazione, whale watch, target, profili"),
-        ("Carte", "notifica di pagamento, limiti, carta virtuale, blocco programmato, viaggio, perk, estratto conto, PIN, sostituzione, insight"),
-        ("Social", "profilo pubblico, amici, classifica, sfide, regali crypto, messaggi, feed, referral, badge, eventi"),
-        ("Automazioni", "regole, assistente locale, notifiche smart, backup, report settimanale, categorizzazione, consigli budget, previsione, arrotondamenti plus, attività"),
-        ("AI e server", "assistente AI, endpoint, MCP, webhook, prompt, diagnostica, modelli, privacy, export, glass"),
-        ("Finanza", "prestito, interesse composto, pensione, cambi, fatture, IVA, debiti, deposito, protezione, budget familiare"),
-        ("Dati", "screener, confronto, mappa di calore, calendario, sentiment, indice, statistiche, esportazione, importazione, documenti"),
-        ("Extra", "dashboard, temi, suoni, tour, FAQ, modalità segreta, changelog, statistiche d'uso, Wrapped, informazioni")
-    ]
-
     var body: some View {
-        LabScreen(title: "Novità della versione", subtitle: "Centodieci funzioni nuove, undici gruppi, quasi tutte locali.") {
+        LabScreen(title: "Novità della versione", subtitle: "\(LabCatalog.total) funzioni in \(LabCatalog.groupCount) gruppi, quasi tutte locali.") {
             LabBox(title: "Versione", icon: "list.star") {
                 LabRow(title: "ABT Wallet", subtitle: "ABT Lab", trailing: (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—") + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—") + ")")
                 LabDivider()
-                LabRow(title: "Funzioni aggiunte", trailing: "110", tint: Palette.accentBright)
+                LabRow(title: "Funzioni nel catalogo", trailing: "\(LabCatalog.total)", tint: Palette.accentBright)
                 LabDivider()
-                LabRow(title: "Nuove build", trailing: "11")
+                LabRow(title: "Gratuite", trailing: "\(LabCatalog.freeCount)")
+                LabDivider()
+                LabRow(title: "Pro", trailing: "\(LabCatalog.proCount)")
             }
 
-            ForEach(Array(groups.enumerated()), id: \.offset) { pair in
-                LabBox(title: pair.element.0, icon: "checkmark.seal.fill") {
-                    Text(pair.element.1)
+            ForEach(LabCatalog.groups) { group in
+                LabBox(title: group.title, icon: "checkmark.seal.fill") {
+                    Text("\(LabCatalog.functions(in: group.id).count) funzioni · \(group.tier == .free ? "Free" : "Pro")")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -592,7 +582,7 @@ struct LabAboutView: View {
                 Text("ABT Lab")
                     .font(.system(size: 20, weight: .heavy, design: .rounded))
                     .foregroundStyle(Palette.text)
-                Text("110 funzioni · 11 gruppi · offline di base")
+                Text("\(LabCatalog.total) funzioni · \(LabCatalog.groupCount) gruppi · offline di base")
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.textSecondary)
             }
@@ -604,7 +594,7 @@ struct LabAboutView: View {
                 LabDivider()
                 LabRow(title: "Chiavi salvate", trailing: "\(Lab.storedKeyCount)")
                 LabDivider()
-                LabRow(title: "Funzioni", trailing: "110")
+                LabRow(title: "Funzioni", trailing: "\(LabCatalog.total)")
                 LabDivider()
                 LabRow(title: "Rete", trailing: "Solo AI/MCP se attivi")
             }

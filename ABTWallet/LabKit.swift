@@ -7,7 +7,7 @@ import LocalAuthentication
 // MARK: - Archivio locale del laboratorio
 //
 // Ogni funzione nuova salva il proprio stato qui, in UserDefaults.
-// Così le 100 funzioni non hanno bisogno di migrazioni del file principale.
+// Così le funzioni del catalogo non hanno bisogno di migrazioni del file principale.
 
 enum Lab {
     private static let prefix = "abt.lab."

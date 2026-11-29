@@ -26,6 +26,12 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -q iphoneos26 || { echo "error: SDK iOS 26 non disponibile"; exit 1; }
 
+      - name: Validate catalog and copy
+        run: |
+          set -euo pipefail
+          python3 scripts/lab_catalog.py --check
+          python3 scripts/check_copy.py
+
       - name: Build ABT Wallet
         run: |
           set -o pipefail
@@ -38,7 +44,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            clean build
+            clean build 2>&1 | tee build-release.log
+          if grep -q "warning:" build-release.log; then
+            grep -E "warning:" build-release.log
+            echo "error: warning di compilazione nella build Release"
+            exit 1
+          fi
 
       - name: Validate bundle metadata
         run: |
@@ -92,6 +103,12 @@ jobs:
           sudo xcode-select -s "$NEWEST"
           xcodebuild -version
 
+      - name: Validate catalog and copy
+        run: |
+          set -euo pipefail
+          python3 scripts/lab_catalog.py --check
+          python3 scripts/check_copy.py
+
       - name: Pick an iPhone simulator
         id: simulator
         run: |
@@ -119,6 +136,7 @@ jobs:
             build 2>&1 | tee sim-proof/build.log
           grep -E "warning:" sim-proof/build.log > sim-proof/warnings.txt || true
           wc -l sim-proof/warnings.txt
+          test ! -s sim-proof/warnings.txt
 
       - name: Install and launch every main screen
         run: |
@@ -158,6 +176,41 @@ jobs:
             limit 60 xcrun simctl io "$UDID" screenshot "sim-proof/$ROUTE.png"
             echo "screenshot salvato: $ROUTE"
           done
+
+          SAMPLE_IDS="lab.g12.envelopes,lab.g12.emergency,lab.g13.csv,lab.g13.reconcile,lab.g14.list,lab.g14.consolidated,lab.g15.score,lab.g15.runway,lab.g16.bills,lab.g16.lowbalance,lab.g17.withholding,lab.g17.reserve"
+          for LAB_ID in $(echo "$SAMPLE_IDS" | tr ',' ' '); do
+            echo "=== funzione $LAB_ID ==="
+            rm -f "$MARKER"
+            limit 45 xcrun simctl launch --terminate-running-process "$UDID" com.abt.wallet -abt-smoke-route lab-function -abt-lab-id "$LAB_ID"
+            for _ in $(seq 1 20); do
+              [ -f "$MARKER" ] && break
+              sleep 1
+            done
+            test -f "$MARKER" || { echo "error: $LAB_ID non ha segnalato la presentazione"; exit 1; }
+            cat "$MARKER"; echo
+            grep -q "lab-function $LAB_ID" "$MARKER" || { echo "error: marcatore errato per $LAB_ID"; exit 1; }
+            sleep 1
+            RUNNING=$(limit 30 xcrun simctl spawn "$UDID" launchctl list || true)
+            if [[ "$RUNNING" != *"UIKitApplication:com.abt.wallet"* ]]; then
+              echo "error: $LAB_ID non è più in esecuzione"
+              limit 30 xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "ABTWallet"' > "sim-proof/$LAB_ID-crash.log" 2>/dev/null || true
+              exit 1
+            fi
+            limit 60 xcrun simctl io "$UDID" screenshot "sim-proof/$LAB_ID.png"
+            echo "screenshot salvato: $LAB_ID"
+          done
+
+          SELFTEST="$CONTAINER/Documents/selftest.txt"
+          rm -f "$SELFTEST"
+          limit 45 xcrun simctl launch --terminate-running-process "$UDID" com.abt.wallet -abt-smoke-route lab-self-test -abt-selftest-visits "$SAMPLE_IDS"
+          for _ in $(seq 1 30); do
+            [ -f "$SELFTEST" ] && break
+            sleep 1
+          done
+          test -f "$SELFTEST" || { echo "error: self-test non ha scritto il report"; exit 1; }
+          cat "$SELFTEST"; echo
+          cp "$SELFTEST" sim-proof/selftest.txt
+          grep -q "LAB_SELFTEST PASS" "$SELFTEST" || { echo "error: self-test fallito"; exit 1; }
 
           limit 120 xcrun simctl spawn "$UDID" log show --last 8m --style compact --predicate 'process == "ABTWallet"' > sim-proof/app.log 2>/dev/null || true
           echo "--- crash reports ---"

@@ -406,7 +406,7 @@ struct SettingsView: View {
 
     private var labCard: some View {
         SettingsCard(title: "ABT Lab") {
-            SettingsRow(icon: "flask.fill", title: "Apri ABT Lab", subtitle: "100 funzioni sperimentali, offline") {
+            SettingsRow(icon: "flask.fill", title: "Apri ABT Lab", subtitle: "\(LabCatalog.total) funzioni sperimentali, offline") {
                 showLab = true
             }
         }
