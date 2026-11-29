@@ -328,7 +328,6 @@ enum L10n {
         "Rete": ["en": "Network", "es": "Red", "fr": "Réseau", "de": "Netzwerk"],
         "Ora": ["en": "Time", "es": "Hora", "fr": "Heure", "de": "Uhrzeit"],
         "Copia testo": ["en": "Copy text", "es": "Copiar texto", "fr": "Copier le texte", "de": "Text kopieren"],
-        "Categoria": ["en": "Category", "es": "Categoría", "fr": "Catégorie", "de": "Kategorie"],
         "Tipo di servizio": ["en": "Service type", "es": "Tipo de servicio", "fr": "Type de service", "de": "Serviceart"],
         "Indirizzo": ["en": "Address", "es": "Dirección", "fr": "Adresse", "de": "Adresse"],
         "Telefono": ["en": "Phone", "es": "Teléfono", "fr": "Téléphone", "de": "Telefon"],

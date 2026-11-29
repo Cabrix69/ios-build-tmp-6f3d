@@ -49,7 +49,7 @@ final class CurrencyService {
 
     /// Solo le valute fiat correnti (ISO 4217), ordinate per codice.
     func fiatCodes() -> [String] {
-        let iso = Set(Locale.isoCurrencyCodes.map { $0.uppercased() })
+        let iso = Set(Locale.Currency.isoCurrencies.map { $0.identifier.uppercased() })
         let available = rates.keys.filter { iso.contains($0) }
         return available.sorted()
     }

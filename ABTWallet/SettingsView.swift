@@ -323,7 +323,8 @@ struct SettingsView: View {
     }
 
     private var appearanceCard: some View {
-        SettingsCard(title: "Aspetto") {
+        let hasBackground = store.backgroundImage != nil
+        return SettingsCard(title: "Aspetto") {
             HStack(spacing: 12) {
                 Image(systemName: "paintpalette.fill")
                     .font(.system(size: 15))
@@ -364,7 +365,7 @@ struct SettingsView: View {
                         Text("Sfondo personalizzato")
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Palette.text)
-                        Text(store.backgroundImage == nil ? "Nessuna immagine" : "Immagine attiva")
+                        Text(hasBackground ? "Immagine attiva" : "Nessuna immagine")
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
                     }
@@ -375,7 +376,7 @@ struct SettingsView: View {
                 }
                 .padding(.vertical, 10)
             }
-            if store.backgroundImage != nil {
+            if hasBackground {
                 divider
                 Button {
                     store.setBackgroundImage(nil)
@@ -907,13 +908,15 @@ struct EditProfileView: View {
     }
 
     var body: some View {
-        SheetShell(title: "Modifica profilo", subtitle: "Nome, email e tag") {
+        let avatarImage = image ?? store.avatar
+        let initials = store.initials
+        return SheetShell(title: "Modifica profilo", subtitle: "Nome, email e tag") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
                         Spacer()
                         PhotosPicker(selection: $pickerItem, matching: .images) {
-                            AvatarView(image: image ?? store.avatar, initials: store.initials, size: 96)
+                            AvatarView(image: avatarImage, initials: initials, size: 96)
                                 .overlay(alignment: .bottomTrailing) {
                                     Image(systemName: "camera.fill")
                                         .font(.system(size: 11, weight: .bold))
