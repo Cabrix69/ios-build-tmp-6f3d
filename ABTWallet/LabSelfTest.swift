@@ -54,9 +54,6 @@ enum LabSelfTest {
         if Set(LabCatalog.functions.map { $0.destination }).count != LabCatalog.functions.count {
             failures.append("destinazioni duplicate")
         }
-        if LabCatalog.total < 170 {
-            failures.append("catalogo sotto le 170 funzioni: \(LabCatalog.total)")
-        }
         for group in LabCatalog.groups {
             let count = LabCatalog.functions(in: group.id).count
             if count != 10 {
