@@ -19,6 +19,7 @@ struct MainTabView: View {
     @State private var showConverter = false
     @State private var showTools = false
     @State private var showTour = false
+    @State private var showAssetSearch = false
     @Namespace private var tabNamespace
 
     var body: some View {
@@ -48,7 +49,7 @@ struct MainTabView: View {
                 .padding(.bottom, 52)
             }
             .overlay(alignment: .bottom) {
-                AssetSearchBar()
+                AssetSearchBar { showAssetSearch = true }
                     .environmentObject(store)
                     .padding(.horizontal, 18)
                     .padding(.bottom, 10)
@@ -65,6 +66,10 @@ struct MainTabView: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .tint(Palette.accentBright)
+        .fullScreenCover(isPresented: $showAssetSearch) {
+            AssetSearchView()
+                .environmentObject(store)
+        }
         .task {
             SpotlightService.reindex(store.payments)
             if UserDefaults.standard.bool(forKey: NotificationService.pendingPayKey) {
@@ -193,6 +198,9 @@ struct MainTabView: View {
 
             Spacer()
 
+            RoundIconButton(systemName: "magnifyingglass") {
+                showAssetSearch = true
+            }
             RoundIconButton(systemName: "chart.pie.fill") {
                 showAnalytics = true
             }
