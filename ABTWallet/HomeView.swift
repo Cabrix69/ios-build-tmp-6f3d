@@ -178,8 +178,15 @@ struct MainTabView: View {
                 .padding(.leading, 4)
                 .padding(.trailing, 11)
                 .padding(.vertical, 4)
-                .background(Palette.card, in: Capsule())
-                .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
+                .background(
+                    LinearGradient(
+                        colors: [Palette.card.opacity(0.95), Palette.cardAlt.opacity(0.75)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: Capsule()
+                )
+                .overlay(Capsule().stroke(Palette.accentBright.opacity(0.35), lineWidth: 1))
             }
             .buttonStyle(ABTPressableStyle())
             .contextMenu {
@@ -239,12 +246,12 @@ struct MainTabView: View {
     }
 
     private var tabs: some View {
-        HStack(spacing: 6) {
-            tabButton(L10n.t("Home", "Home"), index: 0)
-            tabButton(L10n.t("Liquidità", "Cash"), index: 1)
-            tabButton(L10n.t("News"), index: 2, badge: store.unseenNewsCount)
-            tabButton(L10n.t("Carte", "Cards"), index: 3)
-            tabButton(L10n.t("Trade", "Trade"), index: 4)
+        HStack(spacing: 4) {
+            tabButton(L10n.t("Home", "Home"), index: 0, icon: "house.fill")
+            tabButton(L10n.t("Liquidità", "Cash"), index: 1, icon: "banknote.fill")
+            tabButton(L10n.t("News"), index: 2, icon: "newspaper.fill", badge: store.unseenNewsCount)
+            tabButton(L10n.t("Carte", "Cards"), index: 3, icon: "creditcard.fill")
+            tabButton(L10n.t("Trade", "Trade"), index: 4, icon: "chart.line.uptrend.xyaxis")
         }
         .padding(4)
         .abtGlass(Capsule())
@@ -265,49 +272,46 @@ struct MainTabView: View {
         showSettings = true
     }
 
-    private func tabButton(_ title: String, index: Int, badge: Int = 0) -> some View {
+
+    private func tabButton(_ title: String, index: Int, icon: String, badge: Int = 0) -> some View {
         Button {
             selectTab(index)
         } label: {
-            Text(title)
-                .font(.system(size: 12.5, weight: .semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-                .foregroundStyle(index == tab ? Palette.text : Palette.textSecondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 8)
-                .background {
-                    if index == tab {
-                        Capsule()
-                            .fill(.ultraThinMaterial)
-                            .overlay {
-                                Capsule().fill(
-                                    LinearGradient(
-                                        colors: [.white.opacity(0.14), .clear],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                            }
-                            .overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1))
-                            .matchedGeometryEffect(id: "selectedTab", in: tabNamespace)
-                    }
+            VStack(spacing: 3) {
+                Image(systemName: icon)
+                    .font(.system(size: 12.5, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+            }
+            .frame(maxWidth: .infinity)
+            .foregroundStyle(index == tab ? Palette.accentBright : Palette.textTertiary)
+            .padding(.vertical, 7)
+            .background {
+                if index == tab {
+                    Capsule()
+                        .fill(Palette.accent.opacity(0.20))
+                        .overlay(Capsule().strokeBorder(Palette.accentBright.opacity(0.45), lineWidth: 1))
+                        .matchedGeometryEffect(id: "selectedTab", in: tabNamespace)
+                        .shadow(color: Palette.accent.opacity(0.35), radius: 8)
                 }
-                .overlay(alignment: .topTrailing) {
-                    if badge > 0 {
-                        Text(badge > 9 ? "9+" : "\(badge)")
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 4)
-                            .frame(minWidth: 15, minHeight: 15)
-                            .background(Palette.negative, in: Capsule())
-                            .offset(x: 5, y: -5)
-                    }
+            }
+            .overlay(alignment: .topTrailing) {
+                if badge > 0 {
+                    Text(badge > 9 ? "9+" : "\(badge)")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 4)
+                        .frame(minWidth: 15, minHeight: 15)
+                        .background(Palette.negative, in: Capsule())
+                        .offset(x: -4, y: 1)
                 }
+            }
         }
         .buttonStyle(ABTPressableStyle())
     }
+
 }
 
 // MARK: - Home tab (solo acquisti)

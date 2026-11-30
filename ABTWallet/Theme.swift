@@ -24,7 +24,7 @@ enum ThemeConfig {
     static var accentDim: Color { accent.opacity(0.20) }
     static var accentGradient: LinearGradient {
         LinearGradient(
-            colors: [accent.darkened(0.10), accent.lightened(0.40)],
+            colors: [accent.darkened(0.28), accent, accent.lightened(0.52)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -63,17 +63,17 @@ enum Palette {
         if ThemeConfig.isLight { return Color(hex: 0xE9EEF7) }
         return ThemeConfig.pureBlack ? Color.black : Color(hex: 0x03050B)
     }
-    static var card: Color { ThemeConfig.isLight ? Color.white : Color(hex: 0x0E1526) }
-    static var cardAlt: Color { ThemeConfig.isLight ? Color(hex: 0xEEF2F9) : Color(hex: 0x141E36) }
-    static var stroke: Color { ThemeConfig.accent.opacity(ThemeConfig.isLight ? 0.22 : 0.28) }
+    static var card: Color { ThemeConfig.isLight ? Color.white : Color(hex: 0x0F1729) }
+    static var cardAlt: Color { ThemeConfig.isLight ? Color(hex: 0xEEF2F9) : Color(hex: 0x16203C) }
+    static var stroke: Color { ThemeConfig.accent.opacity(ThemeConfig.isLight ? 0.16 : 0.20) }
     static var accent: Color { ThemeConfig.accent }
     static var accentBright: Color { ThemeConfig.accentBright }
     static var accentDim: Color { ThemeConfig.accentDim }
     static var text: Color { ThemeConfig.isLight ? Color(hex: 0x0B1324) : Color(hex: 0xF4F7FF) }
     static var textSecondary: Color { ThemeConfig.isLight ? Color(hex: 0x55617A) : Color(hex: 0x8C9AB5) }
-    static var textTertiary: Color { ThemeConfig.isLight ? Color(hex: 0x8792A6) : Color(hex: 0x5E6C86) }
-    static let positive = Color(hex: 0x35D07F)
-    static let negative = Color(hex: 0xFF5E7A)
+    static var textTertiary: Color { ThemeConfig.isLight ? Color(hex: 0x8792A6) : Color(hex: 0x6A7891) }
+    static let positive = Color(hex: 0x3CE0A0)
+    static let negative = Color(hex: 0xFF6B83)
 
     static var accentGradient: LinearGradient { ThemeConfig.accentGradient }
     static var screenGradient: LinearGradient { ThemeConfig.screenGradient }
@@ -316,7 +316,7 @@ struct ABTPressableStyle: ButtonStyle {
 }
 
 extension View {
-    func abtCard(radius: CGFloat = 20) -> some View {
+    func abtCard(radius: CGFloat = 22) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return self
             .background {
@@ -325,10 +325,38 @@ extension View {
                 // resta visibile ai bordi e il testo mantiene il contrasto.
                 ZStack {
                     Color.clear.abtGlass(shape)
-                    shape.fill(Palette.card.opacity(0.70))
+                    shape
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Palette.card.opacity(ThemeConfig.isLight ? 0.98 : 0.94),
+                                    Palette.card.opacity(ThemeConfig.isLight ? 0.94 : 0.72)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .shadow(
+                            color: Color.black.opacity(ThemeConfig.isLight ? 0.07 : 0.30),
+                            radius: 14,
+                            x: 0,
+                            y: 10
+                        )
                 }
             }
-            .overlay(shape.stroke(Palette.stroke.opacity(0.9), lineWidth: 1))
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(ThemeConfig.isLight ? 0.85 : 0.16),
+                            Palette.stroke.opacity(0.85)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+            )
     }
 
     /// Riempimento translucido senza `glassEffect`: serve per blocchi e controlli
@@ -348,6 +376,14 @@ extension View {
         self.background {
             ZStack {
                 Palette.screenGradient
+                if !ThemeConfig.isLight {
+                    RadialGradient(
+                        colors: [Palette.accent.opacity(0.22), Palette.accent.opacity(0)],
+                        center: UnitPoint(x: 0.5, y: -0.06),
+                        startRadius: 0,
+                        endRadius: 540
+                    )
+                }
                 if let image = ThemeConfig.backgroundImage {
                     GeometryReader { proxy in
                         Image(uiImage: image)
@@ -410,8 +446,9 @@ struct RoundIconButton: View {
             Image(systemName: systemName)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Palette.text)
-                .frame(width: 38, height: 38)
+                .frame(width: 40, height: 40)
                 .abtGlass(Circle(), interactive: true)
+                .overlay(Circle().strokeBorder(Palette.stroke.opacity(0.55), lineWidth: 1))
         }
         .buttonStyle(ABTPressableStyle())
     }
