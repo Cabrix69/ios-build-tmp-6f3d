@@ -163,16 +163,20 @@ func tradeField(_ label: String, _ value: Double, _ placeholder: String = "", ke
     )
 }
 
-func tradeNum(_ value: Double, _ decimals: Int = 2) -> String {
-    TradeFmt.num(value, decimals)
+func tradeNum(_ value: Double, _ decimals: Int = 2, signed: Bool = false) -> String {
+    let text = TradeFmt.num(value, decimals)
+    if signed, value > 0 { return "+" + text }
+    return text
 }
 
 func tradeMoney(_ value: Double, _ currency: String = Fmt.code.uppercased()) -> String {
     TradeFmt.money(value, currency)
 }
 
-func tradePct(_ value: Double, _ decimals: Int = 2) -> String {
-    TradeFmt.percent(value, decimals)
+func tradePct(_ value: Double, _ decimals: Int = 2, signed: Bool = false) -> String {
+    let text = TradeFmt.percent(value, decimals)
+    if signed, value > 0 { return "+" + text }
+    return text
 }
 
 func tradeOut(_ label: String, _ value: String, tint: Color = Palette.text) -> TradeLabOutput {
