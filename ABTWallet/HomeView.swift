@@ -10,7 +10,8 @@ struct MainTabView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var profileStyle = ProfileStyleStore.shared
 
-    @State private var tab = 0
+    /// Ricordata anche dopo la chiusura dell'app, così si riapre l'ultima scheda.
+    @SceneStorage("abt.main.tab") private var tab = 0
     @State private var showSettings = false
     @State private var showFunding = false
     @State private var showAddPosition = false

@@ -136,6 +136,7 @@ struct TradingDeskView: View {
     @State private var region: TradeRegion? = nil
     @State private var query = ""
     @State private var tick = 0
+    @State private var showDeposit = false
 
     private var universe: [TradeInstrument] {
         var list = TradeUniverse.all
@@ -235,6 +236,9 @@ struct TradingDeskView: View {
             .padding(.bottom, 30)
         }
         .background(Palette.screenGradient.ignoresSafeArea())
+        .sheet(isPresented: $showDeposit) {
+            TradeDepositSheet()
+        }
         .task {
             trading.refreshOpenOrders()
             while !Task.isCancelled {
@@ -275,6 +279,20 @@ struct TradingDeskView: View {
                 miniStat(L10n.t("Liquidità", "Cash"), trading.displayValue(trading.cash))
                 miniStat(L10n.t("Investito", "Invested"), trading.displayValue(trading.investedUSD))
                 miniStat(L10n.t("Posizioni", "Positions"), "\(trading.positions.count)")
+            }
+            if trading.needsFunding {
+                Button {
+                    showDeposit = true
+                    Haptics.tap()
+                } label: {
+                    Label(L10n.t("Aggiungi liquidità con la carta", "Add cash with your card"), systemImage: "creditcard.fill")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Palette.accentBright)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(Palette.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                }
+                .buttonStyle(ABTPressableStyle())
             }
         }
         .padding(14)
@@ -1093,6 +1111,7 @@ struct TradeInstrumentView: View {
 
 struct TradePortfolioView: View {
     @ObservedObject private var trading = TradingStore.shared
+    @State private var showDeposit = false
 
     var body: some View {
         ScrollView {
@@ -1115,10 +1134,10 @@ struct TradePortfolioView: View {
                 .abtCard()
 
                 Button {
-                    trading.deposit(100_000)
-                    Haptics.success()
+                    showDeposit = true
+                    Haptics.tap()
                 } label: {
-                    Label(L10n.t("Aggiungi 100.000 di liquidità", "Add 100,000 cash"), systemImage: "plus.circle.fill")
+                    Label(L10n.t("Aggiungi liquidità", "Add cash"), systemImage: "creditcard.fill")
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(maxWidth: .infinity)
@@ -1126,9 +1145,14 @@ struct TradePortfolioView: View {
                         .background(Palette.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(ABTPressableStyle())
+                .sheet(isPresented: $showDeposit) {
+                    TradeDepositSheet()
+                }
 
                 if trading.positions.isEmpty {
-                    Text(L10n.t("Nessuna posizione aperta. Apri un mercato dal desk e invia un ordine.", "No open positions. Open a market from the desk and send an order."))
+                    Text(trading.needsFunding
+                         ? L10n.t("Il conto parte da zero. Aggiungi liquidità con la carta per iniziare a operare.", "The account starts at zero. Add cash with your card to start trading.")
+                         : L10n.t("Nessuna posizione aperta. Apri un mercato dal desk e invia un ordine.", "No open positions. Open a market from the desk and send an order."))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.textSecondary)
                         .padding(14)
@@ -1546,6 +1570,233 @@ struct TradeExchangesView: View {
         .background(Palette.screenGradient.ignoresSafeArea())
         .navigationTitle(L10n.t("Borse del mondo", "World exchanges"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - Aggiunta liquidità
+
+/// Liquidità virtuale del conto trading. La carta viene sempre richiesta prima
+/// dell'accredito, anche quando i dati sono già salvati sul dispositivo.
+struct TradeDepositSheet: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var trading = TradingStore.shared
+
+    private enum Step { case amount, card }
+
+    @State private var step: Step = .amount
+    @State private var amountText = "10000"
+    @State private var useForm = false
+
+    private var amount: Double { Self.money(amountText) }
+    private var validAmount: Bool { amount >= 10 }
+
+    var body: some View {
+        SheetShell(
+            title: step == .amount ? "Aggiungi liquidità" : "Richiesta carta",
+            subtitle: step == .amount
+                ? "Quanto vuoi depositare sul conto trading?"
+                : "La carta serve sempre prima dell'accredito"
+        ) {
+            ScrollView {
+                if step == .amount {
+                    amountStep
+                } else {
+                    cardStep
+                }
+            }
+        }
+    }
+
+    // MARK: Importo
+
+    private var amountStep: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            InlineBanner(
+                kind: .info,
+                message: L10n.t("Liquidità virtuale: nessun addebito reale. Serve solo alla simulazione.", "Virtual cash: nothing is charged. It only feeds the simulation.")
+            )
+
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.t("LIQUIDITÀ ATTUALE", "CURRENT CASH"))
+                        .font(.system(size: 9, weight: .bold))
+                        .tracking(1.1)
+                        .foregroundStyle(Palette.textTertiary)
+                    Text(trading.displayValue(trading.cash))
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .foregroundStyle(Palette.text)
+                        .monospacedDigit()
+                }
+                Spacer()
+            }
+            .padding(14)
+            .abtCard()
+
+            VStack(alignment: .leading, spacing: 7) {
+                Text(L10n.t("Importo in dollari", "Amount in dollars"))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.textSecondary)
+                TextField(
+                    "",
+                    text: $amountText,
+                    prompt: Text("10000").foregroundStyle(Palette.textTertiary)
+                )
+                .keyboardType(.decimalPad)
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundStyle(Palette.text)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+            }
+
+            HStack(spacing: 8) {
+                ForEach([1_000.0, 10_000.0, 50_000.0, 100_000.0], id: \.self) { preset in
+                    TradeChip(title: TradeFmt.num(preset, 0), selected: abs(amount - preset) < 0.5) {
+                        amountText = String(format: "%.0f", preset)
+                    }
+                }
+            }
+
+            Button(L10n.t("Continua con la carta", "Continue with card")) {
+                useForm = !store.hasSavedCard
+                Haptics.tap()
+                withAnimation(.easeInOut(duration: 0.2)) { step = .card }
+            }
+            .buttonStyle(ABTPrimaryButtonStyle())
+            .disabled(!validAmount)
+            .opacity(validAmount ? 1 : 0.45)
+
+            if !validAmount {
+                Text(L10n.t("Inserisci un importo di almeno 10 $.", "Enter at least $10."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(Palette.textTertiary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 26)
+    }
+
+    // MARK: Carta
+
+    @ViewBuilder
+    private var cardStep: some View {
+        if useForm {
+            CardConnectForm(onConnected: { credit() }, onClose: { dismiss() })
+                .environmentObject(store)
+        } else {
+            savedCardStep
+        }
+    }
+
+    private var savedCardStep: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            cardFace
+
+            InlineBanner(
+                kind: .success,
+                message: L10n.t(
+                    "Carta pronta. Conferma per accreditare \(trading.displayValue(amount)) di liquidità.",
+                    "Card ready. Confirm to credit \(trading.displayValue(amount)) in cash."
+                )
+            )
+
+            Button(L10n.t("Conferma con la carta", "Confirm with card")) {
+                credit()
+            }
+            .buttonStyle(ABTPrimaryButtonStyle())
+
+            Button(L10n.t("Usa un'altra carta", "Use another card")) {
+                Haptics.tap()
+                withAnimation(.easeInOut(duration: 0.2)) { useForm = true }
+            }
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Palette.textTertiary)
+            .frame(maxWidth: .infinity)
+
+            Button(L10n.t("Cambia importo", "Change amount")) {
+                Haptics.tap()
+                withAnimation(.easeInOut(duration: 0.2)) { step = .amount }
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Palette.accentBright)
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 26)
+    }
+
+    private var cardFace: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Image(systemName: "wave.3.right")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.9))
+                Spacer()
+                Text(store.activeCardNetwork?.badge ?? "ABT")
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+            Text(store.savedCardMasked)
+                .font(.system(size: 18, weight: .semibold, design: .monospaced))
+                .foregroundStyle(.white)
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.t("INTESTATARIO", "CARDHOLDER"))
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.6))
+                    Text(store.activeCardHolder.isEmpty ? "—" : store.activeCardHolder)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(L10n.t("SCADENZA", "EXPIRY"))
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.6))
+                    Text(store.activeCardExpiry.isEmpty ? "—" : store.activeCardExpiry)
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white)
+                }
+            }
+        }
+        .padding(16)
+        .frame(height: 176)
+        .frame(maxWidth: .infinity)
+        .background(
+            LinearGradient(
+                colors: [Color(hex: 0x1B5CFF), Color(hex: 0x0B2E7A)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+        )
+    }
+
+    private func credit() {
+        guard validAmount else { return }
+        trading.deposit(amount)
+        Haptics.success()
+        dismiss()
+    }
+
+    private static func money(_ text: String) -> Double {
+        let cleaned = text.replacingOccurrences(of: " ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else { return 0 }
+        if cleaned.contains(",") && cleaned.contains(".") {
+            return Double(cleaned.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")) ?? 0
+        }
+        if cleaned.contains(",") {
+            return Double(cleaned.replacingOccurrences(of: ",", with: ".")) ?? 0
+        }
+        return Double(cleaned) ?? 0
     }
 }
 

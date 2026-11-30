@@ -35,20 +35,27 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
+            // L'app resta montata anche da bloccata: al ritorno dal multitasking
+            // si ritrova la stessa pagina, la stessa scheda e lo stesso stack.
             Group {
                 if !store.hasProfile {
                     OnboardingView()
-                } else if !store.isUnlocked {
-                    LockView()
                 } else {
                     MainTabView()
                 }
             }
 
+            if store.hasProfile && !store.isUnlocked {
+                LockView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
+
             if shield || screenCaptured {
                 PrivacyShieldView()
                     .transition(.opacity)
-                    .zIndex(2)
+                    .zIndex(3)
             }
         }
         .preferredColorScheme(ThemeConfig.isLight ? .light : .dark)

@@ -539,8 +539,8 @@ struct TradeFill: Identifiable, Codable, Hashable {
 }
 
 struct TradeSnapshot: Codable {
-    /// Assente nei salvataggi vecchi, dove le posizioni erano in contratti.
-    var version: Int? = 2
+    /// 3 = conto senza liquidità iniziale. Valori minori sono salvataggi vecchi.
+    var version: Int? = 3
     var cash: Double
     var positions: [TradePosition]
     var orders: [TradeOrder]
@@ -557,7 +557,8 @@ struct TradeResult {
 final class TradingStore: ObservableObject {
     static let shared = TradingStore()
 
-    @Published private(set) var cash: Double = 1_000_000
+    /// Nessun conto iniziale: il conto parte da zero e la liquidità si aggiunge con la carta.
+    @Published private(set) var cash: Double = 0
     @Published private(set) var positions: [TradePosition] = []
     @Published private(set) var orders: [TradeOrder] = []
     @Published private(set) var fills: [TradeFill] = []
@@ -819,6 +820,9 @@ final class TradingStore: ObservableObject {
         }
     }
 
+    /// Vero quando il conto è ancora vuoto: prima serve la carta, poi la liquidità.
+    var needsFunding: Bool { cash <= 0.01 }
+
     /// Aggiunge liquidità virtuale al conto (nessun denaro reale).
     func deposit(_ amount: Double = 100_000) {
         guard amount > 0 else { return }
@@ -827,7 +831,7 @@ final class TradingStore: ObservableObject {
     }
 
     func resetAccount() {
-        cash = 1_000_000
+        cash = 0
         positions = []
         orders = []
         fills = []
@@ -838,7 +842,7 @@ final class TradingStore: ObservableObject {
 
     private func persist() {
         guard let storageURL else { return }
-        let snapshot = TradeSnapshot(version: 2, cash: cash, positions: positions, orders: orders, fills: fills, watchlist: watchlist)
+        let snapshot = TradeSnapshot(version: 3, cash: cash, positions: positions, orders: orders, fills: fills, watchlist: watchlist)
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         try? data.write(to: storageURL, options: .atomic)
     }
@@ -847,10 +851,10 @@ final class TradingStore: ObservableObject {
         guard let storageURL,
               let data = try? Data(contentsOf: storageURL),
               let snapshot = try? JSONDecoder().decode(TradeSnapshot.self, from: data) else { return }
-        guard snapshot.version != nil else {
-            // Vecchio formato: le posizioni erano contate in contratti e il
-            // controvalore non teneva conto del lotto. Ricominciamo puliti.
-            cash = 1_000_000
+        guard (snapshot.version ?? 0) >= 3 else {
+            // Salvataggi vecchi: conto iniziale virtuale da 1.000.000 $ e
+            // posizioni contate in contratti. Si riparte da un conto vuoto.
+            cash = 0
             positions = []
             orders = []
             fills = []

@@ -14,6 +14,7 @@ enum SmokeRoute: String, CaseIterable {
     case trade
     case tradeChart = "trade-chart"
     case tradeTicket = "trade-ticket"
+    case tradeDeposit = "trade-deposit"
     case profileStudio = "profile-studio"
     case labFunction = "lab-function"
     case labMatrix = "lab-matrix"
@@ -69,6 +70,11 @@ struct SmokeRouteView: View {
             NavigationStack {
                 TradeInstrumentView(instrument: TradeUniverse.instrument("ES") ?? TradeUniverse.all[0])
             }
+        case .tradeDeposit:
+            NavigationStack {
+                TradeDepositSheet()
+            }
+            .environmentObject(AppStore.shared)
         case .profileStudio:
             NavigationStack {
                 ProfileStudioView()
