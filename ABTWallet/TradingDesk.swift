@@ -302,6 +302,7 @@ struct TradingDeskView: View {
             quickLink(L10n.t("Watchlist", "Watchlist"), icon: "star.fill") { TradeWatchlistView() }
             quickLink(L10n.t("Screener", "Screener"), icon: "line.3.horizontal.decrease.circle") { TradeScreenerView() }
             quickLink(L10n.t("Borse", "Exchanges"), icon: "building.2.fill") { TradeExchangesView() }
+            quickLink(L10n.t("Grafici", "Charts"), icon: "chart.xyaxis.line") { TradeChartsHubView() }
         }
     }
 
@@ -512,6 +513,21 @@ struct TradeInstrumentView: View {
             }
             TradeChart(values: TradeMarketData.series(for: instrument, points: 60), tint: change >= 0 ? Palette.positive : Palette.negative)
                 .frame(height: 96)
+            NavigationLink {
+                TradingChartView(instrument: instrument)
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chart.xyaxis.line")
+                    Text(L10n.t("Grafico avanzato · indicatori e timeframe", "Advanced chart · indicators and timeframes"))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .bold))
+                }
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(Palette.accentBright)
+                .padding(.vertical, 3)
+            }
+            .buttonStyle(ABTPressableStyle())
             HStack(spacing: 10) {
                 Text(instrument.exchange?.name ?? "")
                     .font(.system(size: 10))

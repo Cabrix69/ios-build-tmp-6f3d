@@ -159,7 +159,7 @@ jobs:
           echo "Container: $CONTAINER"
           MARKER="$CONTAINER/Documents/smoke.txt"
 
-          for ROUTE in onboarding home lab ai mcp trade settings; do
+          for ROUTE in onboarding home lab ai mcp trade trade-chart settings; do
             echo "=== $ROUTE ==="
             rm -f "$MARKER"
             limit 90 xcrun simctl launch --terminate-running-process "$UDID" com.abt.wallet -abt-smoke-route "$ROUTE"
