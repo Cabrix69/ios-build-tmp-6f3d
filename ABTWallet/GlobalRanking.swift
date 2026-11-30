@@ -30,9 +30,41 @@ extension AppStore {
         }
     }
 
-    /// Carica la classifica locale: nessun server.
+    /// Carica la classifica dal server; se non risponde usa la copia locale.
     func refreshGlobalRanking() async {
-        globalProfiles = localGlobalProfiles
+        if ServerConfig.isEnabled {
+            do {
+                let remote = try await ABTServerClient.shared.profiles()
+                if !remote.isEmpty {
+                    let sorted = remote.sorted { $0.value_usd > $1.value_usd }
+                    globalProfiles = sorted
+                    if let data = try? JSONEncoder().encode(sorted) {
+                        UserDefaults.standard.set(data, forKey: "abt.localGlobalProfiles")
+                    }
+                    return
+                }
+            } catch {
+                // Offline: si continua con la cache locale.
+            }
+        }
+        globalProfiles = localGlobalProfiles.sorted { $0.value_usd > $1.value_usd }
+    }
+
+    /// Pubblica il profilo nella classifica del server.
+    func submitGlobalProfile(name: String) async throws {
+        try await ABTServerClient.shared.publishProfile(
+            name: name,
+            valueUSD: totalValue,
+            currency: Fmt.code,
+            token: AccountSyncService.rankingToken
+        )
+        await refreshGlobalRanking()
+    }
+
+    /// Rimuove il profilo dalla classifica del server.
+    func removeGlobalProfile() async {
+        try? await ABTServerClient.shared.removeProfile(token: AccountSyncService.rankingToken)
+        await refreshGlobalRanking()
     }
 }
 
@@ -45,6 +77,7 @@ struct GlobalRankingSettingsView: View {
     @AppStorage("abt.globalRanking.name") private var name = ""
     @State private var status: String?
     @State private var isError = false
+    @State private var isWorking = false
 
     private var effectiveName: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -52,14 +85,14 @@ struct GlobalRankingSettingsView: View {
     }
 
     var body: some View {
-        SheetShell(title: "Classifica globale", subtitle: "Dati salvati localmente su questo dispositivo") {
+        SheetShell(title: "Classifica globale", subtitle: "Condivisa con il server dell'app") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Toggle(isOn: Binding(
                         get: { enabled },
                         set: { value in
                             enabled = value
-                            if value { addLocalProfile() }
+                            if value { publish() } else { unpublish() }
                         }
                     )) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -89,26 +122,30 @@ struct GlobalRankingSettingsView: View {
                     }
 
                     Button {
-                        addLocalProfile()
+                        publish()
                     } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                            Text("Salva localmente")
+                            if isWorking {
+                                ProgressView().tint(.white)
+                            } else {
+                                Image(systemName: "paperplane.fill")
+                            }
+                            Text(isWorking ? "Invio…" : "Pubblica sul server")
                         }
                     }
                     .buttonStyle(ABTPrimaryButtonStyle())
-                    .disabled(effectiveName.isEmpty)
+                    .disabled(effectiveName.isEmpty || isWorking)
 
                     if let status {
                         InlineBanner(kind: isError ? .error : .success, message: status)
                     }
 
-                    Text("Il nome e il valore vengono salvati solo su questo dispositivo. Nessun dato viene inviato a server.")
+                    Text("Vengono inviati al server solo il nome scelto e il valore del portafoglio, con un token anonimo del dispositivo. Se il server non risponde il profilo resta salvato in locale.")
                         .font(.system(size: 10))
                         .foregroundStyle(Palette.textTertiary)
 
                     if !store.globalProfiles.isEmpty {
-                        Text("TOP 10 LOCALI")
+                        Text("TOP 10")
                             .font(.system(size: 10, weight: .bold))
                             .tracking(1.2)
                             .foregroundStyle(Palette.textTertiary)
@@ -145,6 +182,35 @@ struct GlobalRankingSettingsView: View {
             }
         }
         .task { await store.refreshGlobalRanking() }
+    }
+
+    private func publish() {
+        guard !effectiveName.isEmpty, !isWorking else { return }
+        isWorking = true
+        Task {
+            do {
+                try await store.submitGlobalProfile(name: effectiveName)
+                status = "Profilo pubblicato sul server: \(effectiveName) · \(Fmt.fiat(store.totalValue))"
+                isError = false
+                Haptics.success()
+            } catch {
+                addLocalProfile()
+                status = "Server non raggiungibile: profilo salvato localmente."
+                isError = true
+            }
+            isWorking = false
+        }
+    }
+
+    private func unpublish() {
+        guard !isWorking else { return }
+        isWorking = true
+        Task {
+            await store.removeGlobalProfile()
+            status = "Profilo rimosso dalla classifica del server."
+            isError = false
+            isWorking = false
+        }
     }
 
     private func addLocalProfile() {

@@ -55,8 +55,8 @@ enum BackupService {
     private static let magic = Data("ABTB1".utf8)
 
     @MainActor
-    static func makeData(store: AppStore, password: String) throws -> Data {
-        let payload = BackupPayload(
+    static func makePayload(store: AppStore) -> BackupPayload {
+        return BackupPayload(
             profile: store.profile,
             ownerTag: store.ownerTag,
             ownerTagColorHex: store.ownerTagColorHex,
@@ -86,6 +86,16 @@ enum BackupService {
             savedCardHolder: store.savedCardHolder,
             savedCardExpiry: store.savedCardExpiry
         )
+    }
+
+    @MainActor
+    static func applyPayload(_ payload: BackupPayload, to store: AppStore) {
+        apply(payload, to: store)
+    }
+
+    @MainActor
+    static func makeData(store: AppStore, password: String) throws -> Data {
+        let payload = makePayload(store: store)
         let json = try JSONEncoder().encode(payload)
         var salt = Data(count: 16)
         salt.withUnsafeMutableBytes { buffer in

@@ -45,6 +45,8 @@ struct SettingsView: View {
     @ObservedObject private var subs = SubscriptionStore.shared
     @State private var showOwnerNews = false
     @State private var showGlobalRanking = false
+    @State private var showServer = false
+    @ObservedObject private var serverStatus = ServerStatusStore.shared
     @State private var showLanguage = false
     @AppStorage("abt.globalRanking.enabled") private var globalRankingEnabled = false
 
@@ -84,6 +86,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showGlobalRanking) {
             GlobalRankingSettingsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showServer) {
+            ServerStatusView().environmentObject(store)
         }
         .sheet(isPresented: $showLanguage) {
             LanguagePickerView().environmentObject(store)
@@ -589,6 +594,11 @@ struct SettingsView: View {
                 showGlobalRanking = true
             }
             divider
+            SettingsRow(icon: "server.rack", title: "Server e sincronizzazione", trailing: serverStatus.summary,
+                        subtitle: "Cloud gratuito: annunci, classifica, backup") {
+                showServer = true
+            }
+            divider
             SettingsRow(icon: "wave.3.right", title: "Pagamenti", trailing: "\(store.payments.count)") {
                 showPayments = true
             }
@@ -706,15 +716,18 @@ struct SettingsView: View {
 
     // MARK: Account
 
-    /// Elimina account e dati locali. Non c'è più salvataggio sul server.
+    /// Elimina account e dati locali, incluso il backup sul server.
     private func deleteAccount() {
-        AccountSyncService.forgetToken()
-        store.resetAll()
-        dismiss()
-        Haptics.success()
+        Task {
+            await ServerAccountBackup.delete(store: store)
+            AccountSyncService.forgetToken()
+            store.resetAll()
+            dismiss()
+            Haptics.success()
+        }
     }
 
-    /// Scollega dati locali (non c'è più server da disconnettere).
+    /// Scollega questo dispositivo: il backup sul server resta disponibile.
     private func disconnect() {
         AccountSyncService.forgetToken()
         store.resetAll()

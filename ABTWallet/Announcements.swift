@@ -4,7 +4,7 @@ import UIKit
 import PhotosUI
 
 // MARK: - Model
-// Announcement locale: dati memorizzati su questo dispositivo, nessun server richiesto.
+// Annuncio pubblicato sul server gratuito e copiato in cache su questo dispositivo.
 struct Announcement: Codable, Identifiable, Hashable {
     let id: String
     let title: String
@@ -31,14 +31,40 @@ struct Announcement: Codable, Identifiable, Hashable {
     }
 }
 
-// MARK: - Store (local-only)
+// MARK: - Store (server + cache locale)
 
 extension AppStore {
-    /// Ricarica i messaggi salvati su questo dispositivo. Nessun server.
+    private var announcementsCacheKey: String { "abt.localAnnouncements" }
+
+    /// Scarica i messaggi dal server; se il server non risponde usa la cache locale.
     func refreshAnnouncements() async {
-        guard let data = UserDefaults.standard.data(forKey: "abt.localAnnouncements"),
+        if ServerConfig.isEnabled {
+            do {
+                let items = try await ABTServerClient.shared.announcements()
+                saveLocalAnnouncements(items.filter { !$0.isExpired })
+                return
+            } catch {
+                // Offline o server non configurato: si continua con la cache.
+            }
+        }
+        guard let data = UserDefaults.standard.data(forKey: announcementsCacheKey),
               let saved = try? JSONDecoder().decode([Announcement].self, from: data) else { return }
         announcements = saved.filter { !$0.isExpired }
+    }
+
+    /// Pubblica un annuncio sul server (richiede la chiave owner).
+    @discardableResult
+    func publishAnnouncement(title: String, body: String, expiresAt: String?, ownerKey: String) async throws -> Announcement {
+        let item = try await ABTServerClient.shared.publishAnnouncement(
+            title: title,
+            body: body,
+            expiresAt: expiresAt,
+            ownerKey: ownerKey
+        )
+        var items = announcements.filter { $0.id != item.id }
+        items.insert(item, at: 0)
+        saveLocalAnnouncements(items)
+        return item
     }
 
     var unreadAnnouncements: [Announcement] {
@@ -60,7 +86,7 @@ extension AppStore {
     func saveLocalAnnouncements(_ items: [Announcement]) {
         announcements = items
         if let data = try? JSONEncoder().encode(items) {
-            UserDefaults.standard.set(data, forKey: "abt.localAnnouncements")
+            UserDefaults.standard.set(data, forKey: announcementsCacheKey)
         }
     }
 }
@@ -151,11 +177,12 @@ struct AnnouncementBanner: View {
 
 struct AnnouncementsInboxView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var serverStatus = ServerStatusStore.shared
 
     private var announcements: [Announcement] { store.unreadAnnouncements }
 
     var body: some View {
-        SheetShell(title: "Messaggi", subtitle: "News salvate su questo dispositivo") {
+        SheetShell(title: "Messaggi", subtitle: serverStatus.isOnline ? "Sincronizzati dal server" : "Salvati su questo dispositivo") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if !announcements.isEmpty {
@@ -263,10 +290,11 @@ struct AnnouncementDetailCard: View {
     }
 }
 
-// MARK: - Owner composer (locale, nessun server)
+// MARK: - Owner composer (pubblica sul server)
 
 struct OwnerAnnouncementsView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var serverStatus = ServerStatusStore.shared
     @Environment(\.dismiss) private var dismiss
 
     @State private var title = ""
@@ -274,9 +302,11 @@ struct OwnerAnnouncementsView: View {
     @State private var feedback: String?
     @State private var isError = false
     @State private var durationDays = 7
+    @State private var ownerKey = ServerConfig.ownerKey ?? ""
+    @State private var isPublishing = false
 
     var body: some View {
-        SheetShell(title: "Messaggio agli utenti", subtitle: "Salvato solo su questo dispositivo") {
+        SheetShell(title: "Messaggio agli utenti", subtitle: serverStatus.isOnline ? "Pubblicato sul server" : "Server non raggiungibile") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     field(title: "Titolo") {
@@ -291,6 +321,14 @@ struct OwnerAnnouncementsView: View {
                             .foregroundStyle(Palette.text)
                             .scrollContentBackground(.hidden)
                             .frame(minHeight: 120)
+                    }
+
+                    field(title: "Chiave owner del server") {
+                        SecureField("chiave segreta", text: $ownerKey)
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(Palette.text)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
@@ -313,7 +351,7 @@ struct OwnerAnnouncementsView: View {
                                 .buttonStyle(ABTPressableStyle())
                             }
                         }
-                        Text("Dopo la scadenza il messaggio sparisce da questo dispositivo.")
+                        Text("Dopo la scadenza il messaggio sparisce dal server e dagli utenti.")
                             .font(.system(size: 10))
                             .foregroundStyle(Palette.textTertiary)
                     }
@@ -323,15 +361,27 @@ struct OwnerAnnouncementsView: View {
                     }
 
                     Button {
-                        publishLocal()
+                        publishServer()
                     } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "doc.on.doc")
-                            Text("Salva localmente")
+                            if isPublishing {
+                                ProgressView().tint(.white)
+                            } else {
+                                Image(systemName: "paperplane.fill")
+                            }
+                            Text(isPublishing ? "Pubblicazione…" : "Pubblica sul server")
                         }
                     }
                     .buttonStyle(ABTPrimaryButtonStyle())
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(isPublishing || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                    Button("Salva solo su questo dispositivo") {
+                        publishLocal()
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.accentBright)
+                    .buttonStyle(ABTPressableStyle())
+                    .disabled(isPublishing)
 
                     if !store.announcements.isEmpty {
                         Text("Già salvati")
@@ -390,6 +440,51 @@ struct OwnerAnnouncementsView: View {
         }
     }
 
+    private var expiryString: String? {
+        guard durationDays > 0 else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.string(from: Date().addingTimeInterval(Double(durationDays) * 86_400))
+    }
+
+    private func publishServer() {
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanBody = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        let key = ownerKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cleanTitle.count >= 3, cleanBody.count >= 3 else {
+            feedback = "Titolo e messaggio devono avere almeno 3 caratteri."
+            isError = true
+            return
+        }
+        guard !key.isEmpty else {
+            feedback = "Inserisci la chiave owner: serve al server per autorizzare la pubblicazione."
+            isError = true
+            return
+        }
+        isPublishing = true
+        feedback = nil
+        Task {
+            do {
+                try await store.publishAnnouncement(
+                    title: cleanTitle,
+                    body: cleanBody,
+                    expiresAt: expiryString,
+                    ownerKey: key
+                )
+                AccountSyncService.saveOwnerKey(key)
+                title = ""
+                message = ""
+                feedback = "News pubblicata sul server: è visibile a tutti gli utenti."
+                isError = false
+                Haptics.success()
+            } catch {
+                feedback = error.localizedDescription
+                isError = true
+            }
+            isPublishing = false
+        }
+    }
+
     private func publishLocal() {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanBody = message.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -401,9 +496,7 @@ struct OwnerAnnouncementsView: View {
 
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
-        let expiry = durationDays > 0
-            ? formatter.string(from: Date().addingTimeInterval(Double(durationDays) * 86_400))
-            : nil
+        let expiry = expiryString
 
         let item = Announcement(
             id: UUID().uuidString,

@@ -61,6 +61,11 @@ struct RootView: View {
         .preferredColorScheme(ThemeConfig.isLight ? .light : .dark)
         .onAppear {
             SubscriptionStore.shared.syncOwner(store.profile)
+            Task {
+                await ServerStatusStore.shared.refresh()
+                await store.refreshAnnouncements()
+                await store.refreshGlobalRanking()
+            }
         }
         .onChange(of: store.profile.email) { _, _ in
             SubscriptionStore.shared.syncOwner(store.profile)
@@ -70,11 +75,13 @@ struct RootView: View {
             case .background:
                 backgroundedAt = Date()
                 shield = true
+                ServerAccountBackup.shared.scheduleSave(store: store)
                 if store.lockDelay == 0 {
                     store.lock()
                 }
             case .active:
                 shield = false
+                ServerAccountBackup.shared.scheduleSave(store: store)
                 if let date = backgroundedAt,
                    Date().timeIntervalSince(date) >= Double(store.lockDelay) {
                     store.lock()

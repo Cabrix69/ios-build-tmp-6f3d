@@ -11,6 +11,7 @@ enum SmokeRoute: String, CaseIterable {
     case ai
     case mcp
     case settings
+    case server
     case trade
     case tradeChart = "trade-chart"
     case tradeTicket = "trade-ticket"
@@ -60,6 +61,11 @@ struct SmokeRouteView: View {
             NavigationStack { MCPConnectorView() }
         case .settings:
             SettingsView()
+        case .server:
+            NavigationStack {
+                ServerStatusView()
+            }
+            .environmentObject(AppStore.shared)
         case .trade:
             NavigationStack { TradingDeskView() }
         case .tradeChart:

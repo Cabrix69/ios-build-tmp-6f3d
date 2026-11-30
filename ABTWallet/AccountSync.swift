@@ -1,33 +1,51 @@
 import Foundation
 
-// MARK: - Account locale (nessun server)
-// Token del dispositivo memorizzato nel Portachiavi, usato solo per operazioni locali.
-// Non vi è alcun contatto con server remoti.
+// MARK: - Credenziali del server
+// Token del dispositivo, token classifica e chiave owner vivono solo nel Portachiavi.
+// Servono per il backend gratuito (Cloudflare Worker): nessun segreto finisce su disco in chiaro.
 
 enum AccountSyncService {
-    /// Token dispositivo salvato nel Portachiavi (local only).
-    private static let tokenAccount = "account.device.token"
+    private static let accountKey = "account.device.token"
+    private static let rankingKey = "server.ranking.token"
+    private static let ownerKeyAccount = "server.owner.key"
 
-    /// Restituisce il token salvato o ne genera uno nuovo.
-    private static var savedToken: String? {
-        guard let value = Keychain.readSecret(for: tokenAccount), value.count >= 32 else { return nil }
+    /// Token del dispositivo, usato per salvare e aggiornare il backup dell'account.
+    static var accountToken: String { token(for: accountKey) }
+
+    /// Token opaco della classifica globale: il server vede solo l'hash.
+    static var rankingToken: String { token(for: rankingKey) }
+
+    /// Chiave owner per pubblicare annunci (impostata dall'utente, mai inclusa nell'app).
+    static var ownerKey: String? {
+        guard let value = Keychain.readSecret(for: ownerKeyAccount), !value.isEmpty else { return nil }
         return value
     }
 
-    /// Genera e salva un nuovo token locale.
-    private static func deviceToken() -> String {
-        if let saved = savedToken { return saved }
-        let token = randomToken()
-        Keychain.saveSecret(token, for: tokenAccount)
-        return token
+    static func saveOwnerKey(_ value: String) {
+        let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        Keychain.saveSecret(clean, for: ownerKeyAccount)
     }
 
-    /// Rende il token "dimenticato" (lo cancella dal Portachiavi).
+    static func saveAccountToken(_ value: String) {
+        guard value.count >= 32 else { return }
+        Keychain.saveSecret(value, for: accountKey)
+    }
+
+    /// Dimentica tutte le credenziali del server su questo dispositivo.
     static func forgetToken() {
-        Keychain.deletePassword(for: tokenAccount)
+        Keychain.deletePassword(for: accountKey)
+        Keychain.deletePassword(for: rankingKey)
+        Keychain.deletePassword(for: ownerKeyAccount)
     }
 
-    /// Token casuale di 32+ caratteri.
+    private static func token(for account: String) -> String {
+        if let saved = Keychain.readSecret(for: account), saved.count >= 32 { return saved }
+        let value = randomToken()
+        Keychain.saveSecret(value, for: account)
+        return value
+    }
+
     private static func randomToken() -> String {
         var text = ""
         for _ in 0..<4 {
