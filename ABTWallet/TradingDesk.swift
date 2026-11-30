@@ -437,11 +437,39 @@ struct TradeInstrumentView: View {
 
     private var price: Double { instrument.price() }
     private var change: Double { instrument.changePercent() }
-    private var quantity: Double { Double(quantityText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
-    private var limit: Double { Double(limitText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
-    private var notional: Double { quantity * price * instrument.lot }
-    private var commission: Double { trading.fee(for: trading.usd(notional, instrument.currency)) }
+    private var quantity: Double { Self.parseAmount(quantityText) }
+    private var limit: Double { Self.parseAmount(limitText) }
+    private var lot: Double { max(1, instrument.lot) }
+    private var units: Double { quantity * lot }
+    private var execution: Double { type == .market ? price : limit }
+    private var notionalUSD: Double { trading.usd(units * max(0, execution), instrument.currency) }
+    private var commission: Double { trading.fee(for: notionalUSD) }
+    private var total: Double { side == .buy ? notionalUSD + commission : notionalUSD - commission }
+    private var maxContracts: Double { trading.maxBuyContracts(instrument) }
+    private var heldContracts: Double { (position?.quantity ?? 0) / lot }
     private var position: TradePosition? { trading.position(for: instrument) }
+
+    private var ticketError: String? {
+        if quantity <= 0 {
+            return L10n.t("Inserisci una quantità maggiore di zero.", "Enter a quantity greater than zero.")
+        }
+        if type != .market, limit <= 0 {
+            return L10n.t("Inserisci un prezzo valido per l'ordine.", "Enter a valid price for the order.")
+        }
+        if side == .buy, total > trading.cash + 0.01 {
+            return L10n.t(
+                "Servono \(trading.displayValue(total)) ma hai \(trading.displayValue(trading.cash)).",
+                "You need \(trading.displayValue(total)) but have \(trading.displayValue(trading.cash))."
+            )
+        }
+        if side == .sell, quantity > heldContracts + 0.000_000_1 {
+            return L10n.t(
+                "Puoi vendere al massimo \(TradeFmt.quantity(heldContracts)) \(instrument.id).",
+                "You can sell at most \(TradeFmt.quantity(heldContracts)) \(instrument.id)."
+            )
+        }
+        return nil
+    }
 
     var body: some View {
         ScrollView {
@@ -462,6 +490,9 @@ struct TradeInstrumentView: View {
             .padding(.top, 6)
             .padding(.bottom, 30)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .onChange(of: quantityText) { _, _ in message = nil }
+        .onChange(of: limitText) { _, _ in message = nil }
         .background(Palette.screenGradient.ignoresSafeArea())
         .navigationTitle(instrument.id)
         .navigationBarTitleDisplayMode(.inline)
@@ -575,101 +606,385 @@ struct TradeInstrumentView: View {
     }
 
     private var ticketCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                ForEach(TradeSide.allCases) { item in
-                    Button {
-                        side = item
-                        Haptics.tap()
-                    } label: {
-                        Text(item.label)
-                            .font(.system(size: 12.5, weight: .bold))
-                            .foregroundStyle(side == item ? Color.white : Palette.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 9)
-                            .background(
-                                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                    .fill(side == item ? item.tint.opacity(0.85) : Palette.cardAlt.opacity(0.5))
-                            )
-                    }
-                    .buttonStyle(ABTPressableStyle())
-                }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text(L10n.t("NUOVO ORDINE", "NEW ORDER"))
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1.2)
+                    .foregroundStyle(Palette.textTertiary)
+                Spacer()
+                Text(instrument.klass.label + " · " + instrument.id)
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Palette.textSecondary)
             }
 
-            HStack(spacing: 6) {
+            sideSelector
+            typeSelector
+            if type != .market { priceEditor }
+            quantityEditor
+            orderSummary
+
+            if let message {
+                InlineBanner(kind: messageOK ? .success : .error, message: message)
+            } else if let error = ticketError {
+                InlineBanner(kind: .error, message: error)
+            }
+
+            submitButton
+
+            Text(L10n.t(
+                "Ordini simulati: nessun ordine reale lascia il dispositivo. Il prezzo di esecuzione è quello mostrato qui sopra.",
+                "Simulated orders: nothing leaves this device. The execution price is the one shown above."
+            ))
+            .font(.system(size: 9.5))
+            .foregroundStyle(Palette.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .abtCard()
+    }
+
+    private var sideSelector: some View {
+        HStack(spacing: 8) {
+            ForEach(TradeSide.allCases) { item in
+                Button {
+                    side = item
+                    message = nil
+                    Haptics.selection()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: item == .buy ? "arrow.down.left" : "arrow.up.right")
+                            .font(.system(size: 12, weight: .bold))
+                        Text(item.label)
+                            .font(.system(size: 14, weight: .bold))
+                    }
+                    .foregroundStyle(side == item ? Color.white : Palette.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(side == item ? item.tint.opacity(0.9) : Palette.cardAlt.opacity(0.55))
+                    )
+                }
+                .buttonStyle(ABTPressableStyle())
+            }
+        }
+    }
+
+    private var typeSelector: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 4) {
                 ForEach(TradeOrderType.allCases) { item in
                     Button {
                         type = item
-                        if item != .market, limitText.isEmpty { limitText = TradeFmt.num(price, price >= 100 ? 2 : 4) }
+                        message = nil
+                        if item != .market, limit <= 0 {
+                            limitText = editable(price)
+                        }
                         Haptics.tap()
                     } label: {
                         Text(item.label)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(type == item ? Palette.text : Palette.textTertiary)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
                             .background(Capsule().fill(type == item ? Palette.card : Color.clear))
                     }
                     .buttonStyle(ABTPressableStyle())
                 }
-                Spacer()
             }
+            .padding(4)
+            .abtFlat(Capsule())
 
-            LabField(title: L10n.t("Quantità", "Quantity"), text: $quantityText, placeholder: "1", keyboard: .decimalPad)
-
-            if type != .market {
-                LabField(
-                    title: type == .limit ? L10n.t("Prezzo limite", "Limit price") : L10n.t("Prezzo di stop", "Stop price"),
-                    text: $limitText,
-                    placeholder: TradeFmt.num(price),
-                    keyboard: .decimalPad
-                )
-            }
-
-            HStack {
-                Text(L10n.t("Controvalore", "Notional"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(Palette.textSecondary)
-                Spacer()
-                Text(trading.displayValue(trading.usd(notional, instrument.currency)))
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Palette.text)
-                    .monospacedDigit()
-            }
-            HStack {
-                Text(L10n.t("Commissione stimata", "Estimated fee"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(Palette.textSecondary)
-                Spacer()
-                Text(trading.displayValue(commission))
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Palette.textSecondary)
-                    .monospacedDigit()
-            }
-
-            if let message {
-                InlineBanner(kind: messageOK ? .success : .error, message: message)
-            }
-
-            Button {
-                let result = trading.submit(instrument: instrument, side: side, type: type, quantity: quantity, limit: limit)
-                message = result.message
-                messageOK = result.ok
-                Haptics.tap()
-            } label: {
-                Text(type == .market ? L10n.t("Invia ordine", "Send order") : L10n.t("Metti in attesa", "Queue order"))
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .abtGlass(RoundedRectangle(cornerRadius: 13, style: .continuous), tint: side.tint, interactive: true)
-            }
-            .buttonStyle(ABTPressableStyle())
-            .disabled(quantity <= 0)
-            .opacity(quantity > 0 ? 1 : 0.45)
+            Text(typeExplanation)
+                .font(.system(size: 10))
+                .foregroundStyle(Palette.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
-        .abtCard()
+    }
+
+    private var typeExplanation: String {
+        switch type {
+        case .market:
+            return L10n.t("Eseguito subito al prezzo di mercato.", "Filled immediately at the market price.")
+        case .limit:
+            return L10n.t(
+                "Si esegue al prezzo scelto o a uno migliore; altrimenti resta in attesa finché il mercato non lo raggiunge.",
+                "Fills at your price or better; otherwise it waits until the market reaches it."
+            )
+        case .stop:
+            return L10n.t(
+                "Resta armato e si attiva solo quando il prezzo supera la soglia scelta, poi entra a mercato.",
+                "Stays armed and triggers only when the price crosses your level, then goes to market."
+            )
+        }
+    }
+
+    private var priceEditor: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(type == .limit ? L10n.t("Prezzo limite", "Limit price") : L10n.t("Prezzo di stop", "Stop price"))
+                Spacer()
+                Text(L10n.t("Mercato", "Market") + " " + TradeFmt.num(price, price >= 100 ? 2 : 4))
+                    .monospacedDigit()
+            }
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(Palette.textTertiary)
+
+            HStack(spacing: 8) {
+                TextField("0", text: $limitText)
+                    .keyboardType(.decimalPad)
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 11)
+                    .background(Palette.cardAlt.opacity(0.65), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                Button {
+                    limitText = editable(price)
+                    Haptics.tap()
+                } label: {
+                    Text(L10n.t("Usa mercato", "Use market"))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Palette.accentBright)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 12)
+                        .background(Palette.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(ABTPressableStyle())
+            }
+
+            HStack(spacing: 6) {
+                ForEach([-2.0, -1.0, 1.0, 2.0], id: \.self) { percent in
+                    Button {
+                        limitText = editable(price * (1 + percent / 100))
+                        Haptics.tap()
+                    } label: {
+                        Text(percent > 0 ? "+\(Int(percent))%" : "\(Int(percent))%")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(Palette.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(Palette.cardAlt.opacity(0.55), in: Capsule())
+                    }
+                    .buttonStyle(ABTPressableStyle())
+                }
+            }
+        }
+    }
+
+    private var quantityEditor: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(L10n.t("Quantità (contratti)", "Quantity (contracts)"))
+                Spacer()
+                Text(side == .buy
+                     ? L10n.t("Max \(TradeFmt.quantity(maxContracts))", "Max \(TradeFmt.quantity(maxContracts))")
+                     : L10n.t("Disponibili \(TradeFmt.quantity(heldContracts))", "Available \(TradeFmt.quantity(heldContracts))"))
+                    .monospacedDigit()
+            }
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(Palette.textTertiary)
+
+            HStack(spacing: 8) {
+                stepButton("minus", action: { adjustQuantity(-1) })
+                TextField("1", text: $quantityText)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.center)
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
+                    .background(Palette.cardAlt.opacity(0.65), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                stepButton("plus", action: { adjustQuantity(1) })
+            }
+
+            HStack(spacing: 6) {
+                ForEach([1.0, 2.0, 5.0], id: \.self) { value in
+                    quickChip(TradeFmt.quantity(value)) { setQuantity(value) }
+                }
+                quickChip(L10n.t("50%", "50%")) {
+                    setQuantity((side == .buy ? maxContracts : heldContracts) * 0.5)
+                }
+                quickChip(L10n.t("Max", "Max")) {
+                    setQuantity(side == .buy ? maxContracts : heldContracts)
+                }
+            }
+
+            if lot > 1 {
+                Text(L10n.t(
+                    "1 contratto = \(TradeFmt.num(lot, 0)) unità: il controvalore usa il prezzo per unità.",
+                    "1 contract = \(TradeFmt.num(lot, 0)) units: notional uses the unit price."
+                ))
+                .font(.system(size: 9.5))
+                .foregroundStyle(Palette.textTertiary)
+            }
+        }
+    }
+
+    private var orderSummary: some View {
+        VStack(spacing: 7) {
+            summaryRow(L10n.t("Prezzo d'ordine", "Order price"), TradeFmt.num(type == .market ? price : limit, price >= 100 ? 2 : 4))
+            summaryRow(L10n.t("Controvalore", "Notional"), trading.displayValue(notionalUSD))
+            summaryRow(L10n.t("Commissione", "Fee"), trading.displayValue(commission))
+            Rectangle().fill(Palette.stroke.opacity(0.4)).frame(height: 1).padding(.vertical, 2)
+            HStack {
+                Text(side == .buy ? L10n.t("Totale", "Total") : L10n.t("Incasso", "Proceeds"))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+                Spacer()
+                Text(trading.displayValue(max(0, total)))
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(side == .buy ? Palette.text : Palette.positive)
+                    .monospacedDigit()
+            }
+            HStack {
+                Text(L10n.t("Liquidità dopo", "Cash after"))
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Palette.textSecondary)
+                Spacer()
+                Text(trading.displayValue(max(0, side == .buy ? trading.cash - total : trading.cash + total)))
+                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Palette.textSecondary)
+                    .monospacedDigit()
+            }
+        }
+        .padding(12)
+        .background(Palette.cardAlt.opacity(0.5), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+    }
+
+    private var submitButton: some View {
+        Button {
+            let result = trading.submit(instrument: instrument, side: side, type: type, quantity: quantity, limit: limit)
+            message = result.message
+            messageOK = result.ok
+            if result.ok {
+                Haptics.success()
+            } else {
+                Haptics.error()
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: side == .buy ? "arrow.down.left.circle.fill" : "arrow.up.right.circle.fill")
+                    .font(.system(size: 16, weight: .bold))
+                Text(orderButtonTitle)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 6)
+                if type == .market {
+                    Text(trading.displayValue(max(0, total)))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity)
+            .background(
+                LinearGradient(
+                    colors: [side.tint.opacity(0.95), side.tint.opacity(0.68)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
+            .shadow(color: side.tint.opacity(0.35), radius: 12, y: 6)
+        }
+        .buttonStyle(ABTPressableStyle())
+        .disabled(quantity <= 0)
+        .opacity(quantity > 0 ? 1 : 0.45)
+    }
+
+    private var orderButtonTitle: String {
+        let amount = TradeFmt.quantity(quantity) + " " + instrument.id
+        switch type {
+        case .market:
+            return side == .buy ? L10n.t("Compra \(amount)", "Buy \(amount)") : L10n.t("Vendi \(amount)", "Sell \(amount)")
+        case .limit:
+            return side == .buy ? L10n.t("Limite acquisto \(amount)", "Buy limit \(amount)") : L10n.t("Limite vendita \(amount)", "Sell limit \(amount)")
+        case .stop:
+            return side == .buy ? L10n.t("Stop acquisto \(amount)", "Buy stop \(amount)") : L10n.t("Stop vendita \(amount)", "Sell stop \(amount)")
+        }
+    }
+
+    private func stepButton(_ icon: String, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            Haptics.tap()
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Palette.text)
+                .frame(width: 46, height: 44)
+                .background(Palette.cardAlt.opacity(0.65), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(ABTPressableStyle())
+    }
+
+    private func quickChip(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            Haptics.tap()
+        } label: {
+            Text(title)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(Palette.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 7)
+                .background(Palette.cardAlt.opacity(0.55), in: Capsule())
+        }
+        .buttonStyle(ABTPressableStyle())
+    }
+
+    private func summaryRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 10.5))
+                .foregroundStyle(Palette.textSecondary)
+            Spacer()
+            Text(value)
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(Palette.text)
+                .monospacedDigit()
+        }
+    }
+
+    private func adjustQuantity(_ delta: Double) {
+        setQuantity(max(0, quantity + delta))
+    }
+
+    private func setQuantity(_ value: Double) {
+        quantityText = editable(max(0, min(1_000_000, value)))
+        message = nil
+    }
+
+    /// Numero modificabile senza separatori di migliaia: il campo resta parsabile.
+    private func editable(_ value: Double) -> String {
+        guard value.isFinite else { return "" }
+        if abs(value.rounded() - value) < 0.000_000_1 {
+            return String(format: "%.0f", value)
+        }
+        var text = String(format: "%.6f", value)
+        while text.hasSuffix("0") { text.removeLast() }
+        if text.hasSuffix(".") { text.removeLast() }
+        return text
+    }
+
+    private static func parseAmount(_ text: String) -> Double {
+        let cleaned = text.replacingOccurrences(of: " ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else { return 0 }
+        if cleaned.contains(",") && cleaned.contains(".") {
+            return Double(cleaned.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")) ?? 0
+        }
+        if cleaned.contains(",") {
+            return Double(cleaned.replacingOccurrences(of: ",", with: ".")) ?? 0
+        }
+        return Double(cleaned) ?? 0
     }
 
     private func positionCard(_ position: TradePosition) -> some View {
@@ -687,15 +1002,15 @@ struct TradeInstrumentView: View {
                     .foregroundStyle(profit >= 0 ? Palette.positive : Palette.negative)
             }
             HStack(spacing: 14) {
-                miniBlock(L10n.t("Quantità", "Quantity"), TradeFmt.quantity(position.quantity))
+                miniBlock(L10n.t("Contratti", "Contracts"), TradeFmt.quantity(position.quantity / max(1, instrument.lot)))
                 miniBlock(L10n.t("Prezzo medio", "Avg price"), TradeFmt.num(position.averagePrice, 2))
                 miniBlock(L10n.t("Valore", "Value"), TradeFmt.num(value, 0) + " " + position.currency)
                 miniBlock(L10n.t("P&L", "P&L"), TradeFmt.num(profit, 0), tint: profit >= 0 ? Palette.positive : Palette.negative)
             }
             HStack(spacing: 8) {
                 Button {
-                    _ = trading.closePosition(position, quantity: position.quantity / 2)
-                    Haptics.tap()
+                    let result = trading.closePosition(position, quantity: position.quantity / (2 * max(1, instrument.lot)))
+                    if result.ok { Haptics.success() } else { Haptics.error() }
                 } label: {
                     Text(L10n.t("Chiudi metà", "Close half"))
                         .font(.system(size: 11.5, weight: .semibold))
@@ -707,8 +1022,8 @@ struct TradeInstrumentView: View {
                 .buttonStyle(ABTPressableStyle())
 
                 Button {
-                    _ = trading.closePosition(position)
-                    Haptics.tap()
+                    let result = trading.closePosition(position)
+                    if result.ok { Haptics.success() } else { Haptics.error() }
                 } label: {
                     Text(L10n.t("Chiudi tutto", "Close all"))
                         .font(.system(size: 11.5, weight: .semibold))
@@ -799,6 +1114,19 @@ struct TradePortfolioView: View {
                 .padding(14)
                 .abtCard()
 
+                Button {
+                    trading.deposit(100_000)
+                    Haptics.success()
+                } label: {
+                    Label(L10n.t("Aggiungi 100.000 di liquidità", "Add 100,000 cash"), systemImage: "plus.circle.fill")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Palette.accentBright)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background(Palette.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(ABTPressableStyle())
+
                 if trading.positions.isEmpty {
                     Text(L10n.t("Nessuna posizione aperta. Apri un mercato dal desk e invia un ordine.", "No open positions. Open a market from the desk and send an order."))
                         .font(.system(size: 12))
@@ -820,7 +1148,7 @@ struct TradePortfolioView: View {
 
                     Button {
                         trading.closeAll()
-                        Haptics.warning()
+                        Haptics.success()
                     } label: {
                         Text(L10n.t("Chiudi tutte le posizioni", "Close every position"))
                             .font(.system(size: 13, weight: .semibold))
@@ -845,12 +1173,19 @@ struct TradePortfolioView: View {
         let instrument = trading.positionInstrument(position)
         let price = instrument?.price() ?? position.averagePrice
         let profit = position.profit(at: price)
-        return HStack(spacing: 10) {
+        let lot = max(1, instrument?.lot ?? 1)
+
+        let content = HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(position.symbol)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Palette.text)
-                Text("\(TradeFmt.quantity(position.quantity)) × \(TradeFmt.num(position.averagePrice, 2))")
+                HStack(spacing: 5) {
+                    Text(position.symbol)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Palette.text)
+                    Text(position.klass.label)
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .foregroundStyle(Palette.textTertiary)
+                }
+                Text(TradeFmt.quantity(position.quantity / lot) + " × " + TradeFmt.num(position.averagePrice, 2))
                     .font(.system(size: 10))
                     .foregroundStyle(Palette.textTertiary)
                     .monospacedDigit()
@@ -865,17 +1200,34 @@ struct TradePortfolioView: View {
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(profit >= 0 ? Palette.positive : Palette.negative)
             }
+            Image(systemName: "chevron.right")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(Palette.textTertiary)
+        }
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+
+        return HStack(spacing: 10) {
+            if let instrument {
+                NavigationLink {
+                    TradeInstrumentView(instrument: instrument)
+                } label: {
+                    content
+                }
+                .buttonStyle(ABTPressableStyle())
+            } else {
+                content
+            }
             Button {
-                _ = trading.closePosition(position)
-                Haptics.tap()
+                let result = trading.closePosition(position)
+                if result.ok { Haptics.success() } else { Haptics.error() }
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 16))
+                    .font(.system(size: 17))
                     .foregroundStyle(Palette.textTertiary)
             }
             .buttonStyle(ABTPressableStyle())
         }
-        .padding(.vertical, 10)
     }
 }
 

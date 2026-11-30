@@ -363,10 +363,10 @@ enum TradeUniverse {
         item("BRN", "Petrolio Brent", .commodity, "XLON", "USD", 82, "Greggio del Mare del Nord", lot: 1000, unit: "USD/bbl"),
         item("NG", "Gas naturale", .commodity, "CME", "USD", 2.9, "Henry Hub per MMBtu", lot: 10000, unit: "USD/MMBtu"),
         item("HG", "Rame", .commodity, "CME", "USD", 4.2, "Rame per libbra", lot: 25000, unit: "USD/lb"),
-        item("ZC", "Mais", .commodity, "CME", "USD", 430, "Mais per bushel", lot: 5000, unit: "cent/bu"),
-        item("ZW", "Frumento", .commodity, "CME", "USD", 570, "Frumento per bushel", lot: 5000, unit: "cent/bu"),
-        item("ZS", "Soia", .commodity, "CME", "USD", 990, "Soia per bushel", lot: 5000, unit: "cent/bu"),
-        item("KC", "Caffè", .commodity, "CME", "USD", 250, "Caffè arabica per libbra", lot: 37500, unit: "cent/lb"),
+        item("ZC", "Mais", .commodity, "CME", "USD", 4.30, "Mais per bushel", lot: 5000, unit: "USD/bu"),
+        item("ZW", "Frumento", .commodity, "CME", "USD", 5.70, "Frumento per bushel", lot: 5000, unit: "USD/bu"),
+        item("ZS", "Soia", .commodity, "CME", "USD", 9.90, "Soia per bushel", lot: 5000, unit: "USD/bu"),
+        item("KC", "Caffè", .commodity, "CME", "USD", 2.50, "Caffè arabica per libbra", lot: 37500, unit: "USD/lb"),
         item("CC", "Cacao", .commodity, "CME", "USD", 7200, "Cacao per tonnellata", lot: 10, unit: "USD/t"),
         item("SB", "Zucchero", .commodity, "CME", "USD", 21, "Zucchero per libbra", lot: 112000, unit: "cent/lb"),
 
@@ -539,6 +539,8 @@ struct TradeFill: Identifiable, Codable, Hashable {
 }
 
 struct TradeSnapshot: Codable {
+    /// Assente nei salvataggi vecchi, dove le posizioni erano in contratti.
+    var version: Int? = 2
     var cash: Double
     var positions: [TradePosition]
     var orders: [TradeOrder]
@@ -555,7 +557,7 @@ struct TradeResult {
 final class TradingStore: ObservableObject {
     static let shared = TradingStore()
 
-    @Published private(set) var cash: Double = 100_000
+    @Published private(set) var cash: Double = 1_000_000
     @Published private(set) var positions: [TradePosition] = []
     @Published private(set) var orders: [TradeOrder] = []
     @Published private(set) var fills: [TradeFill] = []
@@ -624,6 +626,19 @@ final class TradingStore: ObservableObject {
         max(feeMinimum, abs(notional) * feeRate)
     }
 
+    /// Quanti contratti interi si possono comprare con la liquidità disponibile.
+    func maxBuyContracts(_ instrument: TradeInstrument) -> Double {
+        let unitUSD = usd(instrument.price() * max(1, instrument.lot), instrument.currency)
+        guard unitUSD > 0, cash > 0 else { return 0 }
+        var contracts = floor(cash / unitUSD)
+        while contracts > 0 {
+            let notional = contracts * unitUSD
+            if notional + fee(for: notional) <= cash + 0.01 { break }
+            contracts -= 1
+        }
+        return max(0, contracts)
+    }
+
     // MARK: Watchlist
 
     func isWatched(_ instrument: TradeInstrument) -> Bool {
@@ -651,15 +666,45 @@ final class TradingStore: ObservableObject {
             return TradeResult(ok: false, message: L10n.t("Quantità troppo grande.", "Quantity too large."))
         }
         let price = instrument.price()
-        let execution = type == .market ? price : (limit > 0 ? limit : price)
+        guard price > 0 else {
+            return TradeResult(ok: false, message: L10n.t("Prezzo non disponibile, riprova.", "Price unavailable, try again."))
+        }
+        if type != .market, !(limit.isFinite && limit > 0) {
+            return TradeResult(ok: false, message: L10n.t(
+                "Inserisci un prezzo di \(type == .limit ? "limite" : "stop") valido.",
+                "Enter a valid \(type == .limit ? "limit" : "stop") price."
+            ))
+        }
+
+        let execution = type == .market ? price : limit
+        let lot = max(1, instrument.lot)
+        let units = quantity * lot
+        let notionalUSD = usd(units * execution, instrument.currency)
+        let commission = fee(for: notionalUSD)
+
+        if side == .buy, notionalUSD + commission > cash + 0.01 {
+            return TradeResult(ok: false, message: L10n.t(
+                "Liquidità insufficiente: servono \(displayValue(notionalUSD + commission)), disponibili \(displayValue(cash)).",
+                "Not enough cash: \(displayValue(notionalUSD + commission)) needed, \(displayValue(cash)) available."
+            ))
+        }
+        if side == .sell {
+            let available = (position(for: instrument)?.quantity ?? 0) / lot
+            guard quantity <= available + 0.000_000_1 else {
+                return TradeResult(ok: false, message: L10n.t(
+                    "Puoi vendere al massimo \(TradeFmt.quantity(available)) \(instrument.id).",
+                    "You can sell at most \(TradeFmt.quantity(available)) \(instrument.id)."
+                ))
+            }
+        }
 
         switch type {
         case .market:
-            return fill(instrument: instrument, side: side, quantity: quantity, price: price, note: "Market")
+            return fill(instrument: instrument, side: side, units: units, price: price, note: "Market")
         case .limit:
             let crosses = side == .buy ? execution >= price : execution <= price
             if crosses {
-                return fill(instrument: instrument, side: side, quantity: quantity, price: price, note: "Limite")
+                return fill(instrument: instrument, side: side, units: units, price: price, note: "Limite")
             }
             orders.insert(TradeOrder(instrumentID: instrument.id, symbol: instrument.id, side: side, type: .limit, quantity: quantity, limit: execution), at: 0)
             persist()
@@ -667,7 +712,7 @@ final class TradingStore: ObservableObject {
         case .stop:
             let triggered = side == .buy ? price >= execution : price <= execution
             if triggered {
-                return fill(instrument: instrument, side: side, quantity: quantity, price: price, note: "Stop")
+                return fill(instrument: instrument, side: side, units: units, price: price, note: "Stop")
             }
             orders.insert(TradeOrder(instrumentID: instrument.id, symbol: instrument.id, side: side, type: .stop, quantity: quantity, limit: execution), at: 0)
             persist()
@@ -676,10 +721,12 @@ final class TradingStore: ObservableObject {
     }
 
     @discardableResult
-    private func fill(instrument: TradeInstrument, side: TradeSide, quantity: Double, price: Double, note: String) -> TradeResult {
-        let notional = quantity * price * instrument.lot
+    private func fill(instrument: TradeInstrument, side: TradeSide, units: Double, price: Double, note: String) -> TradeResult {
+        let lot = max(1, instrument.lot)
+        let notional = units * price
         let notionalUSD = usd(notional, instrument.currency)
         let commission = fee(for: notionalUSD)
+        let contracts = units / lot
 
         switch side {
         case .buy:
@@ -689,9 +736,9 @@ final class TradingStore: ObservableObject {
             cash -= notionalUSD + commission
             if let index = positions.firstIndex(where: { $0.symbol == instrument.id }) {
                 let old = positions[index]
-                let totalQuantity = old.quantity + quantity
-                let weighted = (old.averagePrice * old.quantity + price * quantity) / max(0.000_000_1, totalQuantity)
-                positions[index].quantity = totalQuantity
+                let totalUnits = old.quantity + units
+                let weighted = (old.averagePrice * old.quantity + price * units) / max(0.000_000_1, totalUnits)
+                positions[index].quantity = totalUnits
                 positions[index].averagePrice = weighted
             } else {
                 positions.append(TradePosition(
@@ -700,27 +747,27 @@ final class TradingStore: ObservableObject {
                     name: instrument.name,
                     klass: instrument.klass,
                     currency: instrument.currency,
-                    quantity: quantity,
+                    quantity: units,
                     averagePrice: price,
                     unit: instrument.unit
                 ))
             }
         case .sell:
             guard let index = positions.firstIndex(where: { $0.symbol == instrument.id }),
-                  positions[index].quantity + 0.000_000_1 >= quantity else {
+                  positions[index].quantity + 0.000_000_1 >= units else {
                 return TradeResult(ok: false, message: L10n.t("Non hai abbastanza \(instrument.id) da vendere.", "You don't hold enough \(instrument.id) to sell."))
             }
             cash += notionalUSD - commission
-            positions[index].quantity -= quantity
+            positions[index].quantity -= units
             if positions[index].quantity <= 0.000_000_1 {
                 positions.remove(at: index)
             }
         }
 
-        fills.insert(TradeFill(instrumentID: instrument.id, symbol: instrument.id, side: side, quantity: quantity, price: price, fee: commission), at: 0)
+        fills.insert(TradeFill(instrumentID: instrument.id, symbol: instrument.id, side: side, quantity: contracts, price: price, fee: commission), at: 0)
         if fills.count > 300 { fills.removeLast(fills.count - 300) }
         persist()
-        return TradeResult(ok: true, message: L10n.t("Ordine eseguito: \(side.label.lowercased()) \(TradeFmt.num(quantity, 4)) \(instrument.id) a \(TradeFmt.num(price)).", "Order filled: \(side.label.lowercased()) \(TradeFmt.num(quantity, 4)) \(instrument.id) at \(TradeFmt.num(price))."))
+        return TradeResult(ok: true, message: L10n.t("Ordine eseguito: \(side.label.lowercased()) \(TradeFmt.num(contracts, 4)) \(instrument.id) a \(TradeFmt.num(price)).", "Order filled: \(side.label.lowercased()) \(TradeFmt.num(contracts, 4)) \(instrument.id) at \(TradeFmt.num(price))."))
     }
 
     func cancel(_ order: TradeOrder) {
@@ -745,7 +792,7 @@ final class TradingStore: ObservableObject {
                 triggered = false
             }
             guard triggered else { continue }
-            let result = fill(instrument: instrument, side: order.side, quantity: order.quantity, price: price, note: order.type.label)
+            let result = fill(instrument: instrument, side: order.side, units: order.quantity * max(1, instrument.lot), price: price, note: order.type.label)
             if result.ok, let index = orders.firstIndex(where: { $0.id == order.id }) {
                 orders[index].status = .filled
                 changed = true
@@ -759,8 +806,11 @@ final class TradingStore: ObservableObject {
         guard let instrument = positionInstrument(position) else {
             return TradeResult(ok: false, message: L10n.t("Strumento non disponibile.", "Instrument unavailable."))
         }
-        let amount = min(quantity ?? position.quantity, position.quantity)
-        return fill(instrument: instrument, side: .sell, quantity: amount, price: instrument.price(), note: "Chiusura")
+        let lot = max(1, instrument.lot)
+        // `quantity` è in contratti, la posizione è salvata in unità.
+        let units = quantity.map { $0 * lot } ?? position.quantity
+        let amount = min(units, position.quantity)
+        return fill(instrument: instrument, side: .sell, units: amount, price: instrument.price(), note: "Chiusura")
     }
 
     func closeAll() {
@@ -769,8 +819,15 @@ final class TradingStore: ObservableObject {
         }
     }
 
+    /// Aggiunge liquidità virtuale al conto (nessun denaro reale).
+    func deposit(_ amount: Double = 100_000) {
+        guard amount > 0 else { return }
+        cash += amount
+        persist()
+    }
+
     func resetAccount() {
-        cash = 100_000
+        cash = 1_000_000
         positions = []
         orders = []
         fills = []
@@ -781,7 +838,7 @@ final class TradingStore: ObservableObject {
 
     private func persist() {
         guard let storageURL else { return }
-        let snapshot = TradeSnapshot(cash: cash, positions: positions, orders: orders, fills: fills, watchlist: watchlist)
+        let snapshot = TradeSnapshot(version: 2, cash: cash, positions: positions, orders: orders, fills: fills, watchlist: watchlist)
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         try? data.write(to: storageURL, options: .atomic)
     }
@@ -790,6 +847,17 @@ final class TradingStore: ObservableObject {
         guard let storageURL,
               let data = try? Data(contentsOf: storageURL),
               let snapshot = try? JSONDecoder().decode(TradeSnapshot.self, from: data) else { return }
+        guard snapshot.version != nil else {
+            // Vecchio formato: le posizioni erano contate in contratti e il
+            // controvalore non teneva conto del lotto. Ricominciamo puliti.
+            cash = 1_000_000
+            positions = []
+            orders = []
+            fills = []
+            if !snapshot.watchlist.isEmpty { watchlist = snapshot.watchlist }
+            persist()
+            return
+        }
         cash = snapshot.cash
         positions = snapshot.positions
         orders = snapshot.orders
