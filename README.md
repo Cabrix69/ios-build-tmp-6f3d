@@ -4,7 +4,7 @@ Portafoglio iOS con pagamenti simulati, mercati, AI e un laboratorio di funzioni
 
 ## ABT Lab
 
-**170 funzioni** in **17 gruppi**: **60 Free** in 6 gruppi e **110 Pro** in 11 gruppi.
+**250 funzioni** in **25 gruppi**: **100 Free** in 10 gruppi e **150 Pro** in 15 gruppi.
 
 Il numero qui sopra, il badge nella schermata Lab, il paywall e l'onboarding leggono tutti da
 `LabCatalog.json`. Le **60 funzioni nuove** sono aperte una per una dalla matrice E2E.
@@ -34,6 +34,14 @@ python3 scripts/lab_catalog.py --check
 | 15 | Conti e valute | Pro | 10 |
 | 16 | Automazioni e avvisi | Pro | 10 |
 | 17 | Fisco e documenti | Pro | 10 |
+| 18 | Mercati del mondo | Free | 10 |
+| 19 | Valute globali | Free | 10 |
+| 20 | Materie prime | Free | 10 |
+| 21 | Investire con metodo | Free | 10 |
+| 22 | Derivati e leva | Pro | 10 |
+| 23 | Obbligazioni e tassi | Pro | 10 |
+| 24 | Desk operativo | Pro | 10 |
+| 25 | Analisi di mercato | Pro | 10 |
 
 ## Build
 

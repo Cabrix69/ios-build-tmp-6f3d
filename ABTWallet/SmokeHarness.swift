@@ -11,6 +11,7 @@ enum SmokeRoute: String, CaseIterable {
     case ai
     case mcp
     case settings
+    case trade
     case labFunction = "lab-function"
     case labMatrix = "lab-matrix"
     case labSelfTest = "lab-self-test"
@@ -55,6 +56,8 @@ struct SmokeRouteView: View {
             NavigationStack { MCPConnectorView() }
         case .settings:
             SettingsView()
+        case .trade:
+            NavigationStack { TradingDeskView() }
         case .labFunction:
             if let id = SmokeHarness.labFunctionID, let function = LabCatalog.function(id) {
                 NavigationStack {

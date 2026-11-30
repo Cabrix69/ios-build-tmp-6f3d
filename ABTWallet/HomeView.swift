@@ -37,6 +37,8 @@ struct MainTabView: View {
                         CashTab()
                     } else if tab == 2 {
                         NewsTab()
+                    } else if tab == 4 {
+                        TradingDeskView()
                     } else {
                         WalletCardsView()
                     }
@@ -222,6 +224,7 @@ struct MainTabView: View {
         case 0: return L10n.t("Acquisti")
         case 1: return L10n.t("Liquidità")
         case 2: return L10n.t("News live")
+        case 4: return L10n.t("Mercati globali", "Global markets")
         default: return L10n.t("Carte e pass")
         }
     }
@@ -232,6 +235,7 @@ struct MainTabView: View {
             tabButton(L10n.t("Liquidità", "Cash"), index: 1)
             tabButton(L10n.t("News"), index: 2, badge: store.unseenNewsCount)
             tabButton(L10n.t("Carte", "Cards"), index: 3)
+            tabButton(L10n.t("Trade", "Trade"), index: 4)
         }
         .padding(4)
         .abtGlass(Capsule())
@@ -242,7 +246,7 @@ struct MainTabView: View {
                 .onEnded { value in
                     let dx = value.translation.width
                     guard abs(dx) > 30, abs(dx) > abs(value.translation.height) else { return }
-                    if dx < 0, tab < 3 { selectTab(tab + 1) }
+                    if dx < 0, tab < 4 { selectTab(tab + 1) }
                     if dx > 0, tab > 0 { selectTab(tab - 1) }
                 }
         )
