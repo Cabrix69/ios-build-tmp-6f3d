@@ -8,6 +8,7 @@ struct CoinRoute: Hashable {
 
 struct MainTabView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var profileStyle = ProfileStyleStore.shared
 
     @State private var tab = 0
     @State private var showSettings = false
@@ -155,7 +156,7 @@ struct MainTabView: View {
                 openSettings()
             } label: {
                 HStack(spacing: 9) {
-                    AvatarView(image: store.avatar, initials: store.initials, size: 32)
+                    CosmeticAvatar(image: store.avatar, initials: store.initials, size: 32, frame: profileStyle.frame)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username)
                             .font(.system(size: 14, weight: .semibold))

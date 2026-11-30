@@ -634,6 +634,20 @@ struct LabReferralView: View {
 
 struct LabAchievementsView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var profileStyle = ProfileStyleStore.shared
+    @ObservedObject private var trading = TradingStore.shared
+
+    private var unlockedCosmetics: Int {
+        let frames = AvatarFrame.allCases.filter { $0.unlock.isUnlocked(store: store, trading: trading) }.count
+        let backdrops = ProfileBackdrop.allCases.filter { $0.unlock.isUnlocked(store: store, trading: trading) }.count
+        let names = NameStyle.allCases.filter { $0.unlock.isUnlocked(store: store, trading: trading) }.count
+        let titles = ProfileTitle.allCases.filter { $0.unlock.isUnlocked(store: store, trading: trading) }.count
+        return frames + backdrops + names + titles
+    }
+
+    private var totalCosmetics: Int {
+        AvatarFrame.allCases.count + ProfileBackdrop.allCases.count + NameStyle.allCases.count + ProfileTitle.allCases.count
+    }
 
     private struct Badge: Identifiable {
         let id: String
@@ -670,6 +684,30 @@ struct LabAchievementsView: View {
                     LabStat(label: "Percentuale", value: String(format: "%.0f%%", Double(unlockedCount) / Double(badges.count) * 100))
                 }
                 LabBar(ratio: Double(unlockedCount) / Double(badges.count), tint: Color(hex: 0xFFD166), height: 7)
+            }
+
+            LabBox(title: "Personalizzazione", icon: "paintbrush.pointed.fill") {
+                LabStatRow {
+                    LabStat(label: "Stili sbloccati", value: "\(unlockedCosmetics)/\(totalCosmetics)", tint: Palette.accentBright)
+                    LabStat(label: "Owner", value: store.profile.isOwner ? "tutto" : "standard")
+                }
+                LabBar(ratio: Double(unlockedCosmetics) / Double(max(1, totalCosmetics)), tint: Palette.accentBright, height: 7)
+                NavigationLink {
+                    ProfileStudioView()
+                        .environmentObject(store)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "paintpalette.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text("Apri lo studio del profilo")
+                            .font(.system(size: 11.5, weight: .semibold))
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(Palette.accentBright)
+                    .padding(.top, 4)
+                }
             }
 
             LabBox(title: "Badge", icon: "rosette") {

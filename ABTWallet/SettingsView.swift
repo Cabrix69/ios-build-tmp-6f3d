@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var profileStyle = ProfileStyleStore.shared
 
     @State private var showEditProfile = false
     @State private var showChangePassword = false
@@ -222,7 +223,7 @@ struct SettingsView: View {
     private var profileCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                AvatarView(image: store.avatar, initials: store.initials, size: 52)
+                CosmeticAvatar(image: store.avatar, initials: store.initials, size: 52, frame: profileStyle.frame)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(store.profile.username)
@@ -893,6 +894,8 @@ struct SettingsView: View {
 struct EditProfileView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var profileStyle = ProfileStyleStore.shared
+    @State private var showStudio = false
 
     @State private var username = ""
     @State private var email = ""
@@ -909,13 +912,14 @@ struct EditProfileView: View {
     var body: some View {
         let avatarImage = image ?? store.avatar
         let initials = store.initials
+        let avatarFrame = profileStyle.frame
         return SheetShell(title: "Modifica profilo", subtitle: "Nome, email e tag") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
                         Spacer()
                         PhotosPicker(selection: $pickerItem, matching: .images) {
-                            AvatarView(image: avatarImage, initials: initials, size: 96)
+                            CosmeticAvatar(image: avatarImage, initials: initials, size: 96, frame: avatarFrame)
                                 .overlay(alignment: .bottomTrailing) {
                                     Image(systemName: "camera.fill")
                                         .font(.system(size: 11, weight: .bold))
@@ -999,6 +1003,33 @@ struct EditProfileView: View {
                         }
                     }
 
+                    Button {
+                        showStudio = true
+                        Haptics.tap()
+                    } label: {
+                        HStack(spacing: 9) {
+                            Image(systemName: "paintbrush.pointed.fill")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Palette.accentBright)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L10n.t("Studio del profilo", "Profile studio"))
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .foregroundStyle(Palette.text)
+                                Text(L10n.t("Cornici, sfondi, nome e titoli da sbloccare", "Frames, backdrops, name and titles to unlock"))
+                                    .font(.system(size: 9.5))
+                                    .foregroundStyle(Palette.textTertiary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(Palette.textTertiary)
+                        }
+                        .padding(12)
+                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+                    }
+                    .buttonStyle(ABTPressableStyle())
+
                     if let error = error {
                         InlineBanner(kind: .error, message: error)
                     }
@@ -1030,6 +1061,12 @@ struct EditProfileView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 26)
+            }
+        }
+        .sheet(isPresented: $showStudio) {
+            NavigationStack {
+                ProfileStudioView()
+                    .environmentObject(store)
             }
         }
         .onAppear {

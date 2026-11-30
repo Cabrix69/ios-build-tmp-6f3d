@@ -16,6 +16,8 @@ struct TradingChartView: View {
     @State private var logScale = false
     @State private var percentScale = false
     @State private var visibleCandles = 90
+    @State private var panOffset = 0
+    @State private var panAnchor: Int?
     @State private var pinchBase: Int?
     @State private var cursor: CGPoint?
     @State private var cursorIndex: Int?
@@ -24,15 +26,30 @@ struct TradingChartView: View {
     @State private var compareID: String?
     @State private var tick = 0
 
-    private var series: ChartSeriesData {
-        ChartSeriesData.make(instrument: instrument, timeframe: timeframe, count: visibleCandles)
+    private let historyCount = 420
+
+    private var history: ChartSeriesData {
+        ChartSeriesData.make(instrument: instrument, timeframe: timeframe, count: historyCount)
     }
+
+    private var historyCandles: [ChartCandle] {
+        style == .heikinAshi ? history.heikinAshi : history.candles
+    }
+
+    private var analysisCandles: [ChartCandle] { percentAdjusted(historyCandles) }
+
+    private var maxPan: Int { max(0, analysisCandles.count - visibleCandles) }
+
+    private var windowStart: Int { max(0, min(maxPan, maxPan - panOffset)) }
 
     private var candles: [ChartCandle] {
-        percentAdjusted(style == .heikinAshi ? series.heikinAshi : series.candles)
+        let list = analysisCandles
+        let end = min(list.count, windowStart + visibleCandles)
+        guard windowStart < end else { return list }
+        return Array(list[windowStart..<end])
     }
 
-    /// In scala percentuale il grafico parte da 0% sulla prima barra visibile.
+    /// In scala percentuale tutte le barre partono dallo stesso livello base.
     private func percentAdjusted(_ input: [ChartCandle]) -> [ChartCandle] {
         guard percentScale, let base = input.first?.close, base != 0 else { return input }
         return input.map { candle in
@@ -57,24 +74,53 @@ struct TradingChartView: View {
     }
 
     private var overlayResults: [ChartIndicatorResult] {
-        overlayIndicators.map { $0.compute(candles) }
+        overlayIndicators.map { slice($0.compute(analysisCandles)) }
     }
 
     private var paneResults: [ChartIndicatorResult] {
-        paneIndicators.map { $0.compute(candles) }
+        paneIndicators.map { slice($0.compute(analysisCandles)) }
+    }
+
+    private func slice(_ result: ChartIndicatorResult) -> ChartIndicatorResult {
+        let start = min(windowStart, max(0, (result.plots.first?.values.count ?? 0) - visibleCandles))
+        let end = start + visibleCandles
+        let plots = result.plots.map { plot -> ChartPlot in
+            let limit = min(end, plot.values.count)
+            guard start < limit else { return ChartPlot(name: plot.name, values: [], style: plot.style) }
+            return ChartPlot(name: plot.name, values: Array(plot.values[start..<limit]), style: plot.style)
+        }
+        return ChartIndicatorResult(
+            indicator: result.indicator,
+            plots: plots,
+            references: result.references,
+            fixedLow: result.fixedLow,
+            fixedHigh: result.fixedHigh
+        )
     }
 
     private var compareSeries: ChartSeriesData? {
         guard let compareID, let other = TradeUniverse.instrument(compareID) else { return nil }
-        return ChartSeriesData.make(instrument: other, timeframe: timeframe, count: visibleCandles)
+        return ChartSeriesData.make(instrument: other, timeframe: timeframe, count: historyCount)
     }
 
-    private var lastCandle: ChartCandle? { candles.last }
+    private var compareWindow: [ChartCandle]? {
+        guard let compareSeries else { return nil }
+        let list = compareSeries.candles
+        let start = min(windowStart, max(0, list.count - visibleCandles))
+        let end = min(list.count, start + visibleCandles)
+        guard start < end else { return nil }
+        return Array(list[start..<end])
+    }
+
     private var price: Double { instrument.price() }
     private var change: Double { instrument.changePercent() }
     private var legendCandle: ChartCandle? {
         if let index = cursorIndex, candles.indices.contains(index) { return candles[index] }
         return candles.last
+    }
+
+    private func clampPan() {
+        panOffset = min(max(0, panOffset), maxPan)
     }
 
     var body: some View {
@@ -196,6 +242,7 @@ struct TradingChartView: View {
                     timeframe = item
                     cursorIndex = nil
                     cursor = nil
+                    panOffset = 0
                 }
             }
             Spacer(minLength: 0)
@@ -232,16 +279,28 @@ struct TradingChartView: View {
                 }
                 .contentShape(Rectangle())
                 .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { value in
+                    SpatialTapGesture()
+                        .onEnded { value in
                             let limited = min(max(0, value.location.x), plotWidth)
                             let index = Int(limited / max(0.0001, frame.slot))
                             cursor = value.location
                             cursorIndex = min(candles.count - 1, max(0, index))
                         }
+                )
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 10)
+                        .onChanged { value in
+                            if panAnchor == nil { panAnchor = panOffset }
+                            let start = panAnchor ?? 0
+                            let shift = Int((value.translation.width / max(1, frame.slot)).rounded())
+                            if abs(value.translation.width) > 4 {
+                                panOffset = min(max(0, start + shift), maxPan)
+                                cursor = nil
+                                cursorIndex = nil
+                            }
+                        }
                         .onEnded { _ in
-                            cursor = nil
-                            cursorIndex = nil
+                            panAnchor = nil
                         }
                 )
                 .simultaneousGesture(
@@ -252,7 +311,10 @@ struct TradingChartView: View {
                             let next = Int(base / max(0.2, Double(value.magnification)))
                             visibleCandles = min(240, max(40, next))
                         }
-                        .onEnded { _ in pinchBase = nil }
+                        .onEnded { _ in
+                            pinchBase = nil
+                            clampPan()
+                        }
                 )
             }
             .frame(height: 262)
@@ -278,6 +340,38 @@ struct TradingChartView: View {
             ForEach(paneResults, id: \.indicator) { result in
                 oscillatorPane(result)
             }
+
+            HStack(spacing: 12) {
+                Button {
+                    visibleCandles = min(240, visibleCandles + 20)
+                    clampPan()
+                    Haptics.tap()
+                } label: {
+                    Image(systemName: "minus.magnifyingglass")
+                }
+                Button {
+                    visibleCandles = max(40, visibleCandles - 20)
+                    clampPan()
+                    Haptics.tap()
+                } label: {
+                    Image(systemName: "plus.magnifyingglass")
+                }
+                if panOffset > 0 {
+                    Button {
+                        panOffset = 0
+                        Haptics.tap()
+                    } label: {
+                        Text(L10n.t("Ultima barra", "Latest bar"))
+                            .font(.system(size: 9.5, weight: .semibold))
+                    }
+                }
+                Spacer()
+                Text(L10n.t("Trascina per spostarti · tocca per il crosshair", "Drag to move · tap for the crosshair"))
+                    .font(.system(size: 8.5, weight: .medium))
+                    .foregroundStyle(Palette.textTertiary)
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Palette.accentBright)
         }
         .padding(11)
         .abtCard(radius: 16)
@@ -437,7 +531,7 @@ struct TradingChartView: View {
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.1)
                 .foregroundStyle(Palette.textTertiary)
-            if let candle = series.candles.last {
+            if let candle = history.candles.last {
                 HStack(spacing: 8) {
                     statBlock(L10n.t("Apertura", "Open"), priceText(candle.open))
                     statBlock(L10n.t("Massimo", "High"), priceText(candle.high))
@@ -452,8 +546,8 @@ struct TradingChartView: View {
                 }
             }
             Text(L10n.t(
-                "Trascina per il crosshair, pizzica per lo zoom. Gli indicatori si gestiscono dal pulsante in alto a destra.",
-                "Drag for the crosshair, pinch to zoom. Indicators live behind the top-right button."
+                "Trascina per spostarti nel tempo, tocca per il crosshair, pizzica per lo zoom. Gli indicatori si gestiscono dal pulsante in alto a destra.",
+                "Drag to move through time, tap for the crosshair, pinch to zoom. Indicators live behind the top-right button."
             ))
             .font(.system(size: 9.5))
             .foregroundStyle(Palette.textTertiary)
@@ -479,13 +573,13 @@ struct TradingChartView: View {
     }
 
     private var rsiValue: String {
-        let values = ChartMath.rsi(candles.map { $0.close }, 14).compactMap { $0 }
+        let values = ChartMath.rsi(analysisCandles.map { $0.close }, 14).compactMap { $0 }
         guard let last = values.last else { return "—" }
         return TradeFmt.num(last, 1)
     }
 
     private var trendLabel: String {
-        let closes = candles.map { $0.close }
+        let closes = analysisCandles.map { $0.close }
         guard let last = closes.last, let average = ChartMath.ema(closes, 50).compactMap({ $0 }).last else { return "—" }
         return last >= average ? L10n.t("Rialzista", "Bullish") : L10n.t("Ribassista", "Bearish")
     }
@@ -589,7 +683,7 @@ struct TradingChartView: View {
             drawLine(context, frame: frame, style: .area)
         }
 
-        if let compare = compareSeries, !compare.candles.isEmpty {
+        if let compare = compareWindow, !compare.isEmpty {
             drawCompare(context, frame: frame, compare: compare)
         }
 
@@ -662,13 +756,13 @@ struct TradingChartView: View {
         context.stroke(path, with: .color(tint), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
     }
 
-    private func drawCompare(_ context: GraphicsContext, frame: ChartFrameBox, compare: ChartSeriesData) {
+    private func drawCompare(_ context: GraphicsContext, frame: ChartFrameBox, compare: [ChartCandle]) {
         let primary = frame.candles
         guard let primaryBase = primary.first?.close,
-              let compareBase = compare.candles.first?.close,
+              let compareBase = compare.first?.close,
               compareBase != 0 else { return }
         var points: [CGPoint] = []
-        for (index, candle) in compare.candles.enumerated() {
+        for (index, candle) in compare.enumerated() {
             guard primary.indices.contains(index) else { continue }
             let ratio = candle.close / compareBase - 1
             let value = frame.percentScale ? ratio * 100 : primaryBase * (1 + ratio)

@@ -13,6 +13,7 @@ enum SmokeRoute: String, CaseIterable {
     case settings
     case trade
     case tradeChart = "trade-chart"
+    case profileStudio = "profile-studio"
     case labFunction = "lab-function"
     case labMatrix = "lab-matrix"
     case labSelfTest = "lab-self-test"
@@ -63,6 +64,11 @@ struct SmokeRouteView: View {
             NavigationStack {
                 TradingChartView(instrument: TradeUniverse.instrument("AAPL") ?? TradeUniverse.all[0])
             }
+        case .profileStudio:
+            NavigationStack {
+                ProfileStudioView()
+            }
+            .environmentObject(AppStore.shared)
         case .labFunction:
             if let id = SmokeHarness.labFunctionID, let function = LabCatalog.function(id) {
                 NavigationStack {
