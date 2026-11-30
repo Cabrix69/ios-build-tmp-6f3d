@@ -23,7 +23,6 @@ struct ContactlessPayView: View {
     @State private var splitEnabled = false
     @State private var splitPercent: Double = 50
     @State private var showPIN = false
-    @State private var payCurrency = ""
     @State private var amountMode: AmountMode = .value
     @State private var assetInput = ""
 
@@ -70,7 +69,7 @@ struct ContactlessPayView: View {
         case .value:
             return parsedAmount
         case .asset:
-            let unitPrice = selectedCard.priceUSD * Fmt.rate
+            let unitPrice = livePriceUSD * Fmt.rate
             return assetQuantity * unitPrice
         }
     }
@@ -84,10 +83,30 @@ struct ContactlessPayView: View {
         return selectedCard.id == LiquidityCard.id
     }
 
+    /// La carta liquidità ha un solo saldo: si paga nella sua valuta, senza selettore.
     private var paymentCurrency: String {
-        guard isLiquidity else { return Fmt.code.uppercased() }
-        let chosen = payCurrency.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        return chosen.isEmpty ? store.liquidityCode : chosen
+        return isLiquidity ? store.liquidityCode : Fmt.code.uppercased()
+    }
+
+    /// Posizione viva nel negozio: la carta passata alla sheet è una fotografia
+    /// e senza questo la preview resterebbe ferma dopo un acquisto o un pagamento.
+    private var livePosition: Position? {
+        guard !isLiquidity else { return nil }
+        return store.positions.first { $0.id == selectedCard.id }
+    }
+
+    private var liveAmount: Double {
+        return livePosition?.amount ?? selectedCard.amount
+    }
+
+    private var liveValueUSD: Double {
+        guard let livePosition else { return selectedCard.fiatValue }
+        return store.value(of: livePosition)
+    }
+
+    private var livePriceUSD: Double {
+        guard let livePosition else { return selectedCard.priceUSD }
+        return store.livePrice(for: livePosition.coinID) ?? livePosition.lastPrice
     }
 
     private var paymentRate: Double {
@@ -96,7 +115,7 @@ struct ContactlessPayView: View {
     }
 
     private var availableValue: Double {
-        return isLiquidity ? store.cashBalance * paymentRate : selectedCard.fiatValue * Fmt.rate
+        return isLiquidity ? store.cashBalance * paymentRate : liveValueUSD * Fmt.rate
     }
 
     private var amountText: String {
@@ -346,30 +365,17 @@ struct ContactlessPayView: View {
             }
 
             if isLiquidity {
-                VStack(spacing: 5) {
+                HStack(spacing: 6) {
                     Text(L10n.t("PAGHI IN", "PAYING IN"))
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.3)
                         .foregroundStyle(.white.opacity(0.45))
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(store.liquidityCurrencies, id: \.self) { code in
-                                Button {
-                                    payCurrency = code
-                                    Haptics.tap()
-                                } label: {
-                                    Text(code)
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundStyle(paymentCurrency == code ? Color(hex: 0x05070C) : .white)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
-                                        .background(Capsule().fill(paymentCurrency == code ? Color.white.opacity(0.9) : Color.white.opacity(0.1)))
-                                }
-                                .buttonStyle(ABTPressableStyle())
-                            }
-                        }
-                        .padding(.horizontal, 2)
-                    }
+                    Text(paymentCurrency)
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Color.white.opacity(0.12)))
                 }
             }
 
@@ -430,7 +436,7 @@ struct ContactlessPayView: View {
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.75))
                     .monospacedDigit()
-                Text("\(L10n.t("Disponibile", "Available")) \(Fmt.amount(selectedCard.amount, decimals: 3)) \(selectedCard.symbol)")
+                Text("\(L10n.t("Disponibile", "Available")) \(Fmt.amount(liveAmount, decimals: 3)) \(selectedCard.symbol)")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.white.opacity(0.5))
             } else {
@@ -727,23 +733,24 @@ struct ContactlessPayView: View {
         return lines.joined(separator: "\n")
     }
 
-    private var previewFirstShare: Double {
-        let value = enteredAmount ?? parsedAmount
-        return splitActive ? value * splitPercent / 100 : value
-    }
-
-    private var previewSecondShare: Double {
-        let value = enteredAmount ?? parsedAmount
-        return splitActive ? value - value * splitPercent / 100 : 0
-    }
-
+    /// Quantità e prezzo vengono riletti dal negozio: la card passata alla sheet
+    /// è una copia e non deve mostrare il saldo di prima dell'acquisto.
     private func remainingQuantity(_ card: AssetCard, amount: Double) -> Double {
-        guard card.priceUSD > 0 else { return card.amount }
-        return max(0, card.amount - store.toUSD(amount) / card.priceUSD)
+        let isSelected = card.id == selectedCard.id
+        let position = store.positions.first { $0.id == card.id }
+        let quantity = isSelected ? liveAmount : (position?.amount ?? card.amount)
+        let price = isSelected
+            ? livePriceUSD
+            : (position.flatMap { store.livePrice(for: $0.coinID) } ?? card.priceUSD)
+        guard price > 0 else { return quantity }
+        return max(0, quantity - store.usdValue(of: amount, in: paymentCurrency) / price)
     }
 
     private func paymentPreview(amount: Double) -> some View {
-        VStack(spacing: 6) {
+        let firstShare = splitActive ? amount * splitPercent / 100 : amount
+        let secondShare = splitActive ? amount - firstShare : 0
+
+        return VStack(spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.down.right.circle.fill")
                     .font(.system(size: 10, weight: .semibold))
@@ -759,20 +766,18 @@ struct ContactlessPayView: View {
                 previewRow(
                     title: L10n.t("Saldo", "Balance") + " " + paymentCurrency,
                     before: Fmt.currency(balance, code: paymentCurrency, decimals: 2),
-                    after: Fmt.currency(max(0, balance - previewFirstShare), code: paymentCurrency, decimals: 2)
+                    after: Fmt.currency(max(0, balance - firstShare), code: paymentCurrency, decimals: 2)
                 )
-                if paymentCurrency != "USD" {
-                    previewRow(
-                        title: L10n.t("Addebito sul saldo", "Debited from balance"),
-                        before: Fmt.fiat(store.cashBalance),
-                        after: Fmt.fiat(max(0, store.cashBalance - spentUSD(amount)))
-                    )
-                }
             } else {
                 previewRow(
                     title: "Quantità " + selectedCard.symbol,
-                    before: Fmt.amount(selectedCard.amount),
-                    after: Fmt.amount(remainingQuantity(selectedCard, amount: previewFirstShare))
+                    before: Fmt.amount(liveAmount),
+                    after: Fmt.amount(remainingQuantity(selectedCard, amount: firstShare))
+                )
+                previewRow(
+                    title: "Valore " + selectedCard.symbol,
+                    before: Fmt.fiat(liveValueUSD),
+                    after: Fmt.fiat(max(0, liveValueUSD - spentUSD(amount)))
                 )
             }
 
@@ -780,15 +785,9 @@ struct ContactlessPayView: View {
                 previewRow(
                     title: "Quantità " + second.symbol,
                     before: Fmt.amount(second.amount),
-                    after: Fmt.amount(remainingQuantity(second, amount: previewSecondShare))
+                    after: Fmt.amount(remainingQuantity(second, amount: secondShare))
                 )
             }
-
-            previewRow(
-                title: "Totale",
-                before: Fmt.fiat(store.portfolioValue),
-                after: Fmt.fiat(max(0, store.portfolioValue - spentUSD(amount)))
-            )
         }
         .padding(10)
         .frame(maxWidth: 300)

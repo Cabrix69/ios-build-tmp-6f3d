@@ -774,19 +774,33 @@ final class AppStore: ObservableObject {
     }
 
     /// Registra un acquisto e scala il costo dalla liquidità dichiarata.
+    /// Se l'asset esiste già, somma quantità e costo invece di duplicare la carta.
     func registerPurchase(coin: Coin, amount: Double, costBasis: Double, date: Date, note: String) {
-        let position = Position(
-            coinID: coin.id,
-            symbol: coin.symbolUpper,
-            name: coin.name,
-            image: coin.image,
-            amount: amount,
-            costBasis: costBasis,
-            lastPrice: coin.currentPrice,
-            date: date,
-            note: note
-        )
-        positions.append(position)
+        if let index = positions.firstIndex(where: {
+            $0.symbol.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == coin.symbolUpper.uppercased()
+        }) {
+            positions[index].amount += amount
+            positions[index].costBasis += costBasis
+            if coin.currentPrice > 0 { positions[index].lastPrice = coin.currentPrice }
+            if date > positions[index].date { positions[index].date = date }
+            if !note.isEmpty, note != "Import CSV" {
+                let existing = positions[index].note
+                positions[index].note = existing.isEmpty ? note : existing + " · " + note
+            }
+        } else {
+            let position = Position(
+                coinID: coin.id,
+                symbol: coin.symbolUpper,
+                name: coin.name,
+                image: coin.image,
+                amount: amount,
+                costBasis: costBasis,
+                lastPrice: coin.currentPrice,
+                date: date,
+                note: note
+            )
+            positions.append(position)
+        }
         if costBasis > 0 {
             let label = note.isEmpty ? "Acquisto \(coin.symbolUpper)" : "Acquisto \(coin.symbolUpper) · \(note)"
             cashEntries.insert(CashEntry(amount: -costBasis, note: label), at: 0)
@@ -2232,13 +2246,10 @@ final class AppStore: ObservableObject {
         return rate > 0 ? amount / rate : amount
     }
 
-    /// Valute che puoi usare per pagare con la liquidità.
+    /// La carta liquidità ha un unico saldo, quindi si paga nella sua valuta:
+    /// non ha senso offrire tutte le valute per cui esiste un cambio.
     var liquidityCurrencies: [String] {
-        var codes = Set(fxRates.keys.map { $0.uppercased() })
-        codes.insert("USD")
-        codes.insert(Fmt.code.uppercased())
-        codes.insert(liquidityCode)
-        return codes.filter { !$0.isEmpty }.sorted()
+        return [liquidityCode]
     }
 
     // MARK: Budget per categoria

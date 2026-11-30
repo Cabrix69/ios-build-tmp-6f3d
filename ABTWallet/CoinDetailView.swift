@@ -398,6 +398,14 @@ struct AddPositionView: View {
         return editing == nil && totalCostUSD > 0.005 && totalCostUSD > store.cashBalance + 0.01
     }
 
+    /// Posizione già presente con lo stesso simbolo: l'acquisto si somma, non duplica.
+    private func mergedPosition(for coin: Coin) -> Position? {
+        let symbol = coin.symbolUpper.uppercased()
+        return store.positions.first {
+            $0.symbol.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == symbol
+        }
+    }
+
     private static func coinString(_ value: Double) -> String {
         if value >= 1000 { return String(format: "%.2f", value) }
         if value >= 1 { return String(format: "%.4f", value) }
@@ -561,6 +569,13 @@ struct AddPositionView: View {
                         summaryRow("Prezzo medio", Fmt.price(totalCostUSD / amount))
                     }
                     summaryRow("Liquidità disponibile", Fmt.fiat(store.cashBalance))
+                    if totalCostUSD > 0 {
+                        summaryRow("Dopo l'acquisto", Fmt.fiat(max(0, store.cashBalance - totalCostUSD)))
+                    }
+                    if editing == nil, amount > 0, let existing = mergedPosition(for: coin) {
+                        summaryRow("Nuova quantità", Fmt.amount(existing.amount + amount) + " " + coin.symbolUpper)
+                        summaryRow("Costo medio", Fmt.price((existing.costBasis + totalCostUSD) / (existing.amount + amount)))
+                    }
                 }
                 .padding(12)
                 .abtCard(radius: 14)
