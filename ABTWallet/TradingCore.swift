@@ -140,7 +140,7 @@ struct TradeInstrument: Identifiable, Hashable, Codable {
     var symbol: String { id }
 
     var exchange: TradeExchange? {
-        TradeExchanges.all.first { $0.id == exchangeID }
+        TradeExchanges.all.first(where: { $0.id == exchangeID })
     }
 
     var isYield: Bool { unit == "%" }
@@ -217,7 +217,7 @@ enum TradeExchanges {
     ]
 
     static func exchange(_ id: String) -> TradeExchange? {
-        all.first { $0.id == id }
+        all.first(where: { $0.id == id })
     }
 
     static func exchanges(in region: TradeRegion) -> [TradeExchange] {
@@ -359,28 +359,28 @@ enum TradeUniverse {
         // Materie prime
         item("XAUUSD", "Oro", .commodity, "CME", "USD", 2650, "Metallo prezioso per oncia", unit: "USD/oz"),
         item("XAGUSD", "Argento", .commodity, "CME", "USD", 31, "Metallo prezioso per oncia", unit: "USD/oz"),
-        item("CL", "Petrolio WTI", .commodity, "CME", "USD", 78, "Greggio americano per barile", unit: "USD/bbl", lot: 1000),
-        item("BRN", "Petrolio Brent", .commodity, "XLON", "USD", 82, "Greggio del Mare del Nord", unit: "USD/bbl", lot: 1000),
-        item("NG", "Gas naturale", .commodity, "CME", "USD", 2.9, "Henry Hub per MMBtu", unit: "USD/MMBtu", lot: 10000),
-        item("HG", "Rame", .commodity, "CME", "USD", 4.2, "Rame per libbra", unit: "USD/lb", lot: 25000),
-        item("ZC", "Mais", .commodity, "CME", "USD", 430, "Mais per bushel", unit: "cent/bu", lot: 5000),
-        item("ZW", "Frumento", .commodity, "CME", "USD", 570, "Frumento per bushel", unit: "cent/bu", lot: 5000),
-        item("ZS", "Soia", .commodity, "CME", "USD", 990, "Soia per bushel", unit: "cent/bu", lot: 5000),
-        item("KC", "Caffè", .commodity, "CME", "USD", 250, "Caffè arabica per libbra", unit: "cent/lb", lot: 37500),
-        item("CC", "Cacao", .commodity, "CME", "USD", 7200, "Cacao per tonnellata", unit: "USD/t", lot: 10),
-        item("SB", "Zucchero", .commodity, "CME", "USD", 21, "Zucchero per libbra", unit: "cent/lb", lot: 112000),
+        item("CL", "Petrolio WTI", .commodity, "CME", "USD", 78, "Greggio americano per barile", lot: 1000, unit: "USD/bbl"),
+        item("BRN", "Petrolio Brent", .commodity, "XLON", "USD", 82, "Greggio del Mare del Nord", lot: 1000, unit: "USD/bbl"),
+        item("NG", "Gas naturale", .commodity, "CME", "USD", 2.9, "Henry Hub per MMBtu", lot: 10000, unit: "USD/MMBtu"),
+        item("HG", "Rame", .commodity, "CME", "USD", 4.2, "Rame per libbra", lot: 25000, unit: "USD/lb"),
+        item("ZC", "Mais", .commodity, "CME", "USD", 430, "Mais per bushel", lot: 5000, unit: "cent/bu"),
+        item("ZW", "Frumento", .commodity, "CME", "USD", 570, "Frumento per bushel", lot: 5000, unit: "cent/bu"),
+        item("ZS", "Soia", .commodity, "CME", "USD", 990, "Soia per bushel", lot: 5000, unit: "cent/bu"),
+        item("KC", "Caffè", .commodity, "CME", "USD", 250, "Caffè arabica per libbra", lot: 37500, unit: "cent/lb"),
+        item("CC", "Cacao", .commodity, "CME", "USD", 7200, "Cacao per tonnellata", lot: 10, unit: "USD/t"),
+        item("SB", "Zucchero", .commodity, "CME", "USD", 21, "Zucchero per libbra", lot: 112000, unit: "cent/lb"),
 
         // Futures
-        item("ES", "E-mini S&P 500", .future, "CME", "USD", 6100, "Future sul S&P 500", unit: "pt", lot: 50),
-        item("NQ", "E-mini Nasdaq 100", .future, "CME", "USD", 21500, "Future sul Nasdaq 100", unit: "pt", lot: 20),
-        item("YM", "E-mini Dow", .future, "CME", "USD", 44500, "Future sul Dow Jones", unit: "pt", lot: 5),
-        item("RTY", "E-mini Russell", .future, "CME", "USD", 2350, "Future sul Russell 2000", unit: "pt", lot: 50),
-        item("FDAX", "DAX Future", .future, "XETR", "EUR", 19500, "Future sul DAX", unit: "pt", lot: 25),
-        item("FESX", "Euro Stoxx 50 Future", .future, "XETR", "EUR", 5000, "Future sull'Euro Stoxx 50", unit: "pt", lot: 50),
-        item("CLF", "WTI Future", .future, "CME", "USD", 78, "Future sul greggio WTI", unit: "USD/bbl", lot: 1000),
-        item("GC", "Gold Future", .future, "CME", "USD", 2650, "Future sull'oro", unit: "USD/oz", lot: 100),
-        item("ZB", "T-Bond Future", .future, "CME", "USD", 118, "Future sul trentennale USA", unit: "pt", lot: 1000),
-        item("6E", "Euro FX Future", .future, "CME", "USD", 1.09, "Future sull'euro", unit: "rate", lot: 125000),
+        item("ES", "E-mini S&P 500", .future, "CME", "USD", 6100, "Future sul S&P 500", lot: 50, unit: "pt"),
+        item("NQ", "E-mini Nasdaq 100", .future, "CME", "USD", 21500, "Future sul Nasdaq 100", lot: 20, unit: "pt"),
+        item("YM", "E-mini Dow", .future, "CME", "USD", 44500, "Future sul Dow Jones", lot: 5, unit: "pt"),
+        item("RTY", "E-mini Russell", .future, "CME", "USD", 2350, "Future sul Russell 2000", lot: 50, unit: "pt"),
+        item("FDAX", "DAX Future", .future, "XETR", "EUR", 19500, "Future sul DAX", lot: 25, unit: "pt"),
+        item("FESX", "Euro Stoxx 50 Future", .future, "XETR", "EUR", 5000, "Future sull'Euro Stoxx 50", lot: 50, unit: "pt"),
+        item("CLF", "WTI Future", .future, "CME", "USD", 78, "Future sul greggio WTI", lot: 1000, unit: "USD/bbl"),
+        item("GC", "Gold Future", .future, "CME", "USD", 2650, "Future sull'oro", lot: 100, unit: "USD/oz"),
+        item("ZB", "T-Bond Future", .future, "CME", "USD", 118, "Future sul trentennale USA", lot: 1000, unit: "pt"),
+        item("6E", "Euro FX Future", .future, "CME", "USD", 1.09, "Future sull'euro", lot: 125000, unit: "rate"),
 
         // Opzioni
         item("AAPL_C240", "Apple 240 Call", .option, "CBOE", "USD", 6.2, "Opzione call su Apple, scadenza 30 giorni", lot: 100, strike: 240, isCall: true),
@@ -400,7 +400,7 @@ enum TradeUniverse {
     }
 
     static func instrument(_ id: String) -> TradeInstrument? {
-        all.first { $0.id == id }
+        all.first(where: { $0.id == id })
     }
 
     static var indices: [TradeInstrument] { instruments(.index) }
@@ -590,12 +590,12 @@ final class TradingStore: ObservableObject {
     // MARK: Valori del conto
 
     func marketValue(of position: TradePosition) -> Double {
-        guard let instrument = TradeUniverse.instrument(position.instrumentID) else { return 0 }
+        guard let instrument = TradeUniverse.instrument(position.symbol) else { return 0 }
         return position.value(at: instrument.price())
     }
 
     func positionInstrument(_ position: TradePosition) -> TradeInstrument? {
-        TradeUniverse.instrument(position.instrumentID)
+        TradeUniverse.instrument(position.symbol)
     }
 
     var equityUSD: Double {
@@ -617,7 +617,7 @@ final class TradingStore: ObservableObject {
     }
 
     func position(for instrument: TradeInstrument) -> TradePosition? {
-        positions.first { $0.instrumentID == instrument.id }
+        positions.first(where: { $0.symbol == instrument.id })
     }
 
     func fee(for notional: Double) -> Double {
@@ -687,7 +687,7 @@ final class TradingStore: ObservableObject {
                 return TradeResult(ok: false, message: L10n.t("Liquidità insufficiente: servono \(displayValue(notionalUSD + commission)).", "Not enough cash: \(displayValue(notionalUSD + commission)) needed."))
             }
             cash -= notionalUSD + commission
-            if let index = positions.firstIndex(where: { $0.instrumentID == instrument.id }) {
+            if let index = positions.firstIndex(where: { $0.symbol == instrument.id }) {
                 let old = positions[index]
                 let totalQuantity = old.quantity + quantity
                 let weighted = (old.averagePrice * old.quantity + price * quantity) / max(0.000_000_1, totalQuantity)
@@ -706,7 +706,7 @@ final class TradingStore: ObservableObject {
                 ))
             }
         case .sell:
-            guard let index = positions.firstIndex(where: { $0.instrumentID == instrument.id }),
+            guard let index = positions.firstIndex(where: { $0.symbol == instrument.id }),
                   positions[index].quantity + 0.000_000_1 >= quantity else {
                 return TradeResult(ok: false, message: L10n.t("Non hai abbastanza \(instrument.id) da vendere.", "You don't hold enough \(instrument.id) to sell."))
             }
