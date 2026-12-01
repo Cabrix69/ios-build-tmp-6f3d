@@ -51,6 +51,17 @@ struct SettingsView: View {
     @State private var showLanguage = false
     @AppStorage("abt.globalRanking.enabled") private var globalRankingEnabled = false
 
+    private let accentPresets: [(String, UInt32)] = [
+        ("Lavanda", 0xAB9FF2),
+        ("Lime", 0xC6FF5E),
+        ("Menta", 0x3DDC97),
+        ("Corallo", 0xFF8A7A),
+        ("Oro", 0xFFD166),
+        ("Ghiaccio", 0x8FD8FF),
+        ("Magenta", 0xFF7AD9),
+        ("Grafite", 0x9C9CA8)
+    ]
+
     var body: some View {
         SheetShell(title: "Impostazioni", subtitle: "ABT Vault") {
             ScrollView {
@@ -64,7 +75,6 @@ struct SettingsView: View {
                     securityCard
                     ownerCard
                     appearanceCard
-                    AppIconCard()
                     preferencesCard
                     labCard
                     proCard
@@ -348,6 +358,37 @@ struct SettingsView: View {
                 .foregroundStyle(Palette.text)
             }
             .padding(.vertical, 10)
+
+            HStack(spacing: 10) {
+                ForEach(Array(accentPresets.enumerated()), id: \.offset) { _, preset in
+                    Button {
+                        store.setAccentColor(Color(hex: preset.1))
+                        Haptics.tap()
+                    } label: {
+                        Circle()
+                            .fill(Color(hex: preset.1))
+                            .frame(width: 26, height: 26)
+                            .overlay(
+                                Circle().strokeBorder(
+                                    Color.white.opacity(store.accentHex == preset.1 ? 0.95 : 0.18),
+                                    lineWidth: store.accentHex == preset.1 ? 2 : 1
+                                )
+                            )
+                            .overlay {
+                                if store.accentHex == preset.1 {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 10, weight: .black))
+                                        .foregroundStyle(Color(hex: 0x1B1B1F))
+                                }
+                            }
+                    }
+                    .buttonStyle(ABTPressableStyle())
+                    .accessibilityLabel(preset.0)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 10)
+
             divider
             VStack(alignment: .leading, spacing: 8) {
                 Text("Tema")

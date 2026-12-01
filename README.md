@@ -10,6 +10,14 @@ numeri e codici). La navigazione principale è una barra inferiore a cinque dest
 Portafoglio, Liquidità, Mercati, Carte e News. Colore di accento, tema e sfondo restano
 personalizzabili da Impostazioni → Aspetto.
 
+## Personalizzazione
+
+Lo **Studio del profilo** raccoglie cornici per l'avatar, sfondi, stili del nome
+(anche animati: cromo, ologramma, fuoco, scintilla) e titoli, compreso un titolo
+liberamente scrivibile. I cosmetici si sbloccano con i traguardi del profilo;
+l'account owner li ha tutti disponibili. In Impostazioni → Aspetto si scelgono
+accento, tema e sfondo dell'interfaccia.
+
 ## ABT Lab
 
 **250 funzioni** in **25 gruppi**: **100 Free** in 10 gruppi e **150 Pro** in 15 gruppi.

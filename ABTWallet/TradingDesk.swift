@@ -238,6 +238,7 @@ struct TradingDeskView: View {
         .background(Palette.screenGradient.ignoresSafeArea())
         .sheet(isPresented: $showDeposit) {
             TradeDepositSheet()
+                .environmentObject(AppStore.shared)
         }
         .task {
             trading.refreshOpenOrders()
@@ -1145,9 +1146,6 @@ struct TradePortfolioView: View {
                         .background(Palette.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(ABTPressableStyle())
-                .sheet(isPresented: $showDeposit) {
-                    TradeDepositSheet()
-                }
 
                 if trading.positions.isEmpty {
                     Text(trading.needsFunding
@@ -1189,6 +1187,10 @@ struct TradePortfolioView: View {
             .padding(.bottom, 30)
         }
         .background(Palette.screenGradient.ignoresSafeArea())
+        .sheet(isPresented: $showDeposit) {
+            TradeDepositSheet()
+                .environmentObject(AppStore.shared)
+        }
         .navigationTitle(L10n.t("Portafoglio trading", "Trading portfolio"))
         .navigationBarTitleDisplayMode(.inline)
     }
