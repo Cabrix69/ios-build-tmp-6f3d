@@ -248,7 +248,7 @@ struct SettingsView: View {
                             .foregroundStyle(Palette.textSecondary)
                             .lineLimit(1)
                     }
-                    Text("Profilo creato il " + Fmt.dateGroup(store.profile.createdAt))
+                    Text(L10n.t("Profilo creato il", "Profile created on") + " " + Fmt.mediumDate(store.profile.createdAt))
                         .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }

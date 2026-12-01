@@ -109,6 +109,19 @@ extension Color {
         return Color(hue: Double(h), saturation: Double(s), brightness: Double(max(0, b - CGFloat(amount))), opacity: Double(a))
     }
 
+    /// Nero o bianco, quello che si legge meglio sopra questo colore:
+    /// serve per i pulsanti pieni, ora che l'accento è un lavanda chiaro.
+    var readableInk: Color {
+        let ui = UIColor(self)
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
+        guard ui.getRed(&r, green: &g, blue: &b, alpha: &a) else { return .white }
+        let luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        return luminance > 0.42 ? Color(hex: 0x1B1B1F) : .white
+    }
+
     var hexRGB: UInt32 {
         let ui = UIColor(self)
         var r: CGFloat = 0
@@ -258,6 +271,14 @@ enum Fmt {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US")
         f.dateFormat = "d MMM yyyy"
+        return f.string(from: date)
+    }
+
+    /// Data leggibile per il profilo: segue la lingua del dispositivo.
+    static func mediumDate(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .none
         return f.string(from: date)
     }
 

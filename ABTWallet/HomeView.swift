@@ -24,31 +24,31 @@ struct MainTabView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .bottom) {
-                VStack(spacing: 0) {
-                    topBar
-                    Group {
-                        if tab == 0 {
-                            HomeTab(
-                                onFunding: { showFunding = true },
-                                onAddPosition: { showAddPosition = true },
-                                onMarkets: { showMarkets = true },
-                                onConverter: { showConverter = true }
-                            )
-                        } else if tab == 1 {
-                            CashTab()
-                        } else if tab == 2 {
-                            NewsTab()
-                        } else if tab == 4 {
-                            TradingDeskView()
-                        } else {
-                            WalletCardsView()
-                        }
+            VStack(spacing: 0) {
+                topBar
+                Group {
+                    if tab == 0 {
+                        HomeTab(
+                            onFunding: { showFunding = true },
+                            onAddPosition: { showAddPosition = true },
+                            onMarkets: { showMarkets = true },
+                            onConverter: { showConverter = true }
+                        )
+                    } else if tab == 1 {
+                        CashTab()
+                    } else if tab == 2 {
+                        NewsTab()
+                    } else if tab == 4 {
+                        TradingDeskView()
+                    } else {
+                        WalletCardsView()
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, 96)
                 }
-
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            // La barra vive nell'area sicura: non finisce mai sotto l'home
+            // indicator e le liste ricevono da sole lo spazio giusto in fondo.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 bottomBar
             }
             .abtScreen()
@@ -251,7 +251,7 @@ struct MainTabView: View {
         .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 1))
         .shadow(color: Color.black.opacity(0.35), radius: 22, y: 12)
         .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        .padding(.bottom, 6)
     }
 
     private func openSettings() {

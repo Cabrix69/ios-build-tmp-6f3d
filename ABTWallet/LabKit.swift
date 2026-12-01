@@ -445,7 +445,7 @@ struct LabButton: View {
                 }
                 Text(title).font(.pro(14, .semibold))
             }
-            .foregroundStyle(Color.white)
+            .foregroundStyle(tint.readableInk)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .background(
