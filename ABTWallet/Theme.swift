@@ -71,7 +71,7 @@ enum Palette {
     static var accentDim: Color { ThemeConfig.accentDim }
     static var text: Color { ThemeConfig.isLight ? Color(hex: 0x1B1B1F) : Color(hex: 0xFFFFFF) }
     static var textSecondary: Color { ThemeConfig.isLight ? Color(hex: 0x5E586F) : Color(hex: 0x9C9CA8) }
-    static var textTertiary: Color { ThemeConfig.isLight ? Color(hex: 0x8C86A0) : Color(hex: 0x6C6C78) }
+    static var textTertiary: Color { ThemeConfig.isLight ? Color(hex: 0x6F6980) : Color(hex: 0x8A8A96) }
     static let positive = Color(hex: 0x3DDC97)
     static let negative = Color(hex: 0xFF6B7A)
 
