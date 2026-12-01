@@ -897,7 +897,7 @@ struct TradeInstrumentView: View {
                 }
             }
             .font(.pro(15, .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Palette.accent.readableInk)
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity)

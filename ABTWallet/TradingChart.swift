@@ -461,7 +461,7 @@ struct TradingChartView: View {
             HStack {
                 Text(TradeFmt.num(candle.close, candle.close >= 100 ? 2 : 4))
                     .font(.pro(8, .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.accent.readableInk)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
                     .background(Palette.accent, in: RoundedRectangle(cornerRadius: 4, style: .continuous))

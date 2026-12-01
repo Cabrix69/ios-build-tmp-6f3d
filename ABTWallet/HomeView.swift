@@ -247,7 +247,7 @@ struct MainTabView: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 7)
         .background(.ultraThinMaterial, in: Capsule())
-        .background(Palette.card.opacity(0.55), in: Capsule())
+        .background(Palette.card.opacity(0.82), in: Capsule())
         .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 1))
         .shadow(color: Color.black.opacity(0.35), radius: 22, y: 12)
         .padding(.horizontal, 16)

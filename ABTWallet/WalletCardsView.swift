@@ -248,7 +248,7 @@ struct WalletCardsView: View {
                             Text(L10n.t("Preferiti"))
                                 .font(.pro(11, .semibold))
                         }
-                        .foregroundStyle(onlyFavorites ? .white : Palette.textSecondary)
+                        .foregroundStyle(onlyFavorites ? Palette.accent.readableInk : Palette.textSecondary)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 7)
                         .background(onlyFavorites ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.cardAlt), in: Capsule())

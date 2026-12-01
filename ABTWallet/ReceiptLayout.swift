@@ -805,7 +805,7 @@ struct ReceiptDocumentView: View {
             Text(title)
         }
         .font(.pro(13, .semibold))
-        .foregroundStyle(filled ? .white : Palette.text)
+        .foregroundStyle(filled ? Palette.accent.readableInk : Palette.text)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .background(filled ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.cardAlt), in: Capsule())

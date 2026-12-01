@@ -2,6 +2,14 @@
 
 Portafoglio iOS con pagamenti simulati, mercati, AI e un laboratorio di funzioni locali.
 
+## Interfaccia
+
+Il linguaggio visivo segue le wallet professionali: fondo grafite, superfici piatte
+con bordi sottili, un solo accento lavanda e la famiglia **Inter** (JetBrains Mono per
+numeri e codici). La navigazione principale è una barra inferiore a cinque destinazioni:
+Portafoglio, Liquidità, Mercati, Carte e News. Colore di accento, tema e sfondo restano
+personalizzabili da Impostazioni → Aspetto.
+
 ## ABT Lab
 
 **250 funzioni** in **25 gruppi**: **100 Free** in 10 gruppi e **150 Pro** in 15 gruppi.
