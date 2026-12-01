@@ -26,7 +26,7 @@ struct AlertsView: View {
                     moveAlertCard
                     moveAlertList
                     Text("Gli avvisi vengono controllati ogni 60 secondi con l'app aperta e circa ogni 15 minuti in background, quando iOS concede il refresh.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 18)
@@ -43,7 +43,7 @@ struct AlertsView: View {
     private var addCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Nuovo avviso")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.pro(15, .semibold))
                 .foregroundStyle(Palette.text)
 
             Menu {
@@ -58,11 +58,11 @@ struct AlertsView: View {
                 HStack {
                     CoinBadge(symbol: selected?.symbol ?? "?", imageURL: selected?.image ?? "", size: 28)
                     Text(selected?.symbolUpper ?? "Scegli coin")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.pro(10, .bold))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 12)
@@ -72,11 +72,11 @@ struct AlertsView: View {
 
             HStack(spacing: 8) {
                 Text(Fmt.symbol(for: Fmt.code))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.pro(16, .semibold))
                     .foregroundStyle(Palette.textSecondary)
                 TextField("", text: $targetText, prompt: Text("prezzo soglia").foregroundStyle(Palette.textTertiary))
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.pro(16, .semibold))
                     .foregroundStyle(Palette.text)
             }
             .padding(.horizontal, 12)
@@ -92,7 +92,7 @@ struct AlertsView: View {
                             Haptics.tap()
                         } label: {
                             Text((delta > 0 ? "+" : "") + "\(Int(delta * 100))%")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.pro(10, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
@@ -133,32 +133,32 @@ struct AlertsView: View {
                     NotificationService.shared.requestPermission()
                     NotificationService.shared.notify(
                         title: "Notifica di prova",
-                        body: "Gli avvisi di ABT Wallet funzionano su questo dispositivo."
+                        body: "Gli avvisi di ABT Vault funzionano su questo dispositivo."
                     )
                     Haptics.success()
                 }
-                .font(.system(size: 11, weight: .semibold))
+                .font(.pro(11, .semibold))
                 .foregroundStyle(Palette.accentBright)
             }
             if store.priceAlerts.isEmpty {
                 Text("Nessun avviso impostato.")
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.vertical, 8)
             } else {
                 ForEach(store.priceAlerts) { alert in
                     HStack(spacing: 10) {
                         Image(systemName: alert.above ? "arrow.up.right" : "arrow.down.right")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.pro(11, .bold))
                             .foregroundStyle(alert.above ? Palette.positive : Palette.negative)
                             .frame(width: 30, height: 30)
                             .background(Palette.cardAlt, in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(alert.symbol + (alert.above ? " sopra " : " sotto ") + Fmt.price(alert.targetUSD))
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.pro(13, .medium))
                                 .foregroundStyle(Palette.text)
                             Text(alert.enabled ? "Attivo" : "Scattato")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
@@ -172,7 +172,7 @@ struct AlertsView: View {
                             store.removeAlert(alert.id)
                         } label: {
                             Image(systemName: "trash")
-                                .font(.system(size: 12))
+                                .font(.pro(12, .regular))
                                 .foregroundStyle(Palette.negative)
                         }
                     }
@@ -186,10 +186,10 @@ struct AlertsView: View {
     private var moveAlertCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Avviso di movimento")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.pro(15, .semibold))
                 .foregroundStyle(Palette.text)
             Text("Notifica quando un asset si muove di una percentuale in 24 ore.")
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textTertiary)
 
             Menu {
@@ -204,11 +204,11 @@ struct AlertsView: View {
                 HStack {
                     CoinBadge(symbol: selected?.symbol ?? "?", imageURL: selected?.image ?? "", size: 28)
                     Text(selected?.symbolUpper ?? "Scegli coin")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.pro(10, .bold))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 12)
@@ -219,10 +219,10 @@ struct AlertsView: View {
             HStack(spacing: 8) {
                 TextField("", text: $movePercentText, prompt: Text("5").foregroundStyle(Palette.textTertiary))
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.pro(16, .semibold))
                     .foregroundStyle(Palette.text)
                 Text("% in 24h")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
             }
             .padding(.horizontal, 12)
@@ -249,22 +249,22 @@ struct AlertsView: View {
             SectionHeader(title: "Movimenti attivi")
             if store.moveAlerts.isEmpty {
                 Text("Nessun avviso di movimento.")
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
             } else {
                 ForEach(store.moveAlerts) { alert in
                     HStack(spacing: 10) {
                         Image(systemName: "bolt.fill")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.pro(11, .bold))
                             .foregroundStyle(Palette.accentBright)
                             .frame(width: 30, height: 30)
                             .background(Palette.cardAlt, in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(alert.symbol + " · " + String(format: "%.1f%%", alert.percent) + " in 24h")
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.pro(13, .medium))
                                 .foregroundStyle(Palette.text)
                             Text(alert.enabled ? "Attivo" : "Scattato")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
@@ -272,7 +272,7 @@ struct AlertsView: View {
                             store.removeMoveAlert(alert.id)
                         } label: {
                             Image(systemName: "trash")
-                                .font(.system(size: 12))
+                                .font(.pro(12, .regular))
                                 .foregroundStyle(Palette.negative)
                         }
                     }

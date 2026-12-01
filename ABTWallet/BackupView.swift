@@ -44,7 +44,7 @@ enum BackupError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidFile: return "Il file non è un backup di ABT Wallet."
+        case .invalidFile: return "Il file non è un backup di ABT Vault."
         case .wrongPassword: return "Password errata o backup danneggiato."
         case .corrupted: return "Backup illeggibile."
         }
@@ -216,7 +216,7 @@ struct BackupView: View {
                     Text(mode == .export
                          ? "Crea un file cifrato con AES-256 che contiene profilo, posizioni, liquidità, pagamenti, conversioni e impostazioni. Serve la password per riaprirlo."
                          : "Scegli un file di backup e inserisci la password con cui è stato creato.")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -246,7 +246,7 @@ struct BackupView: View {
                     }
 
                     Text("La password non viene salvata e non può essere recuperata: senza di essa il backup resta illeggibile.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 20)
@@ -273,10 +273,10 @@ struct BackupView: View {
     private func secureField(_ title: String, _ text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             SecureField("", text: text, prompt: Text("almeno 6 caratteri").foregroundStyle(Palette.textTertiary))
-                .font(.system(size: 15))
+                .font(.pro(15, .regular))
                 .foregroundStyle(Palette.text)
                 .textContentType(.newPassword)
                 .padding(.horizontal, 14)

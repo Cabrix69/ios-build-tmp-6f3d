@@ -284,7 +284,7 @@ struct ProHubView: View {
             Text("Fonti e licenze")
                 .font(.pro(11, .semibold))
                 .foregroundStyle(Palette.text)
-            Text("BIN: bin-list-data (CC-BY-4.0) · Icone crypto: cryptocurrency-icons (MIT) · Font: IBM Plex e JetBrains Mono (OFL) · Bandiere: flagcdn.")
+            Text("BIN: bin-list-data (CC-BY-4.0) · Icone crypto: cryptocurrency-icons (MIT) · Font: Inter, IBM Plex e JetBrains Mono (OFL) · Bandiere: flagcdn.")
                 .font(.pro(9.5))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -340,7 +340,7 @@ struct ProToolRow: View {
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
                     .fill(tint.opacity(0.16))
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.pro(15, .semibold))
                     .foregroundStyle(tint)
             }
             .frame(width: 34, height: 34)
@@ -364,7 +364,7 @@ struct ProToolRow: View {
                     .background(tint.opacity(0.14), in: Capsule())
             }
             Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .bold))
+                .font(.pro(10, .bold))
                 .foregroundStyle(Palette.textTertiary)
         }
         .padding(.horizontal, 12)

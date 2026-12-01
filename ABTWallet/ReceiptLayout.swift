@@ -243,7 +243,7 @@ struct ReceiptData: Identifiable, Hashable {
         lines.append(label(L10n.t("ID transazione"), String(transactionID.prefix(24)), width))
         if !note.isEmpty { lines.append(label(L10n.t("Nota"), note, width)) }
         lines.append(thin)
-        lines.append(center(L10n.t("Documento generato localmente da ABT Wallet"), width))
+        lines.append(center(L10n.t("Documento generato localmente da ABT Vault"), width))
         lines.append(center(L10n.t("Nessun dato lascia il dispositivo"), width))
         lines.append(center(L10n.t("Grazie"), width))
         lines.append(thick)
@@ -256,8 +256,8 @@ struct ReceiptData: Identifiable, Hashable {
         let page = CGRect(x: 0, y: 0, width: 595, height: 842)
         let format = UIGraphicsPDFRendererFormat()
         format.documentInfo = [
-            kCGPDFContextTitle as String: "ABT Wallet · " + L10n.t("Ricevuta") + " " + number,
-            kCGPDFContextAuthor as String: "ABT Wallet"
+            kCGPDFContextTitle as String: "ABT Vault · " + L10n.t("Ricevuta") + " " + number,
+            kCGPDFContextAuthor as String: "ABT Vault"
         ]
         let renderer = UIGraphicsPDFRenderer(bounds: page, format: format)
         let ink = UIColor(red: 0.06, green: 0.08, blue: 0.11, alpha: 1)
@@ -432,7 +432,7 @@ struct ReceiptData: Identifiable, Hashable {
             // Piede
             let footerY = page.height - 86
             rule(footerY)
-            draw(L10n.t("Documento generato localmente da ABT Wallet · nessun dato lascia il dispositivo"), margin, footerY + 12, 9, .regular, muted, width: contentWidth)
+            draw(L10n.t("Documento generato localmente da ABT Vault · nessun dato lascia il dispositivo"), margin, footerY + 12, 9, .regular, muted, width: contentWidth)
             draw(L10n.t("Documento non fiscale") + " · " + L10n.t("Grazie"), margin, footerY + 28, 9, .medium, ink, width: contentWidth)
             draw(number, page.width - margin - 160, footerY + 12, 8, .regular, muted, align: .right, width: 160)
             draw("ABT / " + authCode, page.width - margin - 160, footerY + 28, 8, .semibold, muted, align: .right, width: 160)
@@ -493,7 +493,7 @@ struct ReceiptDocumentView: View {
             paymentBlock
             if !receipt.note.isEmpty {
                 Text(receipt.note)
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -512,24 +512,24 @@ struct ReceiptDocumentView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("ABT WALLET")
-                    .font(.system(size: 15, weight: .heavy))
+                    .font(.pro(15, .heavy))
                     .tracking(1.2)
                     .foregroundStyle(ink)
                 Text(L10n.t("Ricevuta di pagamento").uppercased())
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.pro(8, .semibold))
                     .tracking(1)
                     .foregroundStyle(muted)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(receipt.number)
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .font(.proMono(9, .bold))
                     .foregroundStyle(ink)
                 Text(receipt.dateText + " · " + receipt.timeText)
-                    .font(.system(size: 8, design: .monospaced))
+                    .font(.proMono(8, .regular))
                     .foregroundStyle(muted)
                 Text(L10n.t(receipt.status))
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.pro(8, .bold))
                     .foregroundStyle(Color(hex: 0x0E9F6E))
             }
         }
@@ -538,22 +538,22 @@ struct ReceiptDocumentView: View {
     private var merchantBlock: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: MerchantCategory.detect(receipt.merchant).icon)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.pro(18, .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 42, height: 42)
                 .background(ink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(receipt.merchant)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.pro(16, .bold))
                     .foregroundStyle(ink)
                     .lineLimit(2)
                 Text(receipt.category.uppercased())
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.pro(8, .semibold))
                     .tracking(0.8)
                     .foregroundStyle(muted)
                 if !receipt.address.isEmpty {
                     Text(receipt.address)
-                        .font(.system(size: 9))
+                        .font(.pro(9, .regular))
                         .foregroundStyle(muted)
                         .lineLimit(1)
                 }
@@ -561,7 +561,7 @@ struct ReceiptDocumentView: View {
                     Text([receipt.phone, receipt.vat.isEmpty ? "" : L10n.t("P. IVA") + " " + receipt.vat]
                         .filter { !$0.isEmpty }
                         .joined(separator: " · "))
-                        .font(.system(size: 9))
+                        .font(.pro(9, .regular))
                         .foregroundStyle(muted)
                         .lineLimit(1)
                 }
@@ -586,12 +586,12 @@ struct ReceiptDocumentView: View {
     private func metaRow(_ title: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text(title.uppercased())
-                .font(.system(size: 8, weight: .semibold))
+                .font(.pro(8, .semibold))
                 .tracking(0.6)
                 .foregroundStyle(muted)
                 .frame(width: 104, alignment: .leading)
             Text(value)
-                .font(.system(size: 9, weight: .medium, design: .monospaced))
+                .font(.proMono(9, .medium))
                 .foregroundStyle(ink)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -609,7 +609,7 @@ struct ReceiptDocumentView: View {
                 Text(L10n.t("Prezzo").uppercased()).frame(width: 58, alignment: .trailing)
                 Text(L10n.t("Totale").uppercased()).frame(width: 58, alignment: .trailing)
             }
-            .font(.system(size: 7, weight: .bold))
+            .font(.pro(7, .bold))
             .tracking(0.6)
             .foregroundStyle(muted)
             .padding(.bottom, 6)
@@ -619,20 +619,20 @@ struct ReceiptDocumentView: View {
             ForEach(rows) { item in
                 HStack(spacing: 6) {
                     Text(item.name)
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.pro(10, .medium))
                         .foregroundStyle(ink)
                         .lineLimit(2)
                     Spacer(minLength: 4)
                     Text(ReceiptData.quantity(item.quantity))
-                        .font(.system(size: 9, design: .monospaced))
+                        .font(.proMono(9, .regular))
                         .foregroundStyle(muted)
                         .frame(width: 30, alignment: .trailing)
                     Text(ReceiptData.money(item.unitPrice, code: receipt.currency))
-                        .font(.system(size: 9, design: .monospaced))
+                        .font(.proMono(9, .regular))
                         .foregroundStyle(muted)
                         .frame(width: 58, alignment: .trailing)
                     Text(ReceiptData.money(item.total, code: receipt.currency))
-                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                        .font(.proMono(9, .semibold))
                         .foregroundStyle(ink)
                         .frame(width: 58, alignment: .trailing)
                 }
@@ -663,12 +663,12 @@ struct ReceiptDocumentView: View {
 
             HStack {
                 Text(L10n.t("Totale").uppercased())
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.pro(10, .bold))
                     .tracking(0.8)
                     .foregroundStyle(.white)
                 Spacer()
                 Text(ReceiptData.money(receipt.total, code: receipt.currency))
-                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .font(.pro(15, .heavy))
                     .foregroundStyle(.white)
                     .monospacedDigit()
             }
@@ -682,11 +682,11 @@ struct ReceiptDocumentView: View {
     private func totalRow(_ title: String, _ value: Double) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(muted)
             Spacer()
             Text(ReceiptData.money(value, code: receipt.currency))
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .font(.proMono(10, .semibold))
                 .foregroundStyle(ink)
         }
     }
@@ -694,17 +694,17 @@ struct ReceiptDocumentView: View {
     private var paymentBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L10n.t("Pagato con").uppercased())
-                .font(.system(size: 8, weight: .bold))
+                .font(.pro(8, .bold))
                 .tracking(0.9)
                 .foregroundStyle(muted)
 
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(receipt.cardBrand)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.pro(11, .semibold))
                         .foregroundStyle(ink)
                     Text(receipt.last4.isEmpty ? "••••" : "•••• " + receipt.last4)
-                        .font(.system(size: 9, design: .monospaced))
+                        .font(.proMono(9, .regular))
                         .foregroundStyle(muted)
                 }
                 Spacer()
@@ -737,12 +737,12 @@ struct ReceiptDocumentView: View {
     private var footer: some View {
         VStack(spacing: 3) {
             dashed
-            Text(L10n.t("Documento generato localmente da ABT Wallet · nessun dato lascia il dispositivo"))
-                .font(.system(size: 8))
+            Text(L10n.t("Documento generato localmente da ABT Vault · nessun dato lascia il dispositivo"))
+                .font(.pro(8, .regular))
                 .foregroundStyle(muted)
                 .multilineTextAlignment(.center)
             Text(L10n.t("Documento non fiscale") + " · " + L10n.t("Grazie"))
-                .font(.system(size: 8, weight: .semibold))
+                .font(.pro(8, .semibold))
                 .foregroundStyle(ink)
                 .multilineTextAlignment(.center)
         }
@@ -792,7 +792,7 @@ struct ReceiptDocumentView: View {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
                     Text(copied ? L10n.t("Copiato") : L10n.t("Copia testo"))
                 }
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(copied ? Palette.positive : Palette.accentBright)
             }
             .buttonStyle(ABTPressableStyle())
@@ -804,7 +804,7 @@ struct ReceiptDocumentView: View {
             Image(systemName: icon)
             Text(title)
         }
-        .font(.system(size: 13, weight: .semibold))
+        .font(.pro(13, .semibold))
         .foregroundStyle(filled ? .white : Palette.text)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)

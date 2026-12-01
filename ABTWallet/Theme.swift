@@ -5,7 +5,7 @@ import CoreHaptics
 // MARK: - Theme
 
 enum ThemeConfig {
-    static let defaultAccent: UInt32 = 0x2E7BFF
+    static let defaultAccent: UInt32 = 0xAB9FF2
     static var accentHex: UInt32 = defaultAccent
     static var pureBlack = false
     static var mode = 0 // 0 scuro, 1 nero, 2 chiaro
@@ -24,7 +24,7 @@ enum ThemeConfig {
     static var accentDim: Color { accent.opacity(0.20) }
     static var accentGradient: LinearGradient {
         LinearGradient(
-            colors: [accent.darkened(0.28), accent, accent.lightened(0.52)],
+            colors: [accent.lightened(0.22), accent, accent.darkened(0.12)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -32,20 +32,20 @@ enum ThemeConfig {
     static var screenGradient: LinearGradient {
         if mode == 2 {
             return LinearGradient(
-                colors: [Color(hex: 0xFFFFFF), Color(hex: 0xF4F6FB), Color(hex: 0xE9EEF7)],
+                colors: [Color(hex: 0xFFFFFF), Color(hex: 0xF7F5FF), Color(hex: 0xEFEBFB)],
                 startPoint: .top,
                 endPoint: .bottom
             )
         }
         if pureBlack {
             return LinearGradient(
-                colors: [Color(hex: 0x0A0A0A), Color.black, Color.black],
+                colors: [Color(hex: 0x0B0B0D), Color.black, Color.black],
                 startPoint: .top,
                 endPoint: .bottom
             )
         }
         return LinearGradient(
-            colors: [Color(hex: 0x0A1226), Color(hex: 0x050810), Color(hex: 0x03060E)],
+            colors: [Color(hex: 0x14141A), Color(hex: 0x0E0E12), Color(hex: 0x0A0A0D)],
             startPoint: .top,
             endPoint: .bottom
         )
@@ -56,24 +56,24 @@ enum ThemeConfig {
 
 enum Palette {
     static var bg: Color {
-        if ThemeConfig.isLight { return Color(hex: 0xF4F6FB) }
-        return ThemeConfig.pureBlack ? Color.black : Color(hex: 0x050810)
+        if ThemeConfig.isLight { return Color(hex: 0xF7F5FF) }
+        return ThemeConfig.pureBlack ? Color.black : Color(hex: 0x0E0E12)
     }
     static var bgDeep: Color {
-        if ThemeConfig.isLight { return Color(hex: 0xE9EEF7) }
-        return ThemeConfig.pureBlack ? Color.black : Color(hex: 0x03050B)
+        if ThemeConfig.isLight { return Color(hex: 0xEFEBFB) }
+        return ThemeConfig.pureBlack ? Color.black : Color(hex: 0x08080B)
     }
-    static var card: Color { ThemeConfig.isLight ? Color.white : Color(hex: 0x0F1729) }
-    static var cardAlt: Color { ThemeConfig.isLight ? Color(hex: 0xEEF2F9) : Color(hex: 0x16203C) }
-    static var stroke: Color { ThemeConfig.accent.opacity(ThemeConfig.isLight ? 0.16 : 0.20) }
+    static var card: Color { ThemeConfig.isLight ? Color.white : Color(hex: 0x1B1B1F) }
+    static var cardAlt: Color { ThemeConfig.isLight ? Color(hex: 0xEFEBFB) : Color(hex: 0x24242B) }
+    static var stroke: Color { ThemeConfig.isLight ? Color.black.opacity(0.08) : Color.white.opacity(0.08) }
     static var accent: Color { ThemeConfig.accent }
     static var accentBright: Color { ThemeConfig.accentBright }
     static var accentDim: Color { ThemeConfig.accentDim }
-    static var text: Color { ThemeConfig.isLight ? Color(hex: 0x0B1324) : Color(hex: 0xF4F7FF) }
-    static var textSecondary: Color { ThemeConfig.isLight ? Color(hex: 0x55617A) : Color(hex: 0x8C9AB5) }
-    static var textTertiary: Color { ThemeConfig.isLight ? Color(hex: 0x8792A6) : Color(hex: 0x6A7891) }
-    static let positive = Color(hex: 0x3CE0A0)
-    static let negative = Color(hex: 0xFF6B83)
+    static var text: Color { ThemeConfig.isLight ? Color(hex: 0x1B1B1F) : Color(hex: 0xFFFFFF) }
+    static var textSecondary: Color { ThemeConfig.isLight ? Color(hex: 0x5E586F) : Color(hex: 0x9C9CA8) }
+    static var textTertiary: Color { ThemeConfig.isLight ? Color(hex: 0x8C86A0) : Color(hex: 0x6C6C78) }
+    static let positive = Color(hex: 0x3DDC97)
+    static let negative = Color(hex: 0xFF6B7A)
 
     static var accentGradient: LinearGradient { ThemeConfig.accentGradient }
     static var screenGradient: LinearGradient { ThemeConfig.screenGradient }
@@ -282,27 +282,27 @@ enum Fmt {
 struct ABTPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(Color.white)
+            .font(.pro(16, .semibold))
+            .foregroundStyle(Color(hex: 0x1B1B1F))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .background(Palette.accentGradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .shadow(color: Palette.accent.opacity(configuration.isPressed ? 0.1 : 0.3), radius: 16, y: 8)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .scaleEffect(configuration.isPressed ? 0.99 : 1)
+            .background(Palette.accentGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .shadow(color: Palette.accent.opacity(configuration.isPressed ? 0.08 : 0.22), radius: 14, y: 6)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .scaleEffect(configuration.isPressed ? 0.995 : 1)
     }
 }
 
 struct ABTSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 16, weight: .semibold))
+            .font(.pro(16, .semibold))
             .foregroundStyle(Palette.text)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .stroke(Palette.stroke, lineWidth: 1)
             )
             .opacity(configuration.isPressed ? 0.8 : 1)
@@ -316,46 +316,18 @@ struct ABTPressableStyle: ButtonStyle {
 }
 
 extension View {
-    func abtCard(radius: CGFloat = 22) -> some View {
+    func abtCard(radius: CGFloat = 24) -> some View {
+        // Superficie opaca e pulita come nelle wallet professionali: niente
+        // vetro annidato, solo un bordo sottile e un'ombra molto morbida.
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return self
-            .background {
-                // Liquid Glass da solo, su iOS 26, può schiarire molto la superficie.
-                // Lo scrim scuro sta sopra il vetro ma sotto il contenuto: il vetro
-                // resta visibile ai bordi e il testo mantiene il contrasto.
-                ZStack {
-                    Color.clear.abtGlass(shape)
-                    shape
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Palette.card.opacity(ThemeConfig.isLight ? 0.98 : 0.94),
-                                    Palette.card.opacity(ThemeConfig.isLight ? 0.94 : 0.72)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .shadow(
-                            color: Color.black.opacity(ThemeConfig.isLight ? 0.07 : 0.30),
-                            radius: 14,
-                            x: 0,
-                            y: 10
-                        )
-                }
-            }
-            .overlay(
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(ThemeConfig.isLight ? 0.85 : 0.16),
-                            Palette.stroke.opacity(0.85)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
+            .background(shape.fill(Palette.card))
+            .overlay(shape.strokeBorder(Palette.stroke, lineWidth: 1))
+            .shadow(
+                color: Color.black.opacity(ThemeConfig.isLight ? 0.05 : 0.26),
+                radius: 18,
+                x: 0,
+                y: 10
             )
     }
 
@@ -422,12 +394,13 @@ struct SectionHeader: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(L10n.t(title))
-                .font(.pro(19, .bold))
-                .foregroundStyle(Palette.text)
+                            Text(L10n.t(title))
+                    .font(.pro(20, .bold))
+                    .tracking(-0.3)
+                    .foregroundStyle(Palette.text)
             if action != nil {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.pro(12, .bold))
                     .foregroundStyle(Palette.textSecondary)
             }
             Spacer()
@@ -444,11 +417,11 @@ struct RoundIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.pro(14, .semibold))
                 .foregroundStyle(Palette.text)
-                .frame(width: 40, height: 40)
-                .abtGlass(Circle(), interactive: true)
-                .overlay(Circle().strokeBorder(Palette.stroke.opacity(0.55), lineWidth: 1))
+                .frame(width: 38, height: 38)
+                .background(Palette.card, in: Circle())
+                .overlay(Circle().strokeBorder(Palette.stroke, lineWidth: 1))
         }
         .buttonStyle(ABTPressableStyle())
     }
@@ -458,13 +431,19 @@ struct ABTLogoMark: View {
     var size: CGFloat = 34
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
-            .fill(Palette.accentGradient)
+        RoundedRectangle(cornerRadius: size * 0.29, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [Color(hex: 0xD9D3FF), Palette.accent, Color(hex: 0x8F80E8)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
             .frame(width: size, height: size)
             .overlay(
                 Text("A")
-                    .font(.system(size: size * 0.52, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
+                    .font(.custom("Inter-Bold", size: size * 0.52))
+                    .foregroundStyle(Color(hex: 0x1B1B1F))
             )
     }
 }
@@ -565,17 +544,17 @@ struct InlineBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: kind.icon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.pro(13, .semibold))
                 .foregroundStyle(kind.color)
                 .padding(.top, 1)
             Text(message)
-                .font(.system(size: 12))
+                .font(.pro(12, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if let actionTitle = actionTitle, let action = action {
                 Button(actionTitle, action: action)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(kind.color)
             }
         }
@@ -597,11 +576,12 @@ struct SheetShell<Content: View>: View {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(L10n.t(title))
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.pro(22, .bold))
+                        .tracking(-0.4)
                         .foregroundStyle(Palette.text)
                     if let subtitle = subtitle {
                         Text(L10n.t(subtitle))
-                            .font(.system(size: 12))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                     }
                 }
@@ -610,7 +590,7 @@ struct SheetShell<Content: View>: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.pro(12, .bold))
                         .foregroundStyle(Palette.textSecondary)
                         .frame(width: 32, height: 32)
                         .abtGlass(Circle(), interactive: true)
@@ -634,8 +614,8 @@ struct SettingsCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(L10n.t(title).uppercased())
-                .font(.proMono(9.5, .bold))
-                .tracking(1.4)
+                .font(.pro(10.5, .semibold))
+                .tracking(1.2)
                 .foregroundStyle(Palette.textTertiary)
                 .padding(.bottom, 8)
             VStack(alignment: .leading, spacing: 0) {
@@ -662,7 +642,7 @@ struct SettingsRow: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: icon)
-                    .font(.system(size: 15))
+                    .font(.pro(15, .regular))
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
@@ -683,7 +663,7 @@ struct SettingsRow: View {
                         .foregroundStyle(Palette.textSecondary)
                 }
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.pro(11, .bold))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.vertical, 12)

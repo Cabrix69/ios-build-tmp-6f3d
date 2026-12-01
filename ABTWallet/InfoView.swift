@@ -43,7 +43,7 @@ struct InfoView: View {
         VStack(alignment: .leading, spacing: 12) {
             article(
                 title: "Tasse in Italia",
-                text: "Le cripto vanno dichiarate nel quadro RW del modello Redditi. Le plusvalenze sopra la soglia annua sono tassate al 26%: conserva date, importi e documenti di ogni operazione. ABT Wallet produce un CSV utile come promemoria, ma non è un documento fiscale: verifica con un commercialista."
+                text: "Le cripto vanno dichiarate nel quadro RW del modello Redditi. Le plusvalenze sopra la soglia annua sono tassate al 26%: conserva date, importi e documenti di ogni operazione. ABT Vault produce un CSV utile come promemoria, ma non è un documento fiscale: verifica con un commercialista."
             )
             article(
                 title: "Sicurezza",
@@ -84,7 +84,7 @@ struct InfoView: View {
     private var creditsContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             article(
-                title: "ABT Wallet",
+                title: "ABT Vault",
                 text: "Portafoglio crittografico per monitorare asset, liquidità e pagamenti."
             )
             article(
@@ -97,10 +97,10 @@ struct InfoView: View {
             )
             article(
                 title: "Crediti riservati",
-                text: "© 2026 ABT Wallet. Tutti i diritti riservati. “ABT Wallet” e il logo sono marchi del progetto. Le librerie di terze parti appartengono ai rispettivi titolari."
+                text: "© 2026 ABT Vault. Tutti i diritti riservati. “ABT Vault” e il logo sono marchi del progetto. Le librerie di terze parti appartengono ai rispettivi titolari."
             )
             Text(versionText)
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 4)
@@ -111,16 +111,16 @@ struct InfoView: View {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "—"
         let build = info?["CFBundleVersion"] as? String ?? "—"
-        return "ABT Wallet \(short) (\(build))"
+        return "ABT Vault \(short) (\(build))"
     }
 
     private func article(title: String, text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.pro(14, .semibold))
                 .foregroundStyle(Palette.text)
             Text(text)
-                .font(.system(size: 12))
+                .font(.pro(12, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

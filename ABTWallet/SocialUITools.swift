@@ -7,7 +7,7 @@ import AudioToolbox
 struct VerifiedBadge: View {
     var body: some View {
         Image(systemName: "checkmark.seal.fill")
-            .font(.system(size: 11, weight: .bold))
+            .font(.pro(11, .bold))
             .foregroundStyle(Palette.accentBright)
             .accessibilityLabel("Profilo verificato")
     }
@@ -121,20 +121,20 @@ struct FollowedAccountsView: View {
                                 ZStack {
                                     Circle().fill(Palette.cardAlt).frame(width: 36, height: 36)
                                     Text(account.initials)
-                                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                                        .font(.pro(14, .bold))
                                         .foregroundStyle(Palette.textSecondary)
                                 }
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 5) {
                                         Text(account.username)
-                                            .font(.system(size: 13, weight: .semibold))
+                                            .font(.pro(13, .semibold))
                                             .foregroundStyle(Palette.text)
                                         if account.isVerified {
                                             VerifiedBadge()
                                         }
                                     }
                                     Text("\(Fmt.fiat(account.portfolioUSD)) · \(account.email)")
-                                        .font(.system(size: 10))
+                                        .font(.pro(10, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                         .lineLimit(1)
                                 }
@@ -143,7 +143,7 @@ struct FollowedAccountsView: View {
                                     store.toggleFollow(account.email)
                                     Haptics.tap()
                                 }
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                                 .foregroundStyle(Palette.accentBright)
                             }
                             .padding(12)
@@ -197,7 +197,7 @@ struct CompareWalletsView: View {
                     HStack(spacing: 8) {
                         menu(leftEmail) { leftEmail = $0 }
                         Text("vs")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.pro(11, .bold))
                             .foregroundStyle(Palette.textTertiary)
                         menu(rightEmail) { rightEmail = $0 }
                     }
@@ -209,15 +209,15 @@ struct CompareWalletsView: View {
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Differenza")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         Text((difference >= 0 ? "+" : "") + Fmt.fiat(difference))
-                            .font(.system(size: 26, weight: .bold))
+                            .font(.pro(26, .bold))
                             .foregroundStyle(difference >= 0 ? Palette.positive : Palette.negative)
                             .monospacedDigit()
                         if right.portfolioUSD > 0 {
                             Text("Variazione relativa: " + Fmt.percent(difference / right.portfolioUSD * 100))
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }
@@ -227,7 +227,7 @@ struct CompareWalletsView: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Dettagli")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.text)
                         row("Tag", left.ownerTag ?? "—", right.ownerTag ?? "—")
                         row("Verificato", left.isVerified ? "Sì" : "No", right.isVerified ? "Sì" : "No")
@@ -245,16 +245,16 @@ struct CompareWalletsView: View {
     private func row(_ title: String, _ a: String, _ b: String) -> some View {
         HStack(spacing: 8) {
             Text(title)
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .frame(width: 64, alignment: .leading)
             Text(a)
-                .font(.system(size: 11, weight: .medium))
+                .font(.pro(11, .medium))
                 .foregroundStyle(Palette.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(1)
             Text(b)
-                .font(.system(size: 11, weight: .medium))
+                .font(.pro(11, .medium))
                 .foregroundStyle(Palette.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(1)
@@ -269,11 +269,11 @@ struct CompareWalletsView: View {
         } label: {
             HStack(spacing: 6) {
                 Text(account(selection)?.username ?? "Scegli")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.text)
                     .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.pro(9, .bold))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.horizontal, 10)
@@ -299,17 +299,17 @@ struct PublicProfileCard: View {
             HStack(spacing: 10) {
                 ABTLogoMark(size: 34)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("ABT Wallet")
-                        .font(.system(size: 12, weight: .bold))
+                    Text("ABT Vault")
+                        .font(.pro(12, .bold))
                         .foregroundStyle(.white)
                     Text("Profilo pubblico")
-                        .font(.system(size: 9))
+                        .font(.pro(9, .regular))
                         .foregroundStyle(.white.opacity(0.6))
                 }
                 Spacer()
                 if let tag {
                     Text(tag)
-                        .font(.system(size: 9, weight: .heavy))
+                        .font(.pro(9, .heavy))
                         .tracking(0.8)
                         .foregroundStyle(Color(hex: tagColor))
                         .padding(.horizontal, 7)
@@ -320,12 +320,12 @@ struct PublicProfileCard: View {
             }
 
             Text(name)
-                .font(.system(size: 24, weight: .bold))
+                .font(.pro(24, .bold))
                 .foregroundStyle(.white)
 
             if !email.isEmpty {
                 Text(email)
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(.white.opacity(0.65))
             }
 
@@ -334,21 +334,21 @@ struct PublicProfileCard: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("PORTAFOGLIO")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .tracking(1.1)
                         .foregroundStyle(.white.opacity(0.55))
                     Text(value)
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.pro(18, .bold))
                         .foregroundStyle(.white)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("CLASSIFICA")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .tracking(1.1)
                         .foregroundStyle(.white.opacity(0.55))
                     Text(rank)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(.white)
                 }
             }
@@ -373,7 +373,7 @@ struct PublicProfileView: View {
     @State private var showShare = false
 
     private var text: String {
-        var lines = ["\(store.profile.username) · ABT Wallet"]
+        var lines = ["\(store.profile.username) · ABT Vault"]
         if let tag = store.displayOwnerTag { lines.append("Tag: \(tag)") }
         if !store.profile.email.isEmpty { lines.append(store.profile.email) }
         lines.append("Portafoglio: " + store.displayedTotal)
@@ -385,7 +385,7 @@ struct PublicProfileView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     PublicProfileCard(
-                        name: store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username,
+                        name: store.profile.username.isEmpty ? "ABT Vault" : store.profile.username,
                         email: store.profile.email,
                         tag: store.displayOwnerTag,
                         tagColor: store.ownerTagColorHex,
@@ -397,7 +397,7 @@ struct PublicProfileView: View {
                         render()
                     } label: {
                         Label("Condividi come immagine", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.pro(14, .semibold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
@@ -406,7 +406,7 @@ struct PublicProfileView: View {
 
                     ShareLink(item: text) {
                         Label("Condividi testo", systemImage: "link")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.text)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 13)
@@ -414,7 +414,7 @@ struct PublicProfileView: View {
                     }
 
                     Text("L'importo può essere nascosto con l'occhio privacy: l'immagine rispetta l'impostazione.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .multilineTextAlignment(.center)
                 }
@@ -431,7 +431,7 @@ struct PublicProfileView: View {
 
     private func render() {
         let card = PublicProfileCard(
-            name: store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username,
+            name: store.profile.username.isEmpty ? "ABT Vault" : store.profile.username,
             email: store.profile.email,
             tag: store.displayOwnerTag,
             tagColor: store.ownerTagColorHex,
@@ -471,11 +471,11 @@ struct ProfileNotesView: View {
                     } label: {
                         HStack {
                             Text(email.isEmpty ? "Scegli un profilo" : (accounts.first(where: { $0.email == email })?.username ?? email))
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Image(systemName: "chevron.up.chevron.down")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         .padding(.horizontal, 12)
@@ -485,7 +485,7 @@ struct ProfileNotesView: View {
 
                     TextField("", text: $draft, prompt: Text("Scrivi una nota (max 140 caratteri)").foregroundStyle(Palette.textTertiary), axis: .vertical)
                         .lineLimit(3...6)
-                        .font(.system(size: 14))
+                        .font(.pro(14, .regular))
                         .foregroundStyle(Palette.text)
                         .padding(12)
                         .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -501,16 +501,16 @@ struct ProfileNotesView: View {
                     if !store.profileNotes.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Note salvate")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             ForEach(store.profileNotes.keys.sorted(), id: \.self) { key in
                                 HStack(alignment: .top, spacing: 8) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(accounts.first(where: { $0.email == key })?.username ?? key)
-                                            .font(.system(size: 12, weight: .semibold))
+                                            .font(.pro(12, .semibold))
                                             .foregroundStyle(Palette.text)
                                         Text(store.profileNotes[key] ?? "")
-                                            .font(.system(size: 11))
+                                            .font(.pro(11, .regular))
                                             .foregroundStyle(Palette.textSecondary)
                                     }
                                     Spacer()
@@ -518,7 +518,7 @@ struct ProfileNotesView: View {
                                         store.setProfileNote("", for: key)
                                     } label: {
                                         Image(systemName: "trash")
-                                            .font(.system(size: 10, weight: .semibold))
+                                            .font(.pro(10, .semibold))
                                             .foregroundStyle(Palette.negative)
                                     }
                                 }
@@ -549,7 +549,7 @@ struct OnboardingTourView: View {
     }
 
     private let steps: [Step] = [
-        Step(icon: "hand.wave.fill", title: "Benvenuto in ABT Wallet", text: "Un portafoglio per seguire acquisti, liquidità, carte e pagamenti contactless in un unico posto."),
+        Step(icon: "hand.wave.fill", title: "Benvenuto in ABT Vault", text: "Un portafoglio per seguire acquisti, liquidità, carte e pagamenti contactless in un unico posto."),
         Step(icon: "chart.pie.fill", title: "La tua Home", text: "Il valore totale, il P&L e gli acquisti sono sempre in cima. Aggiungi una posizione con quantità e prezzo di acquisto."),
         Step(icon: "creditcard.fill", title: "Carte e ABT Pay", text: "Ogni asset diventa una carta. In Carte puoi bloccarla, cambiarne colore e pagare contactless con importo, esercente e ricevuta."),
         Step(icon: "arrow.left.arrow.right", title: "Converti e vendi", text: "Conversioni reali con fee configurabile, storico e regole automatiche. Vendi tutto o solo una percentuale."),
@@ -562,18 +562,18 @@ struct OnboardingTourView: View {
 
             VStack(spacing: 16) {
                 Image(systemName: steps[step].icon)
-                    .font(.system(size: 30, weight: .semibold))
+                    .font(.pro(30, .semibold))
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 64, height: 64)
                     .background(Palette.accentDim, in: Circle())
 
                 Text(steps[step].title)
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.pro(20, .bold))
                     .foregroundStyle(Palette.text)
                     .multilineTextAlignment(.center)
 
                 Text(steps[step].text)
-                    .font(.system(size: 13))
+                    .font(.pro(13, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -596,7 +596,7 @@ struct OnboardingTourView: View {
                     Haptics.tap()
                 } label: {
                     Text(step < steps.count - 1 ? "Avanti" : "Inizia")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.pro(15, .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
@@ -607,7 +607,7 @@ struct OnboardingTourView: View {
                 Button("Salta") {
                     onFinish()
                 }
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textTertiary)
             }
             .padding(22)
@@ -680,14 +680,14 @@ struct UISoundSettingsView: View {
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: selection == sound ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .font(.pro(15, .semibold))
                                     .foregroundStyle(selection == sound ? Palette.accentBright : Palette.textTertiary)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(sound.label)
-                                        .font(.system(size: 14, weight: .medium))
+                                        .font(.pro(14, .medium))
                                         .foregroundStyle(Palette.text)
                                     Text(sound.detail)
-                                        .font(.system(size: 10))
+                                        .font(.pro(10, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                                 Spacer()

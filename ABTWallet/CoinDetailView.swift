@@ -43,7 +43,7 @@ struct CoinDetailView: View {
                     rangePicker
                     if let error = chartError {
                         Text(error)
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textTertiary)
                             .padding(.top, 8)
                     }
@@ -61,7 +61,7 @@ struct CoinDetailView: View {
                             .padding(.top, 10)
                     }
                     Text("Prezzi spot aggiornati ogni secondo. Grafici e dati di mercato ogni minuto (CoinGecko).")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
@@ -99,7 +99,7 @@ struct CoinDetailView: View {
                 dismiss()
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.pro(16, .bold))
                     .foregroundStyle(Palette.text)
                     .frame(width: 34, height: 34)
                     .background(Palette.card, in: Circle())
@@ -111,11 +111,11 @@ struct CoinDetailView: View {
                 CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 32)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(coin.name)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.pro(15, .semibold))
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     Text(coin.symbolUpper)
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
             } else {
@@ -130,7 +130,7 @@ struct CoinDetailView: View {
                 Haptics.tap()
             } label: {
                 Image(systemName: store.isFavorite(coinID) ? "star.fill" : "star")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(store.isFavorite(coinID) ? Palette.accentBright : Palette.text)
                     .frame(width: 34, height: 34)
                     .background(Palette.card, in: Circle())
@@ -141,7 +141,7 @@ struct CoinDetailView: View {
                 showAlerts = true
             } label: {
                 Image(systemName: "bell")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.text)
                     .frame(width: 34, height: 34)
                     .background(Palette.card, in: Circle())
@@ -150,7 +150,7 @@ struct CoinDetailView: View {
             .buttonStyle(ABTPressableStyle())
             if let coin = current {
                 Text("#\(coin.marketCapRank ?? 0)")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.pro(11, .semibold))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
@@ -165,17 +165,17 @@ struct CoinDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             if let coin = current {
                 Text(Fmt.price(coin.currentPrice))
-                    .font(.system(size: 36, weight: .bold))
+                    .font(.pro(36, .bold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                 HStack(spacing: 8) {
                     ChangePill(percent: coin.priceChange24h ?? 0)
                     Text("24h")
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
                     Spacer()
                     Text(Fmt.refreshLabel(store.lastMarketUpdate))
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
             } else {
@@ -201,7 +201,7 @@ struct CoinDetailView: View {
                             ProgressView().tint(Palette.accentBright)
                         } else {
                             Text("Grafico non disponibile")
-                                .font(.system(size: 12))
+                                .font(.pro(12, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }
@@ -219,7 +219,7 @@ struct CoinDetailView: View {
                     Haptics.tap()
                 } label: {
                     Text(item.rawValue)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(item == range ? Palette.bg : Palette.textSecondary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -238,15 +238,15 @@ struct CoinDetailView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Nel tuo portafoglio")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
                 Text(store.hideBalances ? "••••" : Fmt.amount(owned) + " " + (current?.symbolUpper ?? ""))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.pro(15, .semibold))
                     .foregroundStyle(Palette.text)
             }
             Spacer()
             Text(store.hideBalances ? "••••" : Fmt.fiat(ownedValue))
-                .font(.system(size: 15, weight: .semibold))
+                .font(.pro(15, .semibold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
         }
@@ -465,16 +465,16 @@ struct AddPositionView: View {
                         CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(coin.symbolUpper)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(coin.name)
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                                 .lineLimit(1)
                         }
                         Spacer()
                         Text(Fmt.price(coin.currentPrice))
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                     }
                     .padding(.horizontal, 20)
@@ -486,7 +486,7 @@ struct AddPositionView: View {
 
             if !catalogResults.isEmpty {
                 Text("Tutti i token")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.pro(11, .semibold))
                     .foregroundStyle(Palette.textTertiary)
                     .padding(.horizontal, 20)
                     .padding(.top, 6)
@@ -502,10 +502,10 @@ struct AddPositionView: View {
                             CoinBadge(symbol: item.symbol, imageURL: "", size: 36)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.symbol.uppercased())
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.pro(14, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Text(item.name)
-                                    .font(.system(size: 11))
+                                    .font(.pro(11, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                                     .lineLimit(1)
                             }
@@ -529,16 +529,16 @@ struct AddPositionView: View {
                     CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(coin.name)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.pro(15, .semibold))
                             .foregroundStyle(Palette.text)
                         Text("Prezzo attuale " + Fmt.price(marketPrice))
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     Spacer()
                     if self.coin == nil && editing == nil {
                         Button("Cambia") { selected = nil }
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.accentBright)
                     }
                 }
@@ -550,7 +550,7 @@ struct AddPositionView: View {
 
                 VStack(alignment: .leading, spacing: 7) {
                     Text("Data di acquisto")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     DatePicker("", selection: $date, displayedComponents: .date)
                         .datePickerStyle(.compact)
@@ -604,11 +604,11 @@ struct AddPositionView: View {
     private func inputField(title: String, text: Binding<String>, keyboard: UIKeyboardType, placeholder: String) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             TextField("", text: text, prompt: Text(placeholder).foregroundStyle(Palette.textTertiary))
                 .keyboardType(keyboard)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.pro(16, .semibold))
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 13)
@@ -620,11 +620,11 @@ struct AddPositionView: View {
     private func summaryRow(_ title: String, _ value: String) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 12))
+                .font(.pro(12, .regular))
                 .foregroundStyle(Palette.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
         }

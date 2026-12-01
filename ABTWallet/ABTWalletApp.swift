@@ -103,11 +103,11 @@ struct PrivacyShieldView: View {
             Palette.bg.ignoresSafeArea()
             VStack(spacing: 12) {
                 ABTLogoMark(size: 56)
-                Text("ABT Wallet")
-                    .font(.system(size: 17, weight: .semibold))
+                Text("ABT Vault")
+                    .font(.pro(17, .semibold))
                     .foregroundStyle(Palette.text)
                 Text("Contenuto protetto")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
         }

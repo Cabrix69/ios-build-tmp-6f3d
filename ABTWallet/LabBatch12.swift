@@ -70,11 +70,11 @@ struct LabEnvelopeBudgetView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         HStack {
                             Text(PaymentCategory.label(for: pair.element.category))
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(Fmt.currency(used, code: Fmt.code, decimals: 2) + " / " + Fmt.currency(pair.element.limit, code: Fmt.code, decimals: 2))
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.pro(11, .medium))
                                 .foregroundStyle(used > pair.element.limit ? Palette.negative : Palette.textSecondary)
                             LabRemoveButton {
                                 envelopes.removeAll { $0.id == pair.element.id }
@@ -108,11 +108,11 @@ struct LabRule503020View: View {
                 percentRow("Risparmio", value: $savings, tint: Palette.positive)
                 HStack {
                     Text("Totale")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.pro(11, .semibold))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Text(LabMath.percent(total))
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .font(.pro(12, .bold))
                         .foregroundStyle(valid ? Palette.positive : Palette.negative)
                 }
                 LabButton(title: "Ripristina 50/30/20", icon: "arrow.counterclockwise", tint: Palette.cardAlt) {
@@ -144,12 +144,12 @@ struct LabRule503020View: View {
     private func percentRow(_ title: String, value: Binding<Double>, tint: Color) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             Slider(value: value, in: 0...100, step: 1)
                 .tint(tint)
             Text("\(Int(value.wrappedValue))%")
-                .font(.system(size: 11, weight: .bold))
+                .font(.pro(11, .bold))
                 .foregroundStyle(tint)
                 .frame(width: 38)
         }
@@ -264,20 +264,20 @@ struct LabFixedVariableView: View {
                 ForEach(Array(items.enumerated()), id: \.element.id) { pair in
                     HStack {
                         Image(systemName: pair.element.fixed ? "lock.fill" : "slider.horizontal.3")
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(pair.element.fixed ? Palette.accentBright : Color(hex: 0xFFB020))
                             .frame(width: 20)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Text(pair.element.fixed ? "Fissa" : "Variabile")
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text(Fmt.currency(pair.element.amount, code: Fmt.code, decimals: 2))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                         LabRemoveButton { items.removeAll { $0.id == pair.element.id } }
                     }
@@ -306,12 +306,12 @@ struct LabEmergencyFundView: View {
                 LabNumberField(title: "Fondo disponibile", value: $fund)
                 HStack {
                     Text("Mesi obiettivo")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $targetMonths, in: 1...12, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(targetMonths))")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 24)
                 }
@@ -359,12 +359,12 @@ struct LabHabitCostView: View {
                 LabNumberField(title: "Costo singolo", value: $cost)
                 HStack {
                     Text("Volte a settimana")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $daysPerWeek, in: 1...21, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(daysPerWeek))")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 24)
                 }
@@ -388,15 +388,15 @@ struct LabHabitCostView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Text("\(Fmt.currency(pair.element.cost, code: Fmt.code, decimals: 2)) × \(Int(pair.element.daysPerWeek))/settimana")
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text(Fmt.currency(yearly(pair.element), code: Fmt.code, decimals: 0) + "/anno")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Palette.negative)
                         LabRemoveButton { habits.removeAll { $0.id == pair.element.id } }
                     }
@@ -497,16 +497,16 @@ struct LabCutPlanView: View {
                             Haptics.tap()
                         } label: {
                             Image(systemName: pair.element.enabled ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 18))
+                                .font(.pro(18, .regular))
                                 .foregroundStyle(pair.element.enabled ? Palette.positive : Palette.textTertiary)
                         }
                         .buttonStyle(ABTPressableStyle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Text(Fmt.currency(pair.element.monthly, code: Fmt.code, decimals: 2) + " al mese")
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
@@ -588,10 +588,10 @@ struct LabGiftBudgetView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Text(Fmt.currency(pair.element.spent, code: Fmt.code, decimals: 2) + " / " + Fmt.currency(pair.element.budget, code: Fmt.code, decimals: 2))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(pair.element.spent > pair.element.budget ? Palette.negative : Palette.textTertiary)
                         }
                         Spacer()

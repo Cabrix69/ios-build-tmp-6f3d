@@ -44,7 +44,7 @@ struct LabHubView: View {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.pro(12, .bold))
                             .foregroundStyle(Palette.textSecondary)
                             .frame(width: 30, height: 30)
                             .abtGlass(Circle(), interactive: true)
@@ -67,12 +67,12 @@ struct LabHubView: View {
                         .fill(Palette.accentGradient)
                         .frame(width: 48, height: 48)
                     Image(systemName: "flask.fill")
-                        .font(.system(size: 21, weight: .semibold))
+                        .font(.pro(21, .semibold))
                         .foregroundStyle(.white)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Strumenti extra, offline o sul tuo server")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .font(.pro(15, .bold))
                         .foregroundStyle(Palette.text)
                 }
                 Spacer()

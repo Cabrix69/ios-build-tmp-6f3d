@@ -66,19 +66,19 @@ struct ClearPortfolioView: View {
             HStack(spacing: 10) {
                 Rectangle().fill(Palette.stroke).frame(height: 1)
                 Text("oppure")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.pro(10, .semibold))
                     .foregroundStyle(Palette.textTertiary)
                 Rectangle().fill(Palette.stroke).frame(height: 1)
             }
 
             VStack(alignment: .leading, spacing: 7) {
                 Text("Codice dell'app")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 SecureField("", text: $appCode, prompt: Text("6 cifre").foregroundStyle(Palette.textTertiary))
                     .keyboardType(.numberPad)
                     .focused($codeFocused)
-                    .font(.system(size: 22, weight: .bold, design: .monospaced))
+                    .font(.proMono(22, .bold))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 13)
@@ -109,7 +109,7 @@ struct ClearPortfolioView: View {
                 .buttonStyle(ABTSecondaryButtonStyle())
 
             Text("L'operazione non può essere annullata.")
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
         }
     }

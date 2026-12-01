@@ -271,7 +271,7 @@ struct LabScreen<Content: View>: View {
             VStack(spacing: 14) {
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -299,11 +299,11 @@ struct LabBox<Content: View>: View {
                 HStack(spacing: 6) {
                     if let icon {
                         Image(systemName: icon)
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.pro(11, .bold))
                             .foregroundStyle(Palette.accentBright)
                     }
                     Text(title.uppercased())
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.pro(10, .bold))
                         .tracking(1.1)
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -321,7 +321,7 @@ struct LabNote: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 11))
+            .font(.pro(11, .regular))
             .foregroundStyle(Palette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -339,7 +339,7 @@ struct LabField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.pro(10, .semibold))
                 .foregroundStyle(Palette.textTertiary)
             Group {
                 if secure {
@@ -349,7 +349,7 @@ struct LabField: View {
                         .keyboardType(keyboard)
                 }
             }
-            .font(.system(size: 15, weight: .medium))
+            .font(.pro(15, .medium))
             .foregroundStyle(Palette.text)
             .textInputAutocapitalization(keyboard == .default ? .sentences : .never)
             .autocorrectionDisabled()
@@ -404,11 +404,11 @@ struct LabStat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label.uppercased())
-                .font(.system(size: 9, weight: .semibold))
+                .font(.pro(9, .semibold))
                 .tracking(0.6)
                 .foregroundStyle(Palette.textTertiary)
             Text(value)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(.pro(15, .bold))
                 .foregroundStyle(tint)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -441,9 +441,9 @@ struct LabButton: View {
         } label: {
             HStack(spacing: 7) {
                 if let icon {
-                    Image(systemName: icon).font(.system(size: 13, weight: .semibold))
+                    Image(systemName: icon).font(.pro(13, .semibold))
                 }
-                Text(title).font(.system(size: 14, weight: .semibold))
+                Text(title).font(.pro(14, .semibold))
             }
             .foregroundStyle(Color.white)
             .frame(maxWidth: .infinity)
@@ -473,9 +473,9 @@ struct LabSmallButton: View {
         } label: {
             HStack(spacing: 5) {
                 if let icon {
-                    Image(systemName: icon).font(.system(size: 11, weight: .semibold))
+                    Image(systemName: icon).font(.pro(11, .semibold))
                 }
-                Text(title).font(.system(size: 11, weight: .semibold))
+                Text(title).font(.pro(11, .semibold))
             }
             .foregroundStyle(tint)
             .padding(.horizontal, 10)
@@ -492,7 +492,7 @@ struct LabTag: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 9, weight: .bold))
+            .font(.pro(9, .bold))
             .tracking(0.5)
             .foregroundStyle(color)
             .padding(.horizontal, 8)
@@ -512,17 +512,17 @@ struct LabRow: View {
         HStack(spacing: 10) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: 13))
+                    .font(.pro(13, .regular))
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 22)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.pro(13, .medium))
                     .foregroundStyle(tint)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .lineLimit(2)
                 }
@@ -530,7 +530,7 @@ struct LabRow: View {
             Spacer(minLength: 6)
             if let trailing {
                 Text(trailing)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.textSecondary)
                     .multilineTextAlignment(.trailing)
                     .lineLimit(1)
@@ -553,7 +553,7 @@ struct LabEmpty: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 12))
+            .font(.pro(12, .regular))
             .foregroundStyle(Palette.textTertiary)
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.vertical, 14)
@@ -590,17 +590,17 @@ struct LabLink<Destination: View>: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 26, height: 26)
                     .background(Palette.accentDim.opacity(0.5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.pro(14, .medium))
                         .foregroundStyle(Palette.text)
                     if let subtitle {
                         Text(subtitle)
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
@@ -608,7 +608,7 @@ struct LabLink<Destination: View>: View {
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.pro(10, .bold))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.vertical, 10)
@@ -625,7 +625,7 @@ struct LabGroup<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title.uppercased())
-                .font(.system(size: 10, weight: .bold))
+                .font(.pro(10, .bold))
                 .tracking(1.2)
                 .foregroundStyle(Palette.textTertiary)
             VStack(spacing: 0) {
@@ -645,9 +645,9 @@ struct LabShareRow: View {
         ShareLink(item: text) {
             HStack(spacing: 6) {
                 Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                 Text(label)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
             }
             .foregroundStyle(Palette.accentBright)
             .padding(.horizontal, 12)

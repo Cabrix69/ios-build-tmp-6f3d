@@ -21,41 +21,35 @@ struct MainTabView: View {
     @State private var showTools = false
     @State private var showTour = false
     @State private var showAssetSearch = false
-    @Namespace private var tabNamespace
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                topBar
-                tabs
-                Group {
-                    if tab == 0 {
-                        HomeTab(
-                            onFunding: { showFunding = true },
-                            onAddPosition: { showAddPosition = true },
-                            onMarkets: { showMarkets = true },
-                            onConverter: { showConverter = true }
-                        )
-                    } else if tab == 1 {
-                        CashTab()
-                    } else if tab == 2 {
-                        NewsTab()
-                    } else if tab == 4 {
-                        TradingDeskView()
-                    } else {
-                        WalletCardsView()
+            ZStack(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    topBar
+                    Group {
+                        if tab == 0 {
+                            HomeTab(
+                                onFunding: { showFunding = true },
+                                onAddPosition: { showAddPosition = true },
+                                onMarkets: { showMarkets = true },
+                                onConverter: { showConverter = true }
+                            )
+                        } else if tab == 1 {
+                            CashTab()
+                        } else if tab == 2 {
+                            NewsTab()
+                        } else if tab == 4 {
+                            TradingDeskView()
+                        } else {
+                            WalletCardsView()
+                        }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.bottom, 96)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.bottom, 52)
-            }
-            .overlay(alignment: .bottom) {
-                AssetSearchBar { showAssetSearch = true }
-                    .environmentObject(store)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 10)
-                    .background(Color.clear)
-                    .compositingGroup()
+
+                bottomBar
             }
             .abtScreen()
             .navigationDestination(for: Coin.self) { coin in
@@ -163,31 +157,24 @@ struct MainTabView: View {
             } label: {
                 HStack(spacing: 9) {
                     CosmeticAvatar(image: store.avatar, initials: store.initials, size: 32, frame: profileStyle.frame)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username)
-                            .font(.system(size: 14, weight: .semibold))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(store.profile.username.isEmpty ? "ABT Vault" : store.profile.username)
+                            .font(.pro(14, .semibold))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                         Text(tabSubtitle)
-                            .font(.system(size: 10))
+                            .font(.pro(10, .medium))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.pro(9, .bold))
                         .foregroundStyle(Palette.textSecondary)
                 }
                 .padding(.leading, 4)
-                .padding(.trailing, 11)
-                .padding(.vertical, 4)
-                .background(
-                    LinearGradient(
-                        colors: [Palette.card.opacity(0.95), Palette.cardAlt.opacity(0.75)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: Capsule()
-                )
-                .overlay(Capsule().stroke(Palette.accentBright.opacity(0.35), lineWidth: 1))
+                .padding(.trailing, 10)
+                .padding(.vertical, 5)
+                .background(Palette.card, in: Capsule())
+                .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
             }
             .buttonStyle(ABTPressableStyle())
             .contextMenu {
@@ -197,6 +184,11 @@ struct MainTabView: View {
                     Label(L10n.t("Strumenti portafoglio"), systemImage: "wrench.and.screwdriver.fill")
                 }
                 Button {
+                    showAnalytics = true
+                } label: {
+                    Label(L10n.t("Analisi portafoglio"), systemImage: "chart.pie.fill")
+                }
+                Button {
                     store.lock()
                     Haptics.warning()
                 } label: {
@@ -204,13 +196,10 @@ struct MainTabView: View {
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 6)
 
             RoundIconButton(systemName: "magnifyingglass") {
                 showAssetSearch = true
-            }
-            RoundIconButton(systemName: "chart.pie.fill") {
-                showAnalytics = true
             }
             RoundIconButton(systemName: store.hideBalances ? "eye.slash" : "eye") {
                 store.toggleHidden()
@@ -220,9 +209,9 @@ struct MainTabView: View {
                 openSettings()
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 4)
-        .padding(.bottom, 6)
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
     }
 
     private func selectTab(_ index: Int) {
@@ -231,14 +220,14 @@ struct MainTabView: View {
             Haptics.tap()
             return
         }
-        withAnimation(.easeOut(duration: 0.16)) { tab = index }
+        withAnimation(.easeOut(duration: 0.18)) { tab = index }
         if index == 2 { store.markNewsSeen() }
-        Haptics.tap()
+        Haptics.selection()
     }
 
     private var tabSubtitle: String {
         switch tab {
-        case 0: return L10n.t("Acquisti")
+        case 0: return L10n.t("Portafoglio", "Portfolio")
         case 1: return L10n.t("Liquidità")
         case 2: return L10n.t("News live")
         case 4: return L10n.t("Mercati globali", "Global markets")
@@ -246,69 +235,63 @@ struct MainTabView: View {
         }
     }
 
-    private var tabs: some View {
-        HStack(spacing: 4) {
-            tabButton(L10n.t("Home", "Home"), index: 0, icon: "house.fill")
-            tabButton(L10n.t("Liquidità", "Cash"), index: 1, icon: "banknote.fill")
-            tabButton(L10n.t("News"), index: 2, icon: "newspaper.fill", badge: store.unseenNewsCount)
-            tabButton(L10n.t("Carte", "Cards"), index: 3, icon: "creditcard.fill")
-            tabButton(L10n.t("Trade", "Trade"), index: 4, icon: "chart.line.uptrend.xyaxis")
+    /// Barra inferiore: cinque destinazioni sempre a portata di pollice.
+    private var bottomBar: some View {
+        HStack(spacing: 0) {
+            tabButton("Portafoglio", "Portfolio", icon: "wallet.pass.fill", index: 0)
+            tabButton("Liquidità", "Cash", icon: "banknote.fill", index: 1)
+            tabButton("Mercati", "Markets", icon: "chart.line.uptrend.xyaxis", index: 4)
+            tabButton("Carte", "Cards", icon: "creditcard.fill", index: 3)
+            tabButton("News", "News", icon: "newspaper.fill", index: 2, badge: store.unseenNewsCount)
         }
-        .padding(4)
-        .abtGlass(Capsule())
-        .padding(.horizontal, 14)
-        .padding(.bottom, 6)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 18)
-                .onEnded { value in
-                    let dx = value.translation.width
-                    guard abs(dx) > 30, abs(dx) > abs(value.translation.height) else { return }
-                    if dx < 0, tab < 4 { selectTab(tab + 1) }
-                    if dx > 0, tab > 0 { selectTab(tab - 1) }
-                }
-        )
+        .padding(.horizontal, 6)
+        .padding(.vertical, 7)
+        .background(.ultraThinMaterial, in: Capsule())
+        .background(Palette.card.opacity(0.55), in: Capsule())
+        .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 1))
+        .shadow(color: Color.black.opacity(0.35), radius: 22, y: 12)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
     private func openSettings() {
         showSettings = true
     }
 
-
-    private func tabButton(_ title: String, index: Int, icon: String, badge: Int = 0) -> some View {
+    private func tabButton(_ title: String, _ english: String, icon: String, index: Int, badge: Int = 0) -> some View {
         Button {
             selectTab(index)
         } label: {
-            VStack(spacing: 3) {
-                Image(systemName: icon)
-                    .font(.system(size: 12.5, weight: .semibold))
-                Text(title)
-                    .font(.system(size: 9.5, weight: .semibold))
+            VStack(spacing: 4) {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: icon)
+                        .font(.pro(15.5, .semibold))
+                        .frame(width: 46, height: 26)
+                        .background {
+                            if index == tab {
+                                Capsule()
+                                    .fill(Palette.accent.opacity(0.20))
+                                    .overlay(Capsule().strokeBorder(Palette.accent.opacity(0.35), lineWidth: 1))
+                            }
+                        }
+                    if badge > 0 {
+                        Text(badge > 9 ? "9+" : "\(badge)")
+                            .font(.custom("Inter-Bold", size: 8))
+                            .foregroundStyle(Color(hex: 0x1B1B1F))
+                            .padding(.horizontal, 3)
+                            .frame(minWidth: 14, minHeight: 14)
+                            .background(Palette.accentBright, in: Capsule())
+                            .offset(x: 4, y: -3)
+                    }
+                }
+                Text(L10n.t(title, english))
+                    .font(.pro(9.5, index == tab ? .semibold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
             }
             .frame(maxWidth: .infinity)
             .foregroundStyle(index == tab ? Palette.accentBright : Palette.textTertiary)
-            .padding(.vertical, 7)
-            .background {
-                if index == tab {
-                    Capsule()
-                        .fill(Palette.accent.opacity(0.20))
-                        .overlay(Capsule().strokeBorder(Palette.accentBright.opacity(0.45), lineWidth: 1))
-                        .matchedGeometryEffect(id: "selectedTab", in: tabNamespace)
-                        .shadow(color: Palette.accent.opacity(0.35), radius: 8)
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                if badge > 0 {
-                    Text(badge > 9 ? "9+" : "\(badge)")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 4)
-                        .frame(minWidth: 15, minHeight: 15)
-                        .background(Palette.negative, in: Capsule())
-                        .offset(x: -4, y: 1)
-                }
-            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(ABTPressableStyle())
     }
@@ -333,14 +316,14 @@ struct HomeTab: View {
             VStack(alignment: .leading, spacing: 0) {
                 balance
 
-                HStack(spacing: 8) {
-                    actionButton(title: L10n.t("Fondi", "Funds"), icon: "plus.circle.fill", primary: true, action: onFunding)
+                HStack(spacing: 10) {
+                    actionButton(title: L10n.t("Fondi", "Funds"), icon: "plus", primary: true, action: onFunding)
                     actionButton(title: L10n.t("Posizione", "Position"), icon: "chart.pie.fill", primary: false, action: onAddPosition)
                     actionButton(title: L10n.t("Mercati", "Markets"), icon: "chart.bar.fill", primary: false, action: onMarkets)
                     actionButton(title: L10n.t("Converti", "Convert"), icon: "arrow.left.arrow.right", primary: false, action: onConverter)
                 }
                 .padding(.horizontal, 18)
-                .padding(.top, 18)
+                .padding(.top, 22)
 
                 if !store.unreadAnnouncements.isEmpty {
                     AnnouncementBanner()
@@ -386,53 +369,60 @@ struct HomeTab: View {
 
     private var balance: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Text(L10n.t("Patrimonio totale", "Total balance"))
+                .font(.pro(12, .medium))
+                .foregroundStyle(Palette.textSecondary)
+
             Text(store.hideBalances ? "••••••" : Fmt.fiat(store.portfolioValue))
-                .font(.system(size: 40, weight: .bold))
+                .font(.pro(44, .bold))
+                .tracking(-1.4)
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.55)
                 .lineLimit(1)
                 .contentTransition(.numericText())
                 .animation(Motion.gentle, value: store.portfolioValue)
+                .padding(.top, 2)
 
             HStack(spacing: 8) {
                 if store.costBasis > 0 {
                     Text((store.profit >= 0 ? "+" : "") + Fmt.fiat(store.profit))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(store.profit >= 0 ? Palette.positive : Palette.negative)
                     ChangePill(percent: store.profitPercent, compact: true)
                 } else {
                     Text(L10n.t("Nessun acquisto registrato"))
-                        .font(.system(size: 12))
+                        .font(.pro(12))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 Spacer()
                 Text(Fmt.refreshLabel(store.lastMarketUpdate))
-                    .font(.system(size: 10))
+                    .font(.pro(10, .medium))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.top, 6)
 
             Text(L10n.t("Liquidità disponibile") + ": " + (store.hideBalances ? "••••" : Fmt.fiat(store.cashBalance)))
-                .font(.system(size: 11, weight: .medium))
+                .font(.pro(11, .medium))
                 .foregroundStyle(Palette.textTertiary)
                 .padding(.top, 8)
         }
         .padding(.horizontal, 18)
-        .padding(.top, 8)
+        .padding(.top, 10)
     }
 
     private func actionButton(title: String, icon: String, primary: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 7) {
+            VStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(primary ? .white : Palette.text)
-                    .frame(width: 42, height: 42)
-                    .background(primary ? AnyShapeStyle(Palette.accentGradient) : AnyShapeStyle(Palette.cardAlt), in: Circle())
+                    .font(.pro(17, .semibold))
+                    .foregroundStyle(primary ? Color(hex: 0x1B1B1F) : Palette.text)
+                    .frame(width: 52, height: 52)
+                    .background(primary ? AnyShapeStyle(Palette.accentGradient) : AnyShapeStyle(Palette.card), in: Circle())
                     .overlay(Circle().stroke(primary ? Color.clear : Palette.stroke, lineWidth: 1))
+                    .shadow(color: primary ? Palette.accent.opacity(0.28) : Color.black.opacity(0.18), radius: 12, y: 6)
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.pro(11, .medium))
                     .foregroundStyle(Palette.textSecondary)
                     .lineLimit(1)
             }
@@ -457,12 +447,12 @@ struct HomeTab: View {
                                     HStack(spacing: 7) {
                                         CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 24)
                                         Text(coin.symbolUpper)
-                                            .font(.system(size: 12, weight: .semibold))
+                                            .font(.pro(12, .semibold))
                                             .foregroundStyle(Palette.text)
                                         Spacer(minLength: 0)
                                     }
                                     Text(Fmt.price(coin.currentPrice))
-                                        .font(.system(size: 13, weight: .bold))
+                                        .font(.pro(13, .bold))
                                         .foregroundStyle(Palette.text)
                                         .monospacedDigit()
                                         .lineLimit(1)
@@ -496,17 +486,17 @@ struct HomeTab: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Label("Obiettivo", systemImage: "target")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()
                 Text("\(Int(progress * 100))%")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.pro(11, .bold))
                     .foregroundStyle(Palette.accentBright)
             }
             ProgressView(value: progress)
                 .tint(Palette.accent)
             Text((remaining > 0 ? "Mancano " : "Obiettivo raggiunto · ") + Fmt.fiat(remaining > 0 ? remaining : store.goalUSD))
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
         }
         .padding(14)
@@ -606,27 +596,27 @@ struct PositionRow: View {
             CoinBadge(symbol: position.symbol, imageURL: position.image)
             VStack(alignment: .leading, spacing: 3) {
                 Text(position.symbol)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.pro(15, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(store.hideBalances ? "••••" : Fmt.amount(position.amount) + " " + position.symbol)
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 3) {
                 Text(store.hideBalances ? "••••" : Fmt.fiat(value))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.pro(15, .semibold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                 if position.costBasis > 0 {
                     Text((profit >= 0 ? "+" : "") + Fmt.fiat(profit) + " · " + Fmt.percent(profitPercent))
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.pro(10, .medium))
                         .foregroundStyle(profit >= 0 ? Palette.positive : Palette.negative)
                         .lineLimit(1)
                 } else {
                     Text(Fmt.price(price))
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -655,14 +645,14 @@ struct MarketsView: View {
             VStack(spacing: 0) {
                 HStack {
                     Text("Mercati")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.pro(20, .bold))
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Button {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.pro(12, .bold))
                             .foregroundStyle(Palette.textSecondary)
                             .frame(width: 32, height: 32)
                             .background(Palette.cardAlt, in: Circle())
@@ -728,7 +718,7 @@ struct MarketsView: View {
                         Haptics.tap()
                     } label: {
                         Text(item.rawValue)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(item == filter ? Palette.bg : Palette.textSecondary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
@@ -752,11 +742,11 @@ struct MarketsView: View {
 
             HStack {
                 Text(filter == .top ? "Top 100 per capitalizzazione" : filter.rawValue)
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
                 Spacer()
                 Text(Fmt.refreshLabel(store.lastMarketUpdate))
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.horizontal, 18)
@@ -779,7 +769,7 @@ struct MarketsView: View {
                 }
             } else if filter == .favorites && visibleCoins.isEmpty {
                 Text("Tocca la stella accanto a una crypto per aggiungerla ai preferiti.")
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 14)
@@ -795,7 +785,7 @@ struct MarketsView: View {
                             Haptics.tap()
                         } label: {
                             Image(systemName: store.isFavorite(coin.id) ? "star.fill" : "star")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(store.isFavorite(coin.id) ? Palette.accentBright : Palette.textTertiary)
                                 .frame(width: 32, height: 40)
                                 .contentShape(Rectangle())
@@ -836,13 +826,13 @@ struct MarketsView: View {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small).tint(Palette.accentBright)
                     Text("Ricerca in corso…")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(18)
             } else if results.isEmpty {
                 Text("Nessun risultato per “\(query)”")
-                    .font(.system(size: 13))
+                    .font(.pro(13, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(18)
             } else {
@@ -852,16 +842,16 @@ struct MarketsView: View {
                             CoinBadge(symbol: item.symbol, imageURL: "", size: 36)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.symbol.uppercased())
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.pro(14, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Text(item.name)
-                                    .font(.system(size: 11))
+                                    .font(.pro(11, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                                     .lineLimit(1)
                             }
                             Spacer()
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .bold))
+                                .font(.pro(11, .bold))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         .padding(.horizontal, 18)
@@ -893,10 +883,10 @@ struct MarketCoinRow: View {
             CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 38)
             VStack(alignment: .leading, spacing: 3) {
                 Text(coin.symbolUpper)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.pro(15, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(coin.name)
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .lineLimit(1)
             }
@@ -905,11 +895,11 @@ struct MarketCoinRow: View {
                 .frame(width: 52)
             VStack(alignment: .trailing, spacing: 3) {
                 Text(Fmt.price(coin.currentPrice))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                 Text(Fmt.percent(coin.priceChange24h ?? 0))
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.pro(11, .medium))
                     .foregroundStyle((coin.priceChange24h ?? 0) >= 0 ? Palette.positive : Palette.negative)
             }
             .frame(width: 100, alignment: .trailing)

@@ -82,7 +82,7 @@ struct LabVaultView: View {
             LabBox(title: "Note · \(entries.count)", icon: "tray.full.fill") {
                 Toggle(isOn: $revealed) {
                     Text("Mostra il contenuto")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -92,7 +92,7 @@ struct LabVaultView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             LabSmallButton(title: "", icon: "trash", tint: Palette.negative) {
@@ -143,14 +143,14 @@ struct LabPasswordAuditView: View {
             LabBox(title: "Punteggio", icon: "gauge.with.needle.fill") {
                 HStack(alignment: .lastTextBaseline, spacing: 6) {
                     Text("\(score)")
-                        .font(.system(size: 44, weight: .heavy, design: .rounded))
+                        .font(.pro(44, .heavy))
                         .foregroundStyle(score >= 80 ? Palette.positive : (score >= 50 ? Color(hex: 0xFFB020) : Palette.negative))
                     Text("/ 100")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Text(score >= 80 ? "Ottimo" : (score >= 50 ? "Da migliorare" : "Debole"))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.textSecondary)
                 }
                 LabBar(ratio: Double(score) / 100, tint: score >= 80 ? Palette.positive : Color(hex: 0xFFB020), height: 8)
@@ -160,15 +160,15 @@ struct LabPasswordAuditView: View {
                 ForEach(Array(checks.enumerated()), id: \.offset) { pair in
                     HStack(alignment: .top, spacing: 9) {
                         Image(systemName: pair.element.1 ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 14))
+                            .font(.pro(14, .regular))
                             .foregroundStyle(pair.element.1 ? Palette.positive : Palette.textTertiary)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.0)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             if !pair.element.1 {
                                 Text(pair.element.2)
-                                    .font(.system(size: 10))
+                                    .font(.pro(10, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                         }
@@ -218,26 +218,26 @@ struct LabPrivacyScreenView: View {
                     case 2:
                         VStack(spacing: 10) {
                             ABTLogoMark(size: 52)
-                            Text("ABT Wallet")
-                                .font(.system(size: 13, weight: .bold))
+                            Text("ABT Vault")
+                                .font(.pro(13, .bold))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                     case 3:
                         VStack(spacing: 6) {
                             Text("••••••")
-                                .font(.system(size: 28, weight: .heavy, design: .rounded))
+                                .font(.pro(28, .heavy))
                                 .foregroundStyle(Palette.text)
                             Text("Contenuto protetto")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     default:
                         VStack(spacing: 6) {
                             Text(Fmt.fiat(store.totalValue))
-                                .font(.system(size: 24, weight: .heavy, design: .rounded))
+                                .font(.pro(24, .heavy))
                                 .foregroundStyle(Palette.text)
                             Text("Anteprima normale")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }
@@ -256,7 +256,7 @@ struct LabPrivacyScreenView: View {
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Image(systemName: mode == pair.offset ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 14))
+                                .font(.pro(14, .regular))
                                 .foregroundStyle(mode == pair.offset ? Palette.accent : Palette.textTertiary)
                         }
                         .padding(.vertical, 9)
@@ -274,7 +274,7 @@ struct LabPrivacyScreenView: View {
                     }
                 )) {
                     Text("Avviso screenshot")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -365,10 +365,10 @@ struct LabSessionsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Text(parts.count > 1 ? parts[1] : "")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
@@ -384,7 +384,7 @@ struct LabSessionsView: View {
                 }
             }
 
-            InlineBanner(kind: .info, message: "ABT Wallet non ha sessioni remote: questa lista è un registro locale delle aperture.")
+            InlineBanner(kind: .info, message: "ABT Vault non ha sessioni remote: questa lista è un registro locale delle aperture.")
         }
     }
 }
@@ -448,10 +448,10 @@ struct LabPhishingCheckView: View {
                     ForEach(Array(result.enumerated()), id: \.offset) { pair in
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: pair.element.hasPrefix("OK") ? "checkmark.circle.fill" : (pair.element.hasPrefix("Attenzione") ? "exclamationmark.triangle.fill" : "info.circle.fill"))
-                                .font(.system(size: 12))
+                                .font(.pro(12, .regular))
                                 .foregroundStyle(pair.element.hasPrefix("OK") ? Palette.positive : (pair.element.hasPrefix("Attenzione") ? Palette.negative : Palette.accentBright))
                             Text(pair.element)
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -480,7 +480,7 @@ struct LabSecureClipboardView: View {
                 LabField(title: "Testo da copiare", text: $text, placeholder: "Chiave, indirizzo, codice…")
                 HStack {
                     Text("Cancella dopo")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Picker("Secondi", selection: $seconds) {
@@ -529,12 +529,12 @@ struct LabRetentionView: View {
             LabBox(title: "Soglia", icon: "clock.badge.xmark") {
                 HStack {
                     Text("Mantieni")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Stepper(value: $days, in: 30...3650, step: 30) {
                         Text("\(days) giorni")
-                            .font(.system(size: 13, weight: .bold))
+                            .font(.pro(13, .bold))
                             .foregroundStyle(Palette.text)
                     }
                     .fixedSize()
@@ -587,7 +587,7 @@ struct LabIntegrityView: View {
         LabScreen(title: "Verifica integrità", subtitle: "Un'impronta SHA-256 dei dati principali, salvata come riferimento.") {
             LabBox(title: "Impronta attuale", icon: "checkmark.seal.fill") {
                 Text(String(fingerprint.prefix(32)).uppercased())
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.proMono(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 LabButton(title: sealed.isEmpty ? "Salva impronta" : "Aggiorna impronta", icon: "seal.fill") {
@@ -651,7 +651,7 @@ struct LabRecoveryKitView: View {
         LabScreen(title: "Kit di recupero", subtitle: "Istruzioni e riferimenti da conservare fuori dall'iPhone.") {
             LabBox(title: "Anteprima", icon: "lifepreserver.fill") {
                 Text(kit)
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.proMono(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)

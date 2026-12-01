@@ -52,7 +52,7 @@ struct LabMatrixView: View {
             }
 
             Text("MATRICE \(phase.uppercased()) · \(progress)/\(functions.count)")
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                .font(.proMono(10, .bold))
                 .foregroundStyle(Palette.textSecondary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)

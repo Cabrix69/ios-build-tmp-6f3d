@@ -9,7 +9,7 @@ struct LabSelfTestView: View {
         LabScreen(title: "Self-test Lab", subtitle: "Controllo automatico del catalogo e della persistenza.") {
             LabBox(title: "Risultato", icon: "checkmark.seal.fill") {
                 Text(report)
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(.proMono(10, .regular))
                     .foregroundStyle(report.hasPrefix("LAB_SELFTEST PASS") ? Palette.positive : Palette.negative)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

@@ -81,7 +81,7 @@ struct WalletCardsView: View {
     }
 
     private var cards: [AssetCard] {
-        let username = store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username
+        let username = store.profile.username.isEmpty ? "ABT Vault" : store.profile.username
         var list: [AssetCard] = []
         if abs(store.cashBalance) > 0.005 || !store.cashEntries.isEmpty {
             let code = store.liquidityCode
@@ -244,9 +244,9 @@ struct WalletCardsView: View {
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: onlyFavorites ? "star.fill" : "star")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                             Text(L10n.t("Preferiti"))
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                         }
                         .foregroundStyle(onlyFavorites ? .white : Palette.textSecondary)
                         .padding(.horizontal, 11)
@@ -301,7 +301,7 @@ struct WalletCardsView: View {
 
     private func filterChip(_ title: String, active: Bool) -> some View {
         Text(title)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.pro(11, .semibold))
             .foregroundStyle(active ? Palette.accentBright : Palette.textSecondary)
             .padding(.horizontal, 11)
             .padding(.vertical, 7)
@@ -360,21 +360,21 @@ struct WalletCardsView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(L10n.t("CARTE"))
-                    .font(.system(size: 22, weight: .heavy))
+                    .font(.pro(22, .heavy))
                     .tracking(1.6)
                     .foregroundStyle(Palette.text)
                 Text(subtitle)
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 3) {
                 Text(L10n.t("TOTALE"))
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.pro(9, .bold))
                     .tracking(1.2)
                     .foregroundStyle(Palette.textTertiary)
                 Text(store.hideBalances ? "••••" : Fmt.fiat(totalValueUSD))
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.pro(17, .bold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -396,10 +396,10 @@ struct WalletCardsView: View {
     private var noResults: some View {
         VStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.pro(22, .semibold))
                 .foregroundStyle(Palette.textTertiary)
             Text("Nessuna carta per “\(query)”")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.pro(13, .semibold))
                 .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)
         }
@@ -640,23 +640,23 @@ struct AssetCardFace: View {
                 ZStack {
                     Circle().fill(ink.opacity(0.9)).frame(width: 30, height: 30)
                     Text("A")
-                        .font(.system(size: 16, weight: .black, design: .rounded))
+                        .font(.pro(16, .black))
                         .foregroundStyle(letterColor)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text("ABT WALLET")
-                        .font(.system(size: 11, weight: .heavy))
+                        .font(.pro(11, .heavy))
                         .tracking(2.2)
                         .foregroundStyle(ink)
                     Text((card.nickname.isEmpty ? (design?.name ?? card.chainLabel) : card.nickname).uppercased())
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.pro(9, .semibold))
                         .tracking(1.1)
                         .foregroundStyle(secondaryInk)
                 }
                 Spacer()
                 if let network = card.network {
                     Text(network.badge)
-                        .font(.system(size: 9, weight: .heavy, design: .rounded))
+                        .font(.pro(9, .heavy))
                         .foregroundStyle(ink)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
@@ -666,13 +666,13 @@ struct AssetCardFace: View {
                 }
                 if card.isFrozen {
                     Image(systemName: "lock.fill")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.pro(10, .bold))
                         .foregroundStyle(ink.opacity(0.8))
                         .padding(5)
                         .background(ink.opacity(0.14), in: Circle())
                 }
                 Text(card.symbol)
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.pro(12, .bold))
                     .foregroundStyle(ink)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
@@ -684,19 +684,19 @@ struct AssetCardFace: View {
 
             if layout != .minimal {
                 Text(card.id == LiquidityCard.id ? "SALDO" : "QUANTITÀ EFFETTIVA")
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.pro(8, .bold))
                     .tracking(1.4)
                     .foregroundStyle(secondaryInk)
                     .padding(.bottom, 3)
                 Text(Fmt.amount(card.amount, decimals: 3) + " " + card.symbol)
-                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .font(.pro(30, .heavy))
                     .foregroundStyle(ink)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
                     .allowsTightening(true)
                 Text(Fmt.fiat(card.fiatValue))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.pro(16, .semibold))
                     .foregroundStyle(ink.opacity(0.84))
                     .monospacedDigit()
                     .padding(.top, 1)
@@ -704,9 +704,9 @@ struct AssetCardFace: View {
 
             HStack(spacing: 6) {
                 Image(systemName: "creditcard")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.pro(9, .semibold))
                 Text(card.maskedNumber)
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .font(.proMono(12, .semibold))
                     .tracking(1.2)
             }
             .foregroundStyle(ink.opacity(0.8))
@@ -722,12 +722,12 @@ struct AssetCardFace: View {
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("TITOLARE")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .tracking(1.3)
                         .foregroundStyle(secondaryInk)
                     HStack(spacing: 5) {
                         Text(card.username)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(ink)
                             .lineLimit(1)
                         if let tag = card.ownerTag {
@@ -738,7 +738,7 @@ struct AssetCardFace: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(design == nil ? "INDIRIZZO WALLET" : "CIRCUITO")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .tracking(1.3)
                         .foregroundStyle(secondaryInk)
                     Text(design == nil ? card.addressLabel : (card.network?.name ?? "ABT Pay"))
@@ -814,11 +814,11 @@ struct ExpandedAssetCard: View {
                 } label: {
                     HStack {
                         Text("Numero carta")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         Spacer()
                         Text(card.number)
-                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .font(.proMono(11, .medium))
                             .foregroundStyle(Palette.text)
                     }
                     .padding(.vertical, 12)
@@ -837,7 +837,7 @@ struct ExpandedAssetCard: View {
                     Haptics.tap()
                 } label: {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.pro(15, .semibold))
                         .foregroundStyle(Palette.text)
                         .frame(width: 48, height: 50)
                         .abtGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
@@ -857,7 +857,7 @@ struct ExpandedAssetCard: View {
                     Haptics.tap()
                 } label: {
                     Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.pro(15, .semibold))
                         .foregroundStyle(Palette.text)
                         .frame(width: 48, height: 50)
                         .abtGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
@@ -909,7 +909,7 @@ struct ExpandedAssetCard: View {
                     .stroke(Color.white.opacity(0.32), lineWidth: 1)
                     .frame(width: 54, height: 54)
                 Image(systemName: "wave.3.right")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.pro(20, .bold))
                     .foregroundStyle(.white)
             }
             .abtGlass(Circle(), tint: Color(hex: 0x0A84FF), interactive: true)
@@ -927,11 +927,11 @@ struct ExpandedAssetCard: View {
     private func detailRow(_ title: String, _ value: String) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.pro(13, .semibold))
                 .foregroundStyle(Palette.text)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(1)
@@ -948,19 +948,19 @@ struct ExpandedAssetCard: View {
         } label: {
             HStack(alignment: .top) {
                 Text("Indirizzo")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(card.address.isEmpty ? "Nessun wallet collegato" : card.address)
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .font(.proMono(11, .medium))
                         .foregroundStyle(Palette.text)
                         .multilineTextAlignment(.trailing)
                         .lineLimit(2)
                         .textSelection(.enabled)
                     if !card.address.isEmpty {
                         Text("Tocca per copiare")
-                            .font(.system(size: 9))
+                            .font(.pro(9, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                 }
@@ -998,10 +998,10 @@ struct AssetPassPreview: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Dati inclusi nel pass", systemImage: "checklist")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.text)
                         Text("Quantità di \(card.symbol), controvalore in \(Fmt.code.uppercased()), titolare, numero carta, indirizzo del wallet e codice QR.")
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1020,7 +1020,7 @@ struct AssetPassPreview: View {
 
                         ShareLink(item: summary) {
                             Label("Condividi", systemImage: "square.and.arrow.up")
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.pro(15, .semibold))
                                 .foregroundStyle(Palette.text)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 15)
@@ -1048,22 +1048,22 @@ struct AssetPassPreview: View {
                 ZStack {
                     Circle().fill(ink.opacity(0.9)).frame(width: 28, height: 28)
                     Text("A")
-                        .font(.system(size: 15, weight: .black, design: .rounded))
+                        .font(.pro(15, .black))
                         .foregroundStyle(theme.base)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text("ABT WALLET")
-                        .font(.system(size: 10, weight: .heavy))
+                        .font(.pro(10, .heavy))
                         .tracking(2)
                         .foregroundStyle(ink)
                     Text("ASSET PASS")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.pro(8, .semibold))
                         .tracking(1)
                         .foregroundStyle(ink.opacity(0.62))
                 }
                 Spacer()
                 Text(card.symbol)
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.pro(11, .bold))
                     .foregroundStyle(ink)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
@@ -1076,37 +1076,37 @@ struct AssetPassPreview: View {
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("QUANTITÀ")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .tracking(1.3)
                         .foregroundStyle(Palette.textTertiary)
                     Text(Fmt.amount(card.amount, decimals: card.amount < 1 ? 8 : 4) + " " + card.symbol)
-                        .font(.system(size: 24, weight: .heavy, design: .rounded))
+                        .font(.pro(24, .heavy))
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                     Text(store.hideBalances ? "••••" : Fmt.fiat(card.fiatValue))
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.pro(16, .semibold))
                         .foregroundStyle(Palette.accentBright)
                         .monospacedDigit()
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("TITOLARE")
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.pro(8, .bold))
                             .tracking(1.3)
                             .foregroundStyle(Palette.textTertiary)
                         Text(card.username)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.text)
                     }
                     .padding(.top, 6)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("NUMERO CARTA")
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.pro(8, .bold))
                             .tracking(1.3)
                             .foregroundStyle(Palette.textTertiary)
                         Text(card.number)
-                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .font(.proMono(11, .medium))
                             .foregroundStyle(Palette.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -1114,17 +1114,17 @@ struct AssetPassPreview: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("WALLET")
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.pro(8, .bold))
                             .tracking(1.3)
                             .foregroundStyle(Palette.textTertiary)
                         Text(card.address.isEmpty ? "Nessun indirizzo" : Fmt.shortAddress(card.address, keep: 8))
-                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .font(.proMono(11, .medium))
                             .foregroundStyle(Palette.textSecondary)
                             .lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
-                QRCodeView(text: card.address.isEmpty ? "ABT Wallet · \(card.symbol)" : card.address, size: 96)
+                QRCodeView(text: card.address.isEmpty ? "ABT Vault · \(card.symbol)" : card.address, size: 96)
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .stroke(Palette.stroke, lineWidth: 1)
@@ -1142,7 +1142,7 @@ struct AssetPassPreview: View {
 
     private var summary: String {
         """
-        ABT Wallet · Pass \(card.symbol)
+        ABT Vault · Pass \(card.symbol)
         Quantità: \(Fmt.amount(card.amount, decimals: 8)) \(card.symbol)
         Valore: \(Fmt.fiat(card.fiatValue))
         Numero carta: \(card.number)

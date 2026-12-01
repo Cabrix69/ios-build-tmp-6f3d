@@ -59,7 +59,7 @@ struct CurrencyPickerView: View {
                     Spacer()
                     Text(Fmt.refreshLabel(store.fxUpdated))
                 }
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
@@ -84,30 +84,30 @@ struct CurrencyPickerView: View {
         let selected = store.currency.uppercased() == code
         return HStack(spacing: 12) {
             Text(flag(for: code))
-                .font(.system(size: 22))
+                .font(.pro(22, .regular))
                 .frame(width: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(code)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(name)
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .lineLimit(1)
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Fmt.currency(rate, code: code, decimals: rate >= 100 ? 2 : 4))
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                     .monospacedDigit()
                 Text("per 1 USD")
-                    .font(.system(size: 9))
+                    .font(.pro(9, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
             if selected {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 16))
+                    .font(.pro(16, .regular))
                     .foregroundStyle(Palette.accentBright)
             }
         }

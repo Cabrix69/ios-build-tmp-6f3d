@@ -79,7 +79,7 @@ struct ProMCCView: View {
                             copied = item.code
                         } label: {
                             Image(systemName: copied == item.code ? "checkmark" : "doc.on.doc")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.pro(10, .semibold))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }
@@ -138,7 +138,7 @@ struct ProSecurityScoreView: View {
                     HStack(alignment: .top, spacing: 9) {
                         Image(systemName: pair.element.1 ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(pair.element.1 ? Palette.positive : Palette.textTertiary)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                         VStack(alignment: .leading, spacing: 1) {
                             Text(pair.element.0)
                                 .font(.pro(11, .semibold))

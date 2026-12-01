@@ -35,14 +35,14 @@ struct LabHealthScoreView: View {
             LabBox(title: "Punteggio", icon: "heart.text.square.fill") {
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(Int(score.rounded()))")
-                        .font(.system(size: 46, weight: .heavy, design: .rounded))
+                        .font(.pro(46, .heavy))
                         .foregroundStyle(tint)
                     Text("/ 100")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(Palette.textTertiary)
                     Spacer()
                     Text(grade)
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.pro(12, .bold))
                         .foregroundStyle(tint)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
@@ -57,17 +57,17 @@ struct LabHealthScoreView: View {
                 LabNumberField(title: "Debiti sul reddito %", value: $debtRatio)
                 HStack {
                     Text("Aderenza al budget")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $budgetUse, in: 0...100, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(budgetUse))%")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 38)
                 }
                 Toggle("Hai una copertura assicurativa", isOn: $insured)
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .tint(Palette.accent)
             }
@@ -86,11 +86,11 @@ struct LabHealthScoreView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.pro(11, .medium))
                     .foregroundStyle(Palette.text)
                 Spacer()
                 Text("\(Int(points.rounded()))/\(Int(maximum))")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.pro(10, .semibold))
                     .foregroundStyle(Palette.textSecondary)
             }
             LabBar(ratio: LabMath.ratio(points, maximum), height: 4)
@@ -217,12 +217,12 @@ struct LabStressTestView: View {
                 LabNumberField(title: "Spese mensili", value: $expenses)
                 HStack {
                     Text("Shock spese")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $shock, in: 0...50, step: 5)
                         .tint(Palette.accent)
                     Text("+\(Int(shock))%")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 44)
                 }
@@ -360,20 +360,20 @@ struct LabSnapshotCompareView: View {
         let good = invert ? delta <= 0 : delta >= 0
         return HStack {
             Text(title)
-                .font(.system(size: 11, weight: .medium))
+                .font(.pro(11, .medium))
                 .foregroundStyle(Palette.text)
             Spacer()
             Text(Fmt.currency(first, code: Fmt.code, decimals: 0))
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
             Image(systemName: "arrow.right")
-                .font(.system(size: 8))
+                .font(.pro(8, .regular))
                 .foregroundStyle(Palette.textTertiary)
             Text(Fmt.currency(second, code: Fmt.code, decimals: 0))
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textSecondary)
             Text((delta >= 0 ? "+" : "") + Fmt.currency(delta, code: Fmt.code, decimals: 0))
-                .font(.system(size: 10, weight: .bold))
+                .font(.pro(10, .bold))
                 .foregroundStyle(good ? Palette.positive : Palette.negative)
                 .frame(width: 76, alignment: .trailing)
         }
@@ -427,15 +427,15 @@ struct LabInsuranceCoverageView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Text("Massimale " + Fmt.currency(pair.element.coverage, code: Fmt.code, decimals: 0))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text(Fmt.currency(pair.element.premium, code: Fmt.code, decimals: 2) + "/mese")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                         LabRemoveButton { policies.removeAll { $0.id == pair.element.id } }
                     }
@@ -494,12 +494,12 @@ struct LabHealthChecklistView: View {
                             Haptics.tap()
                         } label: {
                             Image(systemName: pair.element.done ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 18))
+                                .font(.pro(18, .regular))
                                 .foregroundStyle(pair.element.done ? Palette.positive : Palette.textTertiary)
                         }
                         .buttonStyle(ABTPressableStyle())
                         Text(pair.element.title)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(pair.element.done ? Palette.textTertiary : Palette.text)
                             .strikethrough(pair.element.done)
                         Spacer()

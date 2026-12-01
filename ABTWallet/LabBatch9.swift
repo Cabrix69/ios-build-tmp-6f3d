@@ -63,7 +63,7 @@ struct LabScreenerView: View {
                 LabField(title: "Cerca", text: $query, placeholder: "Bitcoin, ETH…")
                 Toggle(isOn: $onlyGainers) {
                     Text("Solo in rialzo nelle 24 ore")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -83,17 +83,17 @@ struct LabScreenerView: View {
                         CoinBadge(symbol: pair.element.symbolUpper, imageURL: pair.element.image, size: 28)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(pair.element.symbolUpper)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(pair.element.name)
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                                 .lineLimit(1)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 1) {
                             Text(Fmt.price(pair.element.currentPrice))
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                                 .foregroundStyle(Palette.text)
                             ChangePill(percent: pair.element.priceChange24h ?? 0, compact: true)
                         }
@@ -176,10 +176,10 @@ struct LabCompareView: View {
         VStack(alignment: .leading, spacing: 6) {
             CoinBadge(symbol: coin.symbolUpper, imageURL: coin.image, size: 30)
             Text(coin.symbolUpper)
-                .font(.system(size: 14, weight: .bold))
+                .font(.pro(14, .bold))
                 .foregroundStyle(Palette.text)
             Text(Fmt.price(coin.currentPrice))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(tint)
             ChangePill(percent: coin.priceChange24h ?? 0, compact: true)
         }
@@ -191,15 +191,15 @@ struct LabCompareView: View {
     private func compareRow(_ label: String, left: String, right: String) -> some View {
         HStack {
             Text(left)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.pro(11, .semibold))
                 .foregroundStyle(Palette.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(label)
-                .font(.system(size: 9))
+                .font(.pro(9, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .frame(width: 80)
             Text(right)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.pro(11, .semibold))
                 .foregroundStyle(Palette.text)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
@@ -241,10 +241,10 @@ struct LabHeatmapView: View {
                 ForEach(coins) { coin in
                     VStack(spacing: 4) {
                         Text(coin.symbolUpper)
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.pro(11, .bold))
                             .foregroundStyle(.white)
                         Text(Fmt.percent(coin.priceChange24h ?? 0))
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle(.white.opacity(0.9))
                     }
                     .frame(maxWidth: .infinity)
@@ -266,7 +266,7 @@ struct LabHeatmapView: View {
                     }
                 }
                 Text("Da forti perdite a forti guadagni")
-                    .font(.system(size: 9))
+                    .font(.pro(9, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
         }
@@ -309,14 +309,14 @@ struct LabEconomicCalendarView: View {
                 LabBox(title: item.title, icon: "calendar.day.timeline.left") {
                     HStack {
                         Text(item.detail)
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                         Spacer()
                         LabTag(text: item.impact.uppercased(), color: color(item.impact))
                     }
                     let date = Calendar.current.date(byAdding: .day, value: item.dayOffset, to: Date()) ?? Date()
                     Text((item.dayOffset == 1 ? "Domani" : item.dayOffset == 0 ? "Oggi" : "Tra \(item.dayOffset) giorni") + " · " + LabDate.long(date))
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -353,10 +353,10 @@ struct LabSentimentView: View {
             LabBox(title: "Indicatore", icon: "gauge.with.needle.fill") {
                 HStack(alignment: .lastTextBaseline, spacing: 6) {
                     Text(String(format: "%.0f", ratio * 100))
-                        .font(.system(size: 46, weight: .heavy, design: .rounded))
+                        .font(.pro(46, .heavy))
                         .foregroundStyle(ratio >= 0.5 ? Palette.positive : Palette.negative)
                     Text("/ 100")
-                        .font(.system(size: 13))
+                        .font(.pro(13, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     LabTag(text: label.uppercased(), color: ratio >= 0.5 ? Palette.positive : Palette.negative)
@@ -408,11 +408,11 @@ struct LabIndexView: View {
                     .frame(height: 120)
                 VStack(spacing: 4) {
                     Text("ABT INDEX")
-                        .font(.system(size: 10, weight: .black))
+                        .font(.pro(10, .black))
                         .tracking(2)
                         .foregroundStyle(Palette.textSecondary)
                     Text(String(format: "%.2f", 1000 * (1 + indexChange / 100)))
-                        .font(.system(size: 34, weight: .heavy, design: .rounded))
+                        .font(.pro(34, .heavy))
                         .foregroundStyle(Palette.text)
                     ChangePill(percent: indexChange)
                 }
@@ -425,11 +425,11 @@ struct LabIndexView: View {
                     HStack {
                         CoinBadge(symbol: coin.symbolUpper, imageURL: coin.image, size: 22)
                         Text(coin.symbolUpper)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.pro(11, .medium))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         Text(Fmt.percent(coin.priceChange24h ?? 0))
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle((coin.priceChange24h ?? 0) >= 0 ? Palette.positive : Palette.negative)
                         Button {
                             if let index = selected.firstIndex(of: coin.id) {
@@ -440,7 +440,7 @@ struct LabIndexView: View {
                             Lab.setList(selected, "indexCoins")
                         } label: {
                             Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 15))
+                                .font(.pro(15, .regular))
                                 .foregroundStyle(isOn ? Palette.accent : Palette.textTertiary)
                         }
                         .buttonStyle(ABTPressableStyle())
@@ -599,7 +599,7 @@ struct LabExportCenterView: View {
 
             LabBox(title: "Backup JSON", icon: "curlybraces") {
                 Text(String(json.prefix(400)) + (json.count > 400 ? "…" : ""))
-                    .font(.system(size: 9, design: .monospaced))
+                    .font(.proMono(9, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 8) {
@@ -624,7 +624,7 @@ struct LabImportView: View {
         LabScreen(title: "Importa dati Lab", subtitle: "Incolla un oggetto JSON { \"chiave\": \"valore\" } per ripristinare le impostazioni.") {
             LabBox(title: "JSON", icon: "square.and.arrow.down.fill") {
                 TextEditor(text: $payload)
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.proMono(11, .regular))
                     .frame(height: 180)
                     .scrollContentBackground(.hidden)
                     .padding(8)
@@ -640,7 +640,7 @@ struct LabImportView: View {
 
             LabBox(title: "Formato di esempio", icon: "info.circle.fill") {
                 Text("{\n  \"studioHolder\": \"Luca\",\n  \"badgeTag\": \"OWNER\"\n}")
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(.proMono(10, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 LabNote(text: "Le chiavi vengono salvate con il prefisso interno del laboratorio. Usa solo dati che riconosci.")
@@ -704,7 +704,7 @@ struct LabDocumentsView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             LabSmallButton(title: "", icon: expanded == pair.offset ? "chevron.up" : "chevron.down", tint: Palette.textSecondary) {
@@ -712,11 +712,11 @@ struct LabDocumentsView: View {
                             }
                         }
                         Text(parts.count > 2 ? parts[2] : "")
-                            .font(.system(size: 9))
+                            .font(.pro(9, .regular))
                             .foregroundStyle(Palette.textTertiary)
                         if expanded == pair.offset {
                             Text(parts.count > 1 ? parts[1] : "")
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             HStack(spacing: 8) {

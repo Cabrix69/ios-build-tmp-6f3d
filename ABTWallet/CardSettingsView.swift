@@ -26,11 +26,11 @@ struct CardSettingsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Soprannome")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         HStack(spacing: 8) {
                             TextField("", text: $nickname, prompt: Text("es. Spese quotidiane").foregroundStyle(Palette.textTertiary))
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.pro(14, .medium))
                                 .foregroundStyle(Palette.text)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 11)
@@ -40,7 +40,7 @@ struct CardSettingsView: View {
                                 store.setCardNickname(card.id, nickname)
                                 Haptics.success()
                             }
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.accentBright)
                         }
                     }
@@ -60,7 +60,7 @@ struct CardSettingsView: View {
                             }
                         )) {
                             Label(isFrozen ? "Carta bloccata" : "Blocca carta", systemImage: isFrozen ? "lock.fill" : "lock.open")
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.pro(14, .medium))
                                 .foregroundStyle(Palette.text)
                         }
                         .tint(Palette.negative)
@@ -76,7 +76,7 @@ struct CardSettingsView: View {
                             }
                         )) {
                             Label("Carta predefinita per i pagamenti", systemImage: "star")
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.pro(14, .medium))
                                 .foregroundStyle(Palette.text)
                         }
                         .tint(Palette.accent)
@@ -88,11 +88,11 @@ struct CardSettingsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text("Limite giornaliero")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.textSecondary)
                             Spacer()
                             Text(limit > 0 ? Fmt.currency(limit, code: Fmt.code, decimals: 2) : "Nessun limite")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.text)
                         }
                         HStack(spacing: 8) {
@@ -102,7 +102,7 @@ struct CardSettingsView: View {
                                     Haptics.tap()
                                 } label: {
                                     Text(value == 0 ? "Off" : "\(value)")
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(.pro(11, .semibold))
                                         .foregroundStyle(limit == Double(value) ? Palette.bg : Palette.text)
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 8)
@@ -114,7 +114,7 @@ struct CardSettingsView: View {
                         HStack(spacing: 8) {
                             TextField("", text: $limitText, prompt: Text("Importo personalizzato").foregroundStyle(Palette.textTertiary))
                                 .keyboardType(.decimalPad)
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 9)
@@ -127,11 +127,11 @@ struct CardSettingsView: View {
                                 limitText = value > 0 ? String(format: "%.2f", value) : ""
                                 Haptics.success()
                             }
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.accentBright)
                         }
                         Text("Speso oggi: " + Fmt.currency(spentToday, code: Fmt.code, decimals: 2))
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     .padding(14)
@@ -139,14 +139,14 @@ struct CardSettingsView: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Dati carta")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         Text(card.number)
-                            .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                            .font(.proMono(16, .semibold))
                             .foregroundStyle(Palette.text)
                             .textSelection(.enabled)
                         Text("Titolare: " + card.username)
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                         Button {
                             UIPasteboard.general.string = card.number
@@ -154,7 +154,7 @@ struct CardSettingsView: View {
                             Haptics.success()
                         } label: {
                             Label(copied ? "Copiato" : "Copia numero", systemImage: copied ? "checkmark" : "doc.on.doc")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.accentBright)
                         }
                         .buttonStyle(ABTPressableStyle())
@@ -188,10 +188,10 @@ struct CardSettingsView: View {
     private var cardCatalogSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Carta e layout")
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             Text("Scegli una carta dal catalogo: colori, layout e colore del testo si adattano da soli.")
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -204,15 +204,15 @@ struct CardSettingsView: View {
                         .frame(width: 96)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(store.liquidityCardDesign.name)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.text)
                         Text(store.liquidityCardDesign.layout.label + " · " + (store.liquidityCardDesign.network?.name ?? "ABT"))
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     Spacer(minLength: 6)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .contentShape(Rectangle())

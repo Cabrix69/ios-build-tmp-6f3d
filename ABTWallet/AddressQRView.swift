@@ -30,7 +30,7 @@ struct QRCodeView: View {
                     .scaledToFit()
             } else {
                 Image(systemName: "qrcode")
-                    .font(.system(size: 60, weight: .light))
+                    .font(.pro(60, .light))
                     .foregroundStyle(Palette.textTertiary)
             }
         }
@@ -64,11 +64,11 @@ struct AddressQRView: View {
 
                     VStack(spacing: 4) {
                         Text(watch.chain.label.uppercased())
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.pro(10, .bold))
                             .tracking(1.1)
                             .foregroundStyle(Palette.textTertiary)
                         Text(watch.address)
-                            .font(.system(size: 12, design: .monospaced))
+                            .font(.proMono(12, .regular))
                             .foregroundStyle(Palette.text)
                             .multilineTextAlignment(.center)
                             .textSelection(.enabled)
@@ -86,7 +86,7 @@ struct AddressQRView: View {
 
                         ShareLink(item: watch.address) {
                             Label("Condividi", systemImage: "square.and.arrow.up")
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.pro(15, .semibold))
                                 .foregroundStyle(Palette.text)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 15)
@@ -104,13 +104,13 @@ struct AddressQRView: View {
                                 Image(systemName: "safari")
                                 Text("Apri su explorer")
                             }
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.accentBright)
                         }
                     }
 
                     Text("Condividi il QR per ricevere pagamenti su questo indirizzo.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 12)

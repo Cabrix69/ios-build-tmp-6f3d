@@ -479,7 +479,7 @@ struct ProfileStudioView: View {
                     "I cosmetici si sbloccano con i traguardi del profilo e restano salvati sul dispositivo.",
                     "Cosmetics unlock through profile achievements and stay saved on device."
                 ))
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
             }
             .padding(.horizontal, 14)
@@ -502,14 +502,14 @@ struct ProfileStudioView: View {
                 )
                 VStack(alignment: .leading, spacing: 5) {
                     StyledName(
-                        text: store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username,
+                        text: store.profile.username.isEmpty ? "ABT Vault" : store.profile.username,
                         style: styleStore.nameStyle,
                         size: 20
                     )
                     ProfileTitleBadge(title: styleStore.title, size: 9)
                     if !store.profile.email.isEmpty {
                         Text(store.profile.email)
-                            .font(.system(size: 9.5))
+                            .font(.pro(9.5, .regular))
                             .foregroundStyle(.white.opacity(0.7))
                             .lineLimit(1)
                     }
@@ -518,7 +518,7 @@ struct ProfileStudioView: View {
             }
             HStack(spacing: 6) {
                 Image(systemName: "paintbrush.pointed.fill")
-                    .font(.system(size: 8.5, weight: .bold))
+                    .font(.pro(8.5, .bold))
                 Text(styleStore.backdrop.title)
                 Text("·")
                 Text(styleStore.frame.title)
@@ -526,7 +526,7 @@ struct ProfileStudioView: View {
                 Text(styleStore.nameStyle.title)
                 Spacer(minLength: 0)
             }
-            .font(.system(size: 9, weight: .semibold))
+            .font(.pro(9, .semibold))
             .foregroundStyle(.white.opacity(0.75))
         }
         .padding(16)
@@ -591,7 +591,7 @@ struct ProfileStudioView: View {
                     tile(title: item == .none ? L10n.t("Nessuno", "None") : item.text, unlocked: item.unlock.isUnlocked(store: store, trading: trading), selected: styleStore.title == item, unlock: item.unlock) {
                         if item == .none {
                             Image(systemName: "minus.circle")
-                                .font(.system(size: 18, weight: .semibold))
+                                .font(.pro(18, .semibold))
                                 .foregroundStyle(Palette.textTertiary)
                                 .frame(height: 40)
                         } else {
@@ -613,19 +613,19 @@ struct ProfileStudioView: View {
         } label: {
             HStack(spacing: 9) {
                 Image(systemName: "trophy.fill")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Color(hex: 0xFFD166))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("Traguardi", "Achievements"))
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(Palette.text)
                     Text(L10n.t("Ogni traguardo sblocca nuovi stili.", "Every achievement unlocks new styles."))
-                        .font(.system(size: 9.5))
+                        .font(.pro(9.5, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.pro(10, .bold))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(12)
@@ -682,15 +682,15 @@ struct ProfileStudioView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.pro(10, .bold))
                     .foregroundStyle(Palette.accentBright)
                 Text(title.uppercased())
-                    .font(.system(size: 9.5, weight: .bold))
+                    .font(.pro(9.5, .bold))
                     .tracking(1.1)
                     .foregroundStyle(Palette.textTertiary)
                 Spacer()
                 Text(count)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.pro(9, .semibold))
                     .foregroundStyle(Palette.textTertiary)
                     .monospacedDigit()
             }
@@ -708,18 +708,18 @@ struct ProfileStudioView: View {
                     .overlay {
                         if !unlocked {
                             Image(systemName: "lock.fill")
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.pro(12, .bold))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                     }
                 Text(title)
-                    .font(.system(size: 8.5, weight: .semibold))
+                    .font(.pro(8.5, .semibold))
                     .foregroundStyle(selected ? Palette.accentBright : Palette.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 if !unlocked {
                     Text(unlock.title)
-                        .font(.system(size: 7))
+                        .font(.pro(7, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)

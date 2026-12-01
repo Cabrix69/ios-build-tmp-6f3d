@@ -123,11 +123,11 @@ struct SecurityCenterView: View {
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 0) {
                     Text("\(score)")
-                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .font(.pro(26, .bold))
                         .foregroundStyle(Palette.text)
                         .monospacedDigit()
                     Text("/ 100")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.pro(8, .semibold))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -135,10 +135,10 @@ struct SecurityCenterView: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text("Protezione \(scoreLabel.lowercased())")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.pro(16, .bold))
                     .foregroundStyle(Palette.text)
                 Text("Il punteggio considera biometrici, PIN, blocco automatico e privacy dello schermo.")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -157,16 +157,16 @@ struct SecurityCenterView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: check.icon)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.pro(14, .semibold))
                             .foregroundStyle(check.passed ? Palette.positive : Palette.accentBright)
                             .frame(width: 26)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(check.title)
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(check.detail)
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -174,7 +174,7 @@ struct SecurityCenterView: View {
                         Spacer(minLength: 6)
 
                         Image(systemName: check.passed ? "checkmark.circle.fill" : "arrow.right.circle")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.pro(16, .semibold))
                             .foregroundStyle(check.passed ? Palette.positive : Palette.accentBright)
                     }
                     .padding(.vertical, 11)
@@ -194,7 +194,7 @@ struct SecurityCenterView: View {
     private var deviceCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("DISPOSITIVO")
-                .font(.system(size: 9, weight: .bold))
+                .font(.pro(9, .bold))
                 .tracking(1.3)
                 .foregroundStyle(Palette.textTertiary)
 
@@ -206,10 +206,10 @@ struct SecurityCenterView: View {
 
             HStack(spacing: 7) {
                 Image(systemName: "checkmark.shield.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.pro(11, .semibold))
                     .foregroundStyle(Palette.positive)
                 Text("Nessuna chiave o saldo lascia il dispositivo.")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.pro(10, .medium))
                     .foregroundStyle(Palette.textSecondary)
             }
             .padding(.top, 2)
@@ -222,11 +222,11 @@ struct SecurityCenterView: View {
     private func infoRow(_ title: String, _ value: String) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
         }
@@ -260,7 +260,7 @@ struct SecurityCenterView: View {
             return
         }
         Task {
-            let success = await Biometrics.authenticate(reason: "Attiva \(Biometrics.label) per ABT Wallet")
+            let success = await Biometrics.authenticate(reason: "Attiva \(Biometrics.label) per ABT Vault")
             if success {
                 store.setFaceIDEnabled(true)
                 Haptics.success()

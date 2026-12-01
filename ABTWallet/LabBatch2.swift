@@ -80,7 +80,7 @@ struct LabOwnerConsoleView: View {
                     }
                 )) {
                     Text("Modalità fantasma")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -141,15 +141,15 @@ struct LabBroadcastView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(parts.count > 2 ? parts[2] : "")
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Text(parts.count > 1 ? parts[1] : "")
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
@@ -194,10 +194,10 @@ struct LabBadgeStudioView: View {
                 HStack(spacing: 10) {
                     AvatarView(image: store.avatar, initials: store.initials, size: 44)
                     Text(store.profile.username.isEmpty ? "Il tuo profilo" : store.profile.username)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.pro(15, .semibold))
                         .foregroundStyle(Palette.text)
                     Text(tag.isEmpty ? "OWNER" : tag.uppercased())
-                        .font(.system(size: 10, weight: .black))
+                        .font(.pro(10, .black))
                         .tracking(0.8)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 9)
@@ -214,7 +214,7 @@ struct LabBadgeStudioView: View {
             LabBox(title: "Personalizza", icon: "rosette") {
                 LabField(title: "Testo del badge", text: $tag, placeholder: "OWNER")
                 Text("Colore")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.pro(10, .semibold))
                     .foregroundStyle(Palette.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 10) {
@@ -240,7 +240,7 @@ struct LabBadgeStudioView: View {
                     }
                 )) {
                     Text("Bagliore animato")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -271,12 +271,12 @@ struct LabGiftDropView: View {
                 LabNumberField(title: "Valore per codice", value: $value)
                 HStack {
                     Text("Quantità")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Stepper(value: $quantity, in: 1...50) {
                         Text("\(quantity)")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.pro(14, .bold))
                             .foregroundStyle(Palette.text)
                     }
                     .fixedSize()
@@ -295,7 +295,7 @@ struct LabGiftDropView: View {
                 ForEach(Array(codes.enumerated()), id: \.offset) { pair in
                     HStack {
                         Text(pair.element)
-                            .font(.system(size: 12, weight: .medium, design: .monospaced))
+                            .font(.proMono(12, .medium))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         LabSmallButton(title: "Copia", icon: "doc.on.doc") {
@@ -378,11 +378,11 @@ struct LabOwnerInsightsView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(pair.element.0)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(Fmt.currency(pair.element.1, code: "USD", decimals: 2))
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         LabBar(ratio: totalUSD > 0 ? pair.element.1 / totalUSD : 0, tint: Palette.accentBright, height: 5)
@@ -419,7 +419,7 @@ struct LabAccessListView: View {
                     }
                 )) {
                     Text("Anteprima attiva")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -442,7 +442,7 @@ struct LabAccessListView: View {
                     ForEach(Array(allowed.enumerated()), id: \.offset) { pair in
                         HStack {
                             Text(pair.element)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             LabSmallButton(title: "Rimuovi", icon: "xmark", tint: Palette.negative) {
@@ -458,7 +458,7 @@ struct LabAccessListView: View {
                 }
             }
 
-            LabShareRow(text: "Invito ABT Wallet — accesso anticipato\n" + allowed.joined(separator: "\n"), label: "Condividi inviti")
+            LabShareRow(text: "Invito ABT Vault — accesso anticipato\n" + allowed.joined(separator: "\n"), label: "Condividi inviti")
         }
     }
 }
@@ -484,7 +484,7 @@ struct LabGhostModeView: View {
                     }
                 )) {
                     Text("Nascondi i saldi")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -497,7 +497,7 @@ struct LabGhostModeView: View {
                     }
                 )) {
                     Text("Nascondi badge owner")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -510,7 +510,7 @@ struct LabGhostModeView: View {
                     }
                 )) {
                     Text("Sfoca immagine profilo")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -522,10 +522,10 @@ struct LabGhostModeView: View {
                         .blur(radius: blurAvatar ? 2.5 : 0)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(ghost ? "Utente ABT" : store.profile.username)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.pro(14, .semibold))
                             .foregroundStyle(Palette.text)
                         Text(ghost || store.hideBalances ? "••••••" : Fmt.fiat(store.totalValue))
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                     }
                     Spacer()
@@ -581,7 +581,7 @@ struct LabDiagnosticsView: View {
 
             LabBox(title: "Integrità", icon: "checkmark.shield.fill") {
                 Text(currentSignature)
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(.proMono(10, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -604,10 +604,10 @@ struct LabDiagnosticsView: View {
                 ForEach(Array(report.enumerated()), id: \.offset) { pair in
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: pair.element.hasPrefix("OK") ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                            .font(.system(size: 12))
+                            .font(.pro(12, .regular))
                             .foregroundStyle(pair.element.hasPrefix("OK") ? Palette.positive : Color(hex: 0xFFB020))
                         Text(pair.element)
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                     }
                     .padding(.vertical, 3)
@@ -650,7 +650,7 @@ struct LabFeatureFlagsView: View {
                     }
                 )) {
                     Text("Feedback aptico")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -663,7 +663,7 @@ struct LabFeatureFlagsView: View {
                     }
                 )) {
                     Text("Chiedi conferma prima di pagare")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -676,7 +676,7 @@ struct LabFeatureFlagsView: View {
                     }
                 )) {
                     Text("Mostra suggerimenti nelle schermate")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -689,7 +689,7 @@ struct LabFeatureFlagsView: View {
                     }
                 )) {
                     Text("Numeri compatti ovunque")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -731,17 +731,17 @@ struct LabOwnerSealView: View {
                         .frame(height: 190)
                     VStack(spacing: 8) {
                         Image(systemName: "seal.fill")
-                            .font(.system(size: 44, weight: .light))
+                            .font(.pro(44, .light))
                             .foregroundStyle(Color(hex: 0xFFD166))
                         Text("ABT OWNER")
-                            .font(.system(size: 18, weight: .black, design: .rounded))
+                            .font(.pro(18, .black))
                             .tracking(3)
                             .foregroundStyle(Palette.text)
                         Text(store.profile.username.isEmpty ? "Profilo locale" : store.profile.username)
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.pro(13, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         Text(store.profile.isOwner ? "VERIFICATO" : "NON VERIFICATO")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.pro(9, .bold))
                             .tracking(1)
                             .foregroundStyle(store.profile.isOwner ? Palette.positive : Palette.negative)
                     }
@@ -754,7 +754,7 @@ struct LabOwnerSealView: View {
 
             LabBox(title: "Dettagli", icon: "doc.text.fill") {
                 Text(sealText)
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.proMono(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 8) {

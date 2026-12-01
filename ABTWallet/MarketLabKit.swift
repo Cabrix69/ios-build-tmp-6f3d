@@ -80,11 +80,11 @@ struct TradeLabScreen: View {
                         let output = spec.compute(values)[index]
                         HStack(alignment: .firstTextBaseline) {
                             Text(output.label)
-                                .font(.system(size: 11.5))
+                                .font(.pro(11.5, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                             Spacer(minLength: 8)
                             Text(output.value)
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .font(.pro(14, .bold))
                                 .foregroundStyle(output.tint)
                                 .monospacedDigit()
                                 .lineLimit(1)
@@ -100,16 +100,16 @@ struct TradeLabScreen: View {
                         ForEach(rows(values)) { row in
                             HStack(spacing: 8) {
                                 Text(row.left)
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.pro(11, .semibold))
                                     .foregroundStyle(Palette.text)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .lineLimit(1)
                                 Text(row.middle)
-                                    .font(.system(size: 10.5, design: .rounded))
+                                    .font(.pro(10.5, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                                     .monospacedDigit()
                                 Text(row.right)
-                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .font(.pro(11, .bold))
                                     .foregroundStyle(row.tint)
                                     .monospacedDigit()
                                     .frame(width: 92, alignment: .trailing)

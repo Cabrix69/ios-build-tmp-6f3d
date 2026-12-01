@@ -124,7 +124,7 @@ def render_readme(groups, functions):
     free_count = sum(1 for f in functions if any(g["id"] == f["group"] and g["tier"] == "free" for g in groups))
     pro_count = len(functions) - free_count
     lines = [
-        "# ABT Wallet",
+        "# ABT Vault",
         "",
         "Portafoglio iOS con pagamenti simulati, mercati, AI e un laboratorio di funzioni locali.",
         "",

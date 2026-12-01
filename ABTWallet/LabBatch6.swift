@@ -54,7 +54,7 @@ struct LabPublicProfileView: View {
                 AvatarView(image: store.avatar, initials: store.initials, size: 64)
                 HStack(spacing: 6) {
                     Text(store.profile.username.isEmpty ? "Utente ABT" : store.profile.username)
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.pro(17, .bold))
                         .foregroundStyle(Palette.text)
                     if showBadge, let tag = store.displayOwnerTag {
                         LabTag(text: tag, color: Color(hex: store.ownerTagColorHex))
@@ -62,18 +62,18 @@ struct LabPublicProfileView: View {
                 }
                 if !city.isEmpty {
                     Text(city)
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 if !bio.isEmpty {
                     Text(bio)
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .multilineTextAlignment(.center)
                 }
                 if showValue {
                     Text(Fmt.fiat(store.totalValue))
-                        .font(.system(size: 22, weight: .heavy, design: .rounded))
+                        .font(.pro(22, .heavy))
                         .foregroundStyle(Palette.accentBright)
                 }
             }
@@ -93,7 +93,7 @@ struct LabPublicProfileView: View {
                     }
                 )) {
                     Text("Mostra il valore del portafoglio")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -105,7 +105,7 @@ struct LabPublicProfileView: View {
                     }
                 )) {
                     Text("Mostra il badge owner")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -154,16 +154,16 @@ struct LabFriendsView: View {
                         ZStack {
                             Circle().fill(Palette.accentDim.opacity(0.6))
                             Text(String((parts.count > 0 ? parts[0] : "?").prefix(1)).uppercased())
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.pro(13, .bold))
                                 .foregroundStyle(Palette.accentBright)
                         }
                         .frame(width: 32, height: 32)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.pro(13, .medium))
                                 .foregroundStyle(Palette.text)
                             Text(parts.count > 1 && !parts[1].isEmpty ? parts[1] : "Nessuna nota")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
@@ -214,13 +214,13 @@ struct LabFriendLeaderboardView: View {
                 ForEach(Array(entries.enumerated()), id: \.element.id) { pair in
                     HStack(spacing: 10) {
                         Text("\(pair.offset + 1)")
-                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .font(.pro(13, .heavy))
                             .foregroundStyle(pair.offset < 3 ? Color(hex: 0xFFD166) : Palette.textTertiary)
                             .frame(width: 22)
                         ZStack {
                             Circle().fill(pair.element.isMe ? Palette.accentDim.opacity(0.8) : Palette.cardAlt)
                             Text(String(pair.element.name.prefix(1)).uppercased())
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.pro(12, .bold))
                                 .foregroundStyle(pair.element.isMe ? Palette.accentBright : Palette.textSecondary)
                         }
                         .frame(width: 30, height: 30)
@@ -230,13 +230,13 @@ struct LabFriendLeaderboardView: View {
                                 .foregroundStyle(Palette.text)
                             if pair.element.isMe {
                                 Text("Tu")
-                                    .font(.system(size: 9))
+                                    .font(.pro(9, .regular))
                                     .foregroundStyle(Palette.accentBright)
                             }
                         }
                         Spacer()
                         Text(Fmt.currency(pair.element.value, code: "USD", decimals: 0))
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(pair.element.isMe ? Palette.accentBright : Palette.textSecondary)
                             .monospacedDigit()
                     }
@@ -287,13 +287,13 @@ struct LabChallengesView: View {
                 let isJoined = joined.contains(name)
                 LabBox(title: name, icon: pair.element.2) {
                     Text(Fmt.currency(pair.element.1, code: "USD", decimals: 0) + " entro la scadenza")
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     if isJoined {
                         LabBar(ratio: min(1, saved(name) / max(pair.element.1, 1)), tint: saved(name) >= pair.element.1 ? Palette.positive : Palette.accent)
                         HStack {
                             Text(Fmt.currency(saved(name), code: "USD", decimals: 2) + " di " + Fmt.currency(pair.element.1, code: "USD", decimals: 0))
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                             Spacer()
                             LabSmallButton(title: "+10", icon: "plus", tint: Palette.positive) {
@@ -352,15 +352,15 @@ struct LabGiftCryptoView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                .font(.proMono(12, .bold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(parts.count > 4 ? parts[4] : "")
-                                .font(.system(size: 9, weight: .bold))
+                                .font(.pro(9, .bold))
                                 .foregroundStyle(parts.count > 4 && parts[4] == "Riscattato" ? Palette.positive : Palette.textTertiary)
                         }
                         Text((parts.count > 2 ? Fmt.currency(Double(parts[2]) ?? 0, code: "USD", decimals: 2) : "") + " in " + (parts.count > 1 ? parts[1] : "") + " · " + (parts.count > 3 ? parts[3] : ""))
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textSecondary)
                         HStack(spacing: 8) {
                             LabSmallButton(title: "Copia", icon: "doc.on.doc") {
@@ -393,7 +393,7 @@ struct LabGiftCryptoView: View {
 
             if let message {
                 InlineBanner(kind: .success, message: message)
-                LabShareRow(text: message + " · riscattalo in ABT Wallet", label: "Condividi codice")
+                LabShareRow(text: message + " · riscattalo in ABT Vault", label: "Condividi codice")
             }
         }
     }
@@ -439,12 +439,12 @@ struct LabMessagesView: View {
                         if parts.count > 3 && parts[3] == "1" { Spacer() }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(parts.count > 1 ? parts[1] : "")
-                                .font(.system(size: 12))
+                                .font(.pro(12, .regular))
                                 .foregroundStyle(Palette.text)
                                 .fixedSize(horizontal: false, vertical: true)
                             if parts.count > 2 {
                                 Text(parts[2])
-                                    .font(.system(size: 8))
+                                    .font(.pro(8, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                         }
@@ -458,7 +458,7 @@ struct LabMessagesView: View {
 
                 HStack(spacing: 8) {
                     TextField("", text: $text, prompt: Text("Scrivi un messaggio").foregroundStyle(Palette.textTertiary))
-                        .font(.system(size: 13))
+                        .font(.pro(13, .regular))
                         .foregroundStyle(Palette.text)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 9)
@@ -477,7 +477,7 @@ struct LabMessagesView: View {
                         }
                     } label: {
                         Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 30))
+                            .font(.pro(30, .regular))
                             .foregroundStyle(Palette.accent)
                     }
                     .buttonStyle(ABTPressableStyle())
@@ -555,22 +555,22 @@ struct LabActivityFeedView: View {
                 ForEach(Array(items.prefix(40).enumerated()), id: \.element.id) { pair in
                     HStack(spacing: 10) {
                         Image(systemName: pair.element.icon)
-                            .font(.system(size: 12))
+                            .font(.pro(12, .regular))
                             .foregroundStyle(pair.element.positive ? Palette.positive : Palette.accentBright)
                             .frame(width: 26, height: 26)
                             .background(Palette.cardAlt, in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.title)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(1)
                             Text(pair.element.subtitle + " · " + LabDate.short(pair.element.date))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text(pair.element.amount)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(pair.element.positive ? Palette.positive : Palette.textSecondary)
                             .lineLimit(1)
                     }
@@ -599,7 +599,7 @@ struct LabReferralView: View {
         LabScreen(title: "Inviti e referral", subtitle: "Il tuo codice personale e i premi accumulati.") {
             LabBox(title: "Il tuo codice", icon: "megaphone.arrow.up") {
                 Text(code)
-                    .font(.system(size: 26, weight: .heavy, design: .monospaced))
+                    .font(.proMono(26, .heavy))
                     .foregroundStyle(Palette.accentBright)
                     .frame(maxWidth: .infinity)
                 LabButton(title: "Copia codice", icon: "doc.on.doc") {
@@ -625,7 +625,7 @@ struct LabReferralView: View {
                 }
             }
 
-            LabShareRow(text: "Ti invito su ABT Wallet. Codice: " + code, label: "Condividi invito")
+            LabShareRow(text: "Ti invito su ABT Vault. Codice: " + code, label: "Condividi invito")
         }
     }
 }
@@ -698,12 +698,12 @@ struct LabAchievementsView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "paintpalette.fill")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                         Text("Apri lo studio del profilo")
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.pro(11.5, .semibold))
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.pro(9, .bold))
                     }
                     .foregroundStyle(Palette.accentBright)
                     .padding(.top, 4)
@@ -714,26 +714,26 @@ struct LabAchievementsView: View {
                 ForEach(Array(badges.enumerated()), id: \.element.id) { pair in
                     HStack(spacing: 10) {
                         Image(systemName: pair.element.icon)
-                            .font(.system(size: 15))
+                            .font(.pro(15, .regular))
                             .foregroundStyle(pair.element.unlocked ? Color(hex: 0xFFD166) : Palette.textTertiary)
                             .frame(width: 30, height: 30)
                             .background((pair.element.unlocked ? Color(hex: 0xFFD166) : Palette.textTertiary).opacity(0.12), in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.title)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(pair.element.unlocked ? Palette.text : Palette.textSecondary)
                             Text(pair.element.detail)
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         if pair.element.unlocked {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 14))
+                                .font(.pro(14, .regular))
                                 .foregroundStyle(Palette.positive)
                         } else {
                             Image(systemName: "lock.fill")
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }
@@ -775,19 +775,19 @@ struct LabEventsView: View {
                 ForEach(Array(events.enumerated()), id: \.element.id) { pair in
                     HStack(spacing: 10) {
                         Image(systemName: pair.element.icon)
-                            .font(.system(size: 14))
+                            .font(.pro(14, .regular))
                             .foregroundStyle(Palette.accentBright)
                             .frame(width: 30, height: 30)
                             .background(Palette.accentDim.opacity(0.5), in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.title)
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(pair.element.detail)
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                             Text(LabDate.long(pair.element.date))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
@@ -810,7 +810,7 @@ struct LabEventsView: View {
                 ForEach(Array(rsvps.enumerated()), id: \.offset) { pair in
                     HStack {
                         Text(events.first(where: { $0.id == pair.element })?.title ?? pair.element)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         LabSmallButton(title: "Annulla", icon: "xmark", tint: Palette.negative) {

@@ -47,7 +47,7 @@ struct LabBillRemindersView: View {
                 LabField(title: "Nome", text: $name, placeholder: "Luce, internet, affitto…")
                 LabNumberField(title: "Importo", value: $amount)
                 DatePicker("Scadenza", selection: $due, displayedComponents: .date)
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                 LabButton(title: "Aggiungi scadenza", icon: "plus", enabled: amount > 0 && !name.trimmingCharacters(in: .whitespaces).isEmpty) {
                     let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -78,21 +78,21 @@ struct LabBillRemindersView: View {
                             Haptics.tap()
                         } label: {
                             Image(systemName: pair.element.paid ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 18))
+                                .font(.pro(18, .regular))
                                 .foregroundStyle(pair.element.paid ? Palette.positive : Palette.textTertiary)
                         }
                         .buttonStyle(ABTPressableStyle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(pair.element.paid ? Palette.textTertiary : Palette.text)
                             Text(LabDates.day(pair.element.due) + " · " + (pair.element.paid ? "pagata" : "\(days(pair.element.due)) giorni"))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text(Fmt.currency(pair.element.amount, code: Fmt.code, decimals: 2))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                         LabRemoveButton { bills.removeAll { $0.id == pair.element.id } }
                     }
@@ -115,7 +115,7 @@ struct LabLowBalanceAlertView: View {
         LabScreen(title: "Saldo basso", subtitle: "Un avviso quando la liquidità scende sotto la soglia che scegli.") {
             LabBox(title: "Regola", icon: "exclamationmark.triangle.fill") {
                 Toggle("Avviso attivo", isOn: $enabled)
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .tint(Palette.accent)
                 LabNumberField(title: "Soglia", value: $threshold)
@@ -156,12 +156,12 @@ struct LabCategoryBudgetAlertView: View {
                 LabNumberField(title: "Tetto mensile", value: $limit)
                 HStack {
                     Text("Avvisa al")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $threshold, in: 50...100, step: 5)
                         .tint(Palette.accent)
                     Text("\(Int(threshold))%")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 40)
                 }
@@ -217,18 +217,18 @@ struct LabAutoSavingsPlanView: View {
         LabScreen(title: "Risparmio automatico", subtitle: "Un piano mensile con importo, giorno e prossima data di versamento.") {
             LabBox(title: "Piano", icon: "arrow.up.circle.fill") {
                 Toggle("Piano attivo", isOn: $enabled)
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .tint(Palette.accent)
                 LabNumberField(title: "Versamento mensile", value: $amount)
                 HStack {
                     Text("Giorno del mese")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $day, in: 1...28, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(day))")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 24)
                 }
@@ -268,7 +268,7 @@ struct LabLargeExpenseAlertView: View {
         LabScreen(title: "Spese grandi", subtitle: "Evidenzia i pagamenti sopra la soglia che consideri fuori dall'ordinario.") {
             LabBox(title: "Soglia", icon: "banknote.fill") {
                 Toggle("Controllo attivo", isOn: $enabled)
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .tint(Palette.accent)
                 LabNumberField(title: "Importo minimo", value: $threshold)
@@ -311,28 +311,28 @@ struct LabQuietHoursView: View {
             LabBox(title: "Fascia", icon: "moon.fill") {
                 LabField(title: "Nota fascia", text: $note, placeholder: "Weekend, viaggio…")
                 Toggle("Silenzio attivo", isOn: $enabled)
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .tint(Palette.accent)
                 HStack {
                     Text("Dalle")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $start, in: 0...23, step: 1)
                         .tint(Palette.accent)
                     Text(String(format: "%02d:00", Int(start)))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 44)
                 }
                 HStack {
                     Text("Alle")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $end, in: 0...23, step: 1)
                         .tint(Palette.accent)
                     Text(String(format: "%02d:00", Int(end)))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 44)
                 }
@@ -386,14 +386,14 @@ struct LabAutomationLogView: View {
                 ForEach(Array(visible.enumerated()), id: \.element.id) { pair in
                     HStack {
                         Image(systemName: pair.element.success ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                            .font(.system(size: 13))
+                            .font(.pro(13, .regular))
                             .foregroundStyle(pair.element.success ? Palette.positive : Palette.negative)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.title)
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.pro(11, .medium))
                                 .foregroundStyle(Palette.text)
                             Text(Fmt.dateGroup(pair.element.date) + " · " + Fmt.time(pair.element.date))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
@@ -477,16 +477,16 @@ struct LabRuleTesterView: View {
                             rules[index].enabled.toggle()
                         } label: {
                             Image(systemName: pair.element.enabled ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 16))
+                                .font(.pro(16, .regular))
                                 .foregroundStyle(pair.element.enabled ? Palette.positive : Palette.textTertiary)
                         }
                         .buttonStyle(ABTPressableStyle())
                         Text(pair.element.name)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.pro(11, .medium))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         Text(pair.element.category == "all" ? "Tutte" : PaymentCategory.label(for: pair.element.category))
-                            .font(.system(size: 9))
+                            .font(.pro(9, .regular))
                             .foregroundStyle(Palette.textTertiary)
                         LabRemoveButton { rules.removeAll { $0.id == pair.element.id } }
                     }
@@ -520,7 +520,7 @@ struct LabRenewalRemindersView: View {
             LabBox(title: "Nuovo promemoria", icon: "arrow.triangle.2.circlepath") {
                 LabField(title: "Documento", text: $name, placeholder: "Passaporto, assicurazione…")
                 DatePicker("Scadenza", selection: $expiry, displayedComponents: .date)
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                 LabButton(title: "Aggiungi", icon: "plus", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty) {
                     let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -537,15 +537,15 @@ struct LabRenewalRemindersView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Text(LabDates.day(pair.element.expiry))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text(days(pair.element.expiry) < 0 ? "scaduto" : "\(days(pair.element.expiry)) giorni")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.pro(10, .bold))
                             .foregroundStyle(days(pair.element.expiry) <= 30 ? Palette.negative : Palette.positive)
                         LabRemoveButton { renewals.removeAll { $0.id == pair.element.id } }
                     }

@@ -45,7 +45,7 @@ struct LabDashboardView: View {
                 if showBalance {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Patrimonio")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle(Palette.textTertiary)
                         Text(Fmt.fiat(store.totalValue))
                             .font(.system(size: compact ? 24 : 32, weight: .heavy, design: .rounded))
@@ -77,7 +77,7 @@ struct LabDashboardView: View {
                         if store.goalUSD > 0 {
                             LabBar(ratio: min(1, store.totalValue / store.goalUSD), tint: Palette.positive, height: 7)
                             Text(Fmt.fiat(store.totalValue) + " di " + Fmt.fiat(store.goalUSD))
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         } else {
                             LabEmpty(text: "Nessun obiettivo impostato.")
@@ -103,7 +103,7 @@ struct LabDashboardView: View {
                     }
                 )) {
                     Text("Importi compatti")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -121,7 +121,7 @@ struct LabDashboardView: View {
             }
         )) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.text)
         }
         .tint(Palette.accent)
@@ -168,16 +168,16 @@ struct LabThemesView: View {
                             .frame(width: 46, height: 46)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(preset.name)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(preset.detail)
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         if active == preset.id {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 17))
+                                .font(.pro(17, .regular))
                                 .foregroundStyle(Palette.positive)
                         }
                     }
@@ -209,7 +209,7 @@ struct LabSoundStudioView: View {
                     }
                 )) {
                     Text("Vibrazione")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -222,7 +222,7 @@ struct LabSoundStudioView: View {
                     }
                 )) {
                     Text("Suono nei tocchi")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -276,15 +276,15 @@ struct LabTourView: View {
                 ForEach(pages) { item in
                     VStack(spacing: 14) {
                         Image(systemName: item.icon)
-                            .font(.system(size: 54, weight: .light))
+                            .font(.pro(54, .light))
                             .foregroundStyle(Palette.accentBright)
                             .frame(width: 110, height: 110)
                             .background(Palette.accentDim.opacity(0.5), in: Circle())
                         Text(item.title)
-                            .font(.system(size: 20, weight: .bold))
+                            .font(.pro(20, .bold))
                             .foregroundStyle(Palette.text)
                         Text(item.text)
-                            .font(.system(size: 13))
+                            .font(.pro(13, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
@@ -335,19 +335,19 @@ struct LabFAQView: View {
                         } label: {
                             HStack {
                                 Text(pair.element.0)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.pro(12, .semibold))
                                     .foregroundStyle(Palette.text)
                                     .multilineTextAlignment(.leading)
                                 Spacer()
                                 Image(systemName: open == pair.offset ? "chevron.up" : "chevron.down")
-                                    .font(.system(size: 10, weight: .bold))
+                                    .font(.pro(10, .bold))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                         }
                         .buttonStyle(ABTPressableStyle())
                         if open == pair.offset {
                             Text(pair.element.1)
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -379,14 +379,14 @@ struct LabSecretView: View {
                     }
                 } label: {
                     Image(systemName: unlocked ? "sparkles" : "circle.dashed")
-                        .font(.system(size: 56, weight: .light))
+                        .font(.pro(56, .light))
                         .foregroundStyle(unlocked ? Color(hex: 0xFFD166) : Palette.textTertiary)
                         .frame(width: 130, height: 130)
                         .background((unlocked ? Color(hex: 0xFFD166) : Palette.textTertiary).opacity(0.10), in: Circle())
                 }
                 .buttonStyle(ABTPressableStyle())
                 Text(unlocked ? "Sbloccata" : "Tocca \(max(0, 7 - taps)) volte")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
             }
             .frame(maxWidth: .infinity)
@@ -401,7 +401,7 @@ struct LabSecretView: View {
                     }
                     LabDivider()
                     LabRow(title: "Codice", subtitle: "Condividilo con chi vuoi", trailing: "ABT-SECRET")
-                    LabShareRow(text: "Ho sbloccato la modalità segreta di ABT Wallet: ABT-SECRET", label: "Condividi")
+                    LabShareRow(text: "Ho sbloccato la modalità segreta di ABT Vault: ABT-SECRET", label: "Condividi")
                 }
             } else {
                 InlineBanner(kind: .info, message: "Il conteggio si azzera quando esci da questa schermata.")
@@ -416,7 +416,7 @@ struct LabChangelogView: View {
     var body: some View {
         LabScreen(title: "Novità della versione", subtitle: "\(LabCatalog.total) funzioni in \(LabCatalog.groupCount) gruppi, quasi tutte locali.") {
             LabBox(title: "Versione", icon: "list.star") {
-                LabRow(title: "ABT Wallet", subtitle: "ABT Lab", trailing: (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—") + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—") + ")")
+                LabRow(title: "ABT Vault", subtitle: "ABT Lab", trailing: (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—") + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—") + ")")
                 LabDivider()
                 LabRow(title: "Funzioni nel catalogo", trailing: "\(LabCatalog.total)", tint: Palette.accentBright)
                 LabDivider()
@@ -428,7 +428,7 @@ struct LabChangelogView: View {
             ForEach(LabCatalog.groups) { group in
                 LabBox(title: group.title, icon: "checkmark.seal.fill") {
                     Text("\(LabCatalog.functions(in: group.id).count) funzioni · \(group.tier == .free ? "Free" : "Pro")")
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -467,7 +467,7 @@ struct LabUsageStatsView: View {
                 let active = store.history.count
                 LabBar(ratio: min(1, Double(active) / 30), tint: Color(hex: 0xFF9F0A), height: 7)
                 Text("\(active) giorni di storico salvati su 30")
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
 
@@ -545,16 +545,16 @@ struct LabWrappedView: View {
     private func wrappedCard(title: String, big: String, caption: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title.uppercased())
-                .font(.system(size: 9, weight: .bold))
+                .font(.pro(9, .bold))
                 .tracking(2)
                 .foregroundStyle(color)
             Text(big)
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                .font(.pro(30, .heavy))
                 .foregroundStyle(Palette.text)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
             Text(caption)
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textTertiary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -577,13 +577,13 @@ struct LabAboutView: View {
         LabScreen(title: "Informazioni su Lab", subtitle: "Come funziona il laboratorio e come azzerarlo.") {
             VStack(spacing: 10) {
                 Image(systemName: "flask.fill")
-                    .font(.system(size: 40, weight: .light))
+                    .font(.pro(40, .light))
                     .foregroundStyle(Palette.accentBright)
                 Text("ABT Lab")
-                    .font(.system(size: 20, weight: .heavy, design: .rounded))
+                    .font(.pro(20, .heavy))
                     .foregroundStyle(Palette.text)
                 Text("\(LabCatalog.total) funzioni · \(LabCatalog.groupCount) gruppi · offline di base")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
             }
             .frame(maxWidth: .infinity)

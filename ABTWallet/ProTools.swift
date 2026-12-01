@@ -60,7 +60,7 @@ struct ProCheckoutView: View {
                                 .fill(step > index ? networkColor.opacity(0.2) : Palette.cardAlt)
                             if step > index {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.pro(9, .bold))
                                     .foregroundStyle(networkColor)
                             } else if running && step == index {
                                 ProgressView()
@@ -209,7 +209,7 @@ struct ProBINView: View {
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .fill(Palette.accent.opacity(0.16))
                             Image(systemName: "creditcard.fill")
-                                .font(.system(size: 18, weight: .semibold))
+                                .font(.pro(18, .semibold))
                                 .foregroundStyle(Palette.accentBright)
                         }
                         .frame(width: 46, height: 46)
@@ -343,7 +343,7 @@ struct ProReceiptView: View {
                     LabField(title: L10n.t("Importo"), text: $amountText, placeholder: "0,00", keyboard: .decimalPad)
                     HStack {
                         Text(L10n.t("Categoria esercente"))
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle(Palette.textTertiary)
                         Spacer()
                         Menu {
@@ -358,16 +358,16 @@ struct ProReceiptView: View {
                         } label: {
                             HStack(spacing: 5) {
                                 Image(systemName: category.icon)
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(.pro(10, .semibold))
                                 Text(category.label)
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.pro(11, .semibold))
                             }
                             .foregroundStyle(Palette.accentBright)
                         }
                     }
                     HStack {
                         Text(L10n.t("IVA") + " %")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle(Palette.textTertiary)
                         Slider(value: $taxRate, in: 0...30, step: 1)
                             .tint(Palette.accent)
@@ -627,7 +627,7 @@ struct ProStatementView: View {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(Palette.accent.opacity(0.15))
                         Image(systemName: "doc.text")
-                            .font(.system(size: 20, weight: .semibold))
+                            .font(.pro(20, .semibold))
                             .foregroundStyle(Palette.accentBright)
                     }
                     .frame(width: 48, height: 48)
@@ -748,7 +748,7 @@ struct ProFXView: View {
                         to = oldFrom
                     } label: {
                         Image(systemName: "arrow.left.arrow.right")
-                            .font(.system(size: 13, weight: .bold))
+                            .font(.pro(13, .bold))
                             .foregroundStyle(Palette.accentBright)
                             .padding(8)
                             .background(Palette.accent.opacity(0.14), in: Circle())
@@ -823,7 +823,7 @@ struct ProFXView: View {
                         .font(.proMono(13, .bold))
                         .foregroundStyle(Palette.text)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 9)

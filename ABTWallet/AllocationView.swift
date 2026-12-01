@@ -44,11 +44,11 @@ struct AllocationView: View {
                     } else {
                         HStack {
                             Text("Totale target")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.textSecondary)
                             Spacer()
                             Text("\(Int(totalTarget.rounded()))%")
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.pro(13, .bold))
                                 .foregroundStyle(abs(totalTarget - 100) < 0.5 ? Palette.positive : Palette.negative)
                         }
                         .padding(14)
@@ -60,14 +60,14 @@ struct AllocationView: View {
                                     HStack {
                                         CoinBadge(symbol: row.position.symbol, imageURL: row.position.image, size: 26)
                                         Text(row.position.symbol)
-                                            .font(.system(size: 13, weight: .semibold))
+                                            .font(.pro(13, .semibold))
                                             .foregroundStyle(Palette.text)
                                         Spacer()
                                         Text("attuale \(String(format: "%.0f", row.actual))%")
-                                            .font(.system(size: 10))
+                                            .font(.pro(10, .regular))
                                             .foregroundStyle(Palette.textTertiary)
                                         Text("target \(Int(row.target))%")
-                                            .font(.system(size: 11, weight: .semibold))
+                                            .font(.pro(11, .semibold))
                                             .foregroundStyle(Palette.accentBright)
                                     }
                                     Slider(
@@ -87,16 +87,16 @@ struct AllocationView: View {
 
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Suggerimenti")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             if suggestions.isEmpty {
                                 Text("Il portafoglio è allineato ai target impostati.")
-                                    .font(.system(size: 12))
+                                    .font(.pro(12, .regular))
                                     .foregroundStyle(Palette.textSecondary)
                             } else {
                                 ForEach(suggestions, id: \.self) { line in
                                     Text(line)
-                                        .font(.system(size: 12))
+                                        .font(.pro(12, .regular))
                                         .foregroundStyle(Palette.textSecondary)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }

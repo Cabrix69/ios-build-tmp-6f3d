@@ -102,19 +102,19 @@ struct AssetSearchBar: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.textSecondary)
                 Text(L10n.t("Cerca un asset", "Search an asset"))
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.pro(13, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 Spacer(minLength: 0)
                 if !store.positions.isEmpty {
                     Text("\(store.positions.count)")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.pro(10, .bold))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.pro(9, .bold))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.horizontal, 16)
@@ -195,7 +195,7 @@ struct AssetSearchView: View {
                             HStack(spacing: 8) {
                                 ProgressView().controlSize(.small).tint(Palette.accentBright)
                                 Text(L10n.t("Ricerca in corso…", "Searching…"))
-                                    .font(.system(size: 12))
+                                    .font(.pro(12, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             .padding(.horizontal, 18)
@@ -205,10 +205,10 @@ struct AssetSearchView: View {
                         if !hasResults && !isSearching {
                             VStack(spacing: 8) {
                                 Image(systemName: "magnifyingglass")
-                                    .font(.system(size: 22, weight: .semibold))
+                                    .font(.pro(22, .semibold))
                                     .foregroundStyle(Palette.textTertiary)
                                 Text(L10n.t("Nessun asset per “\(query)”", "No asset for “\(query)”"))
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.textSecondary)
                             }
                             .frame(maxWidth: .infinity)
@@ -240,7 +240,7 @@ struct AssetSearchView: View {
                                 "Cerca tra tutte le cripto e tutti i mercati: azioni, ETF, obbligazioni, valute, materie prime, indici, future e opzioni.",
                                 "Search every crypto and every market: stocks, ETFs, bonds, FX, commodities, indices, futures and options."
                             ))
-                            .font(.system(size: 9.5))
+                            .font(.pro(9.5, .regular))
                             .foregroundStyle(Palette.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 18)
@@ -268,7 +268,7 @@ struct AssetSearchView: View {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.pro(12, .bold))
                             .foregroundStyle(Palette.textSecondary)
                     }
                 }
@@ -299,15 +299,15 @@ struct AssetSearchView: View {
     private func sectionHeader(_ title: String, icon: String, count: Int) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 10, weight: .bold))
+                .font(.pro(10, .bold))
                 .foregroundStyle(Palette.accentBright)
             Text(title.uppercased())
-                .font(.system(size: 9.5, weight: .bold))
+                .font(.pro(9.5, .bold))
                 .tracking(1.1)
                 .foregroundStyle(Palette.textTertiary)
             Spacer()
             Text("\(count)")
-                .font(.system(size: 9, weight: .semibold))
+                .font(.pro(9, .semibold))
                 .foregroundStyle(Palette.textTertiary)
                 .monospacedDigit()
         }
@@ -324,29 +324,29 @@ struct AssetSearchView: View {
                 CoinBadge(symbol: item.symbol, imageURL: coin?.image ?? "", size: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.symbol.uppercased())
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(Palette.text)
                     Text(item.name)
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .lineLimit(1)
                 }
                 Spacer()
                 if units > 0 {
                     Text(Fmt.amount(units) + " " + item.symbol.uppercased())
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.pro(11, .medium))
                         .foregroundStyle(Palette.textSecondary)
                         .lineLimit(1)
                 }
                 if let price = coin?.currentPrice {
                     Text(Fmt.price(price))
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(Palette.text)
                         .monospacedDigit()
                         .lineLimit(1)
                 }
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.pro(10, .bold))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.horizontal, 18)

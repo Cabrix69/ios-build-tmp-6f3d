@@ -235,7 +235,7 @@ struct PlansView: View {
                         .fill(plan.color.opacity(0.16))
                         .frame(width: 38, height: 38)
                     Image(systemName: plan.icon)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.pro(16, .semibold))
                         .foregroundStyle(plan.color)
                 }
                 VStack(alignment: .leading, spacing: 1) {
@@ -261,7 +261,7 @@ struct PlansView: View {
                 ForEach(plan.features, id: \.self) { feature in
                     HStack(spacing: 7) {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 8.5, weight: .bold))
+                            .font(.pro(8.5, .bold))
                             .foregroundStyle(plan.color)
                         Text(feature)
                             .font(.pro(10))
@@ -334,7 +334,7 @@ struct PlanLockView: View {
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: "lock.fill")
-                .font(.system(size: 26, weight: .semibold))
+                .font(.pro(26, .semibold))
                 .foregroundStyle(required.color)
                 .frame(width: 58, height: 58)
                 .background(required.color.opacity(0.14), in: Circle())

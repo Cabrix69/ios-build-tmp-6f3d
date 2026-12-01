@@ -1,7 +1,8 @@
-# Risorse di terze parti incluse in ABT Wallet
+# Risorse di terze parti incluse in ABT Vault
 
 - **bin-list-data** — dataset BIN/IIN (banca, circuito, paese, tipo). Autore: Venelin Kochev, licenza CC-BY-4.0. https://github.com/venelinkochev/bin-list-data
 - **cryptocurrency-icons** — icone delle criptovalute (128 px). Licenza MIT. https://github.com/spothq/cryptocurrency-icons
+- **Inter** — tipografia dell'interfaccia (Regular, Medium, SemiBold, Bold). SIL Open Font License 1.1.
 - **IBM Plex Sans / IBM Plex Mono** — tipografia. SIL Open Font License 1.1.
 - **JetBrains Mono** — numeri e codici. SIL Open Font License 1.1.
 - **flagcdn.com** — bandiere nazionali (dominio pubblico).

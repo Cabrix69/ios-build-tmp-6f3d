@@ -62,7 +62,7 @@ enum ExportService {
         let data = renderer.pdfData { context in
             context.beginPage()
             var y: CGFloat = 44
-            ("ABT Wallet · Report portafoglio" as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: titleAttributes)
+            ("ABT Vault · Report portafoglio" as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: titleAttributes)
             y += 30
             let date = DateFormatter.localizedString(from: Date(), dateStyle: .long, timeStyle: .short)
             ("Generato il \(date)" as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: bodyAttributes)
@@ -118,7 +118,7 @@ enum ExportService {
                 y += 16
             }
 
-            let footer = "Documento generato localmente da ABT Wallet. Prezzi indicativi, non è un documento fiscale."
+            let footer = "Documento generato localmente da ABT Vault. Prezzi indicativi, non è un documento fiscale."
             (footer as NSString).draw(at: CGPoint(x: 40, y: 800), withAttributes: bodyAttributes)
         }
 

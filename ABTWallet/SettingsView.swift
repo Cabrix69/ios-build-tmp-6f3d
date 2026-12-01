@@ -46,18 +46,19 @@ struct SettingsView: View {
     @State private var showOwnerNews = false
     @State private var showGlobalRanking = false
     @State private var showServer = false
+    @State private var showMCP = false
     @ObservedObject private var serverStatus = ServerStatusStore.shared
     @State private var showLanguage = false
     @AppStorage("abt.globalRanking.enabled") private var globalRankingEnabled = false
 
     var body: some View {
-        SheetShell(title: "Impostazioni", subtitle: "ABT Wallet") {
+        SheetShell(title: "Impostazioni", subtitle: "ABT Vault") {
             ScrollView {
                 VStack(spacing: 14) {
                     profileCard
                     subscriptionCard
-                    Text("© 2026 ABT Wallet · Crediti riservati")
-                        .font(.system(size: 9))
+                    Text("© 2026 ABT Vault · Crediti riservati")
+                        .font(.pro(9, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .frame(maxWidth: .infinity)
                     securityCard
@@ -89,6 +90,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showServer) {
             ServerStatusView().environmentObject(store)
+        }
+        .sheet(isPresented: $showMCP) {
+            NavigationStack { MCPConnectorView() }
         }
         .sheet(isPresented: $showLanguage) {
             LanguagePickerView().environmentObject(store)
@@ -232,7 +236,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(store.profile.username)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.pro(17, .semibold))
                             .foregroundStyle(Palette.text)
                         if let tag = store.displayOwnerTag {
                             OwnerTagBadge(text: tag, color: Color(hex: store.ownerTagColorHex))
@@ -240,12 +244,12 @@ struct SettingsView: View {
                     }
                     if !store.profile.email.isEmpty {
                         Text(store.profile.email)
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .lineLimit(1)
                     }
                     Text("Profilo creato il " + Fmt.dateGroup(store.profile.createdAt))
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 Spacer()
@@ -257,7 +261,7 @@ struct SettingsView: View {
                     Image(systemName: "pencil")
                     Text("Modifica profilo")
                 }
-                .font(.system(size: 13, weight: .semibold))
+                .font(.pro(13, .semibold))
                 .foregroundStyle(Palette.accentBright)
             }
             .buttonStyle(ABTPressableStyle())
@@ -304,11 +308,11 @@ struct SettingsView: View {
             )) {
                 HStack(spacing: 12) {
                     Image(systemName: "camera.viewfinder")
-                        .font(.system(size: 15))
+                        .font(.pro(15, .regular))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 24)
                     Text("Avviso screenshot")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.pro(14, .medium))
                         .foregroundStyle(Palette.text)
                 }
             }
@@ -333,21 +337,21 @@ struct SettingsView: View {
         return SettingsCard(title: "Aspetto") {
             HStack(spacing: 12) {
                 Image(systemName: "paintpalette.fill")
-                    .font(.system(size: 15))
+                    .font(.pro(15, .regular))
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 24)
                 ColorPicker("Colore di accento e bordi", selection: Binding(
                     get: { store.accentColorValue },
                     set: { store.setAccentColor($0) }
                 ), supportsOpacity: false)
-                .font(.system(size: 14, weight: .medium))
+                .font(.pro(14, .medium))
                 .foregroundStyle(Palette.text)
             }
             .padding(.vertical, 10)
             divider
             VStack(alignment: .leading, spacing: 8) {
                 Text("Tema")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 Picker("Tema", selection: Binding(
                     get: { store.themeMode },
@@ -364,20 +368,20 @@ struct SettingsView: View {
             PhotosPicker(selection: $backgroundItem, matching: .images) {
                 HStack(spacing: 12) {
                     Image(systemName: "photo.on.rectangle.angled")
-                        .font(.system(size: 15))
+                        .font(.pro(15, .regular))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 24)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Sfondo personalizzato")
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.pro(14, .medium))
                             .foregroundStyle(Palette.text)
                         Text(hasBackground ? "Immagine attiva" : "Nessuna immagine")
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.vertical, 10)
@@ -389,7 +393,7 @@ struct SettingsView: View {
                     backgroundItem = nil
                 } label: {
                     Text("Rimuovi sfondo")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(Palette.negative)
                 }
                 .padding(.vertical, 10)
@@ -410,10 +414,20 @@ struct SettingsView: View {
         }
     }
 
+    private var mcpSubtitle: String {
+        let raw = UserDefaults.standard.string(forKey: "abt.mcp.url") ?? ""
+        guard !raw.isEmpty else { return "Collega i tuoi server e i loro tool" }
+        return URL(string: raw)?.host ?? "Server configurato"
+    }
+
     private var labCard: some View {
         SettingsCard(title: "ABT Lab") {
             SettingsRow(icon: "flask.fill", title: "Apri ABT Lab", subtitle: "\(LabCatalog.total) funzioni sperimentali, offline") {
                 showLab = true
+            }
+            divider
+            SettingsRow(icon: "point.3.connected.trianglepath.dotted", title: "Connettori MCP", subtitle: mcpSubtitle) {
+                showMCP = true
             }
         }
     }
@@ -463,35 +477,35 @@ struct SettingsView: View {
             divider
             HStack(spacing: 12) {
                 Image(systemName: "arrow.triangle.2.circlepath")
-                    .font(.system(size: 15))
+                    .font(.pro(15, .regular))
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Cambi")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.pro(14, .medium))
                         .foregroundStyle(Palette.text)
                     Text(ratePreview)
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 Spacer()
                 Text(Fmt.refreshLabel(store.fxUpdated))
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
             }
             .padding(.vertical, 12)
             divider
             HStack(spacing: 12) {
                 Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 15))
+                    .font(.pro(15, .regular))
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 24)
                 Text("Aggiornamento prezzi")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.pro(14, .medium))
                     .foregroundStyle(Palette.text)
                 Spacer()
                 Text("60 s")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.textSecondary)
             }
             .padding(.vertical, 12)
@@ -502,15 +516,15 @@ struct SettingsView: View {
             }) ) {
                 HStack(spacing: 12) {
                     Image(systemName: "bell.badge")
-                        .font(.system(size: 15))
+                        .font(.pro(15, .regular))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 24)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Riepilogo giornaliero")
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.pro(14, .medium))
                             .foregroundStyle(Palette.text)
                         Text("Notifica locale alle 21:00")
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                 }
@@ -524,11 +538,11 @@ struct SettingsView: View {
             )) {
                 HStack(spacing: 12) {
                     Image(systemName: "hand.tap")
-                        .font(.system(size: 15))
+                        .font(.pro(15, .regular))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 24)
                     Text("Feedback aptico")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.pro(14, .medium))
                         .foregroundStyle(Palette.text)
                 }
             }
@@ -545,15 +559,15 @@ struct SettingsView: View {
             }) ) {
                 HStack(spacing: 12) {
                     Image(systemName: "newspaper")
-                        .font(.system(size: 15))
+                        .font(.pro(15, .regular))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 24)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Notifiche news")
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.pro(14, .medium))
                             .foregroundStyle(Palette.text)
                         Text("Nuovi articoli dalle fonti RSS")
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                 }
@@ -646,14 +660,14 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 ABTLogoMark(size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("ABT Wallet")
-                        .font(.system(size: 14, weight: .semibold))
+                    Text("ABT Vault")
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(Palette.text)
                 }
                 Spacer()
             }
             Text("Portafoglio crittografico. Prezzi e grafici: CoinGecko. Saldi degli indirizzi: Blockstream, Blockscout e RPC pubblico Solana.")
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             Divider().overlay(Palette.stroke)
@@ -661,7 +675,7 @@ struct SettingsView: View {
                 showEducation = true
             } label: {
                 Text("Guida, tasse e glossario")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.accentBright)
             }
             .buttonStyle(ABTPressableStyle())
@@ -669,7 +683,7 @@ struct SettingsView: View {
                 showPrivacy = true
             } label: {
                 Text("Privacy")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.accentBright)
             }
             .buttonStyle(ABTPressableStyle())
@@ -678,7 +692,7 @@ struct SettingsView: View {
                 dismiss()
             } label: {
                 Text("Rivedi il tour")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.accentBright)
             }
             .buttonStyle(ABTPressableStyle())
@@ -688,7 +702,7 @@ struct SettingsView: View {
                 Haptics.warning()
             } label: {
                 Text("Elimina account")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.negative)
             }
             .buttonStyle(ABTPressableStyle())
@@ -697,15 +711,15 @@ struct SettingsView: View {
                 Haptics.tap()
             } label: {
                 Text("Disconnetti")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.negative)
             }
             .buttonStyle(ABTPressableStyle())
             Button {
                 showCredits = true
             } label: {
-                Text("Crediti riservati · © 2026 ABT Wallet")
-                    .font(.system(size: 12, weight: .semibold))
+                Text("Crediti riservati · © 2026 ABT Vault")
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.accentBright)
             }
             .buttonStyle(ABTPressableStyle())
@@ -891,7 +905,7 @@ struct SettingsView: View {
             return
         }
         Task {
-            let success = await Biometrics.authenticate(reason: "Attiva \(Biometrics.label) per ABT Wallet")
+            let success = await Biometrics.authenticate(reason: "Attiva \(Biometrics.label) per ABT Vault")
             if success {
                 store.setFaceIDEnabled(true)
                 Haptics.success()
@@ -935,7 +949,7 @@ struct EditProfileView: View {
                             CosmeticAvatar(image: avatarImage, initials: initials, size: 96, frame: avatarFrame)
                                 .overlay(alignment: .bottomTrailing) {
                                     Image(systemName: "camera.fill")
-                                        .font(.system(size: 11, weight: .bold))
+                                        .font(.pro(11, .bold))
                                         .foregroundStyle(.white)
                                         .frame(width: 28, height: 28)
                                         .background(Palette.accent, in: Circle())
@@ -948,10 +962,10 @@ struct EditProfileView: View {
 
                     VStack(alignment: .leading, spacing: 7) {
                         Text("Nome utente")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         TextField("", text: $username)
-                            .font(.system(size: 15, weight: .medium))
+                            .font(.pro(15, .medium))
                             .foregroundStyle(Palette.text)
                             .textInputAutocapitalization(.words)
                             .padding(.horizontal, 14)
@@ -962,13 +976,13 @@ struct EditProfileView: View {
 
                     VStack(alignment: .leading, spacing: 7) {
                         Text("Email")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         TextField("", text: $email, prompt: Text("La tua email").foregroundStyle(Palette.textTertiary))
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                            .font(.system(size: 15, weight: .medium))
+                            .font(.pro(15, .medium))
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 13)
@@ -980,14 +994,14 @@ struct EditProfileView: View {
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(spacing: 6) {
                                 Text("Tag del profilo")
-                                    .font(.system(size: 12, weight: .medium))
+                                    .font(.pro(12, .medium))
                                     .foregroundStyle(Palette.textSecondary)
                                 OwnerTagBadge(text: tag.isEmpty ? "OWNER" : tag)
                             }
                             TextField("", text: $tag, prompt: Text("OWNER").foregroundStyle(Palette.textTertiary))
                                 .textInputAutocapitalization(.characters)
                                 .autocorrectionDisabled()
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.pro(15, .semibold))
                                 .foregroundStyle(Palette.text)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 13)
@@ -1011,7 +1025,7 @@ struct EditProfileView: View {
                                 }
                             }
                             Text("Il tag è visibile a tutti gli utenti del tuo profilo.")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }
@@ -1022,19 +1036,19 @@ struct EditProfileView: View {
                     } label: {
                         HStack(spacing: 9) {
                             Image(systemName: "paintbrush.pointed.fill")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.accentBright)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(L10n.t("Studio del profilo", "Profile studio"))
-                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .font(.pro(12.5, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Text(L10n.t("Cornici, sfondi, nome e titoli da sbloccare", "Frames, backdrops, name and titles to unlock"))
-                                    .font(.system(size: 9.5))
+                                    .font(.pro(9.5, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             Spacer()
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         .padding(12)
@@ -1142,7 +1156,7 @@ struct ChangePasswordView: View {
                     .buttonStyle(ABTPrimaryButtonStyle())
 
                     Text("Il codice è salvato come hash SHA-256 con salt nel Portachiavi di iOS e non lascia il dispositivo.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 20)
@@ -1154,11 +1168,11 @@ struct ChangePasswordView: View {
     private func secureField(_ title: String, _ text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             SecureField("", text: text, prompt: Text("••••••").foregroundStyle(Palette.textTertiary))
                 .keyboardType(.numberPad)
-                .font(.system(size: 20, weight: .bold, design: .monospaced))
+                .font(.proMono(20, .bold))
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 13)

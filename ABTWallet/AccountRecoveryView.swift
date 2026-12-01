@@ -58,17 +58,17 @@ struct AccountRecoveryView: View {
     private var header: some View {
         HStack(spacing: 12) {
             Image(systemName: step == "done" ? "checkmark.seal.fill" : "lock.rotation")
-                .font(.system(size: 20, weight: .semibold))
+                .font(.pro(20, .semibold))
                 .foregroundStyle(step == "done" ? Palette.positive : Palette.accentBright)
                 .frame(width: 46, height: 46)
                 .background(step == "done" ? Palette.positive.opacity(0.14) : Palette.accentDim, in: Circle())
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(headerTitle)
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.pro(17, .bold))
                     .foregroundStyle(Palette.text)
                 Text(headerSubtitle)
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -94,11 +94,11 @@ struct AccountRecoveryView: View {
                 ? "Inserisci l'email registrata: genereremo un codice locale."
                 : "Inserisci l'email: genereremo un codice locale da confermare."
         case "code":    return "Controlla: il codice scade tra 10 minuti."
-        case "reset":   return "Il codice a 6 cifre serve per sbloccare ABT Wallet."
+        case "reset":   return "Il codice a 6 cifre serve per sbloccare ABT Vault."
         case "done":
             return isRecover
                 ? "Puoi entrare nell'app con il nuovo codice."
-                : "Il codice di ABT Wallet è stato aggiornato."
+                : "Il codice di ABT Vault è stato aggiornato."
         default:
             return ""
         }
@@ -110,13 +110,13 @@ struct AccountRecoveryView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 7) {
                 Text("Email del profilo")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 TextField("", text: $email, prompt: Text("nome@esempio.com").foregroundStyle(Palette.textTertiary))
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.pro(15, .medium))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 13)
@@ -125,7 +125,7 @@ struct AccountRecoveryView: View {
             }
 
             Text(explanation)
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -146,7 +146,7 @@ struct AccountRecoveryView: View {
             .opacity(isWorking || !isValidEmail ? 0.5 : 1)
 
             Text("Il codice viene generato localmente e salvato nel Portachiavi del dispositivo.")
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -157,14 +157,14 @@ struct AccountRecoveryView: View {
     private var codeStep: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Abbiamo generato un codice a 6 cifre locale per \(email).")
-                .font(.system(size: 12))
+                .font(.pro(12, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             TextField("", text: $code, prompt: Text("000000").foregroundStyle(Palette.textTertiary))
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 26, weight: .bold, design: .monospaced))
+                .font(.proMono(26, .bold))
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 14)
@@ -195,7 +195,7 @@ struct AccountRecoveryView: View {
                 Button(cooldown > 0 ? "Genera di nuovo tra \(cooldown)s" : "Genera nuovo codice") {
                     generateNewCode()
                 }
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(cooldown > 0 ? Palette.textTertiary : Palette.accentBright)
                 .disabled(isWorking || cooldown > 0)
 
@@ -208,7 +208,7 @@ struct AccountRecoveryView: View {
                         error = nil
                     }
                 }
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             }
             .buttonStyle(ABTPressableStyle())
@@ -223,11 +223,11 @@ struct AccountRecoveryView: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 Text("Nuovo codice")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 SecureField("", text: $newCode, prompt: Text("6 cifre").foregroundStyle(Palette.textTertiary))
                     .keyboardType(.numberPad)
-                    .font(.system(size: 22, weight: .bold, design: .monospaced))
+                    .font(.proMono(22, .bold))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 13)
@@ -241,11 +241,11 @@ struct AccountRecoveryView: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 Text("Conferma codice")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 SecureField("", text: $confirmCode, prompt: Text("ripeti il codice").foregroundStyle(Palette.textTertiary))
                     .keyboardType(.numberPad)
-                    .font(.system(size: 22, weight: .bold, design: .monospaced))
+                    .font(.proMono(22, .bold))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 13)
@@ -269,7 +269,7 @@ struct AccountRecoveryView: View {
             .opacity(newCode.count != 6 || confirmCode.count != 6 ? 0.5 : 1)
 
             Text("Il codice viene salvato come hash nel Portachiavi del dispositivo.")
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -281,7 +281,7 @@ struct AccountRecoveryView: View {
         VStack(alignment: .leading, spacing: 14) {
             InlineBanner(kind: .success, message: isRecover
                          ? "Accesso ripristinato: puoi entrare con il nuovo codice."
-                         : "Il codice di ABT Wallet è stato aggiornato.")
+                         : "Il codice di ABT Vault è stato aggiornato.")
 
             Button("Fine") {
                 dismiss()

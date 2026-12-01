@@ -59,7 +59,7 @@ struct TradeChip: View {
             Haptics.tap()
         } label: {
             Text(title)
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.pro(11.5, .semibold))
                 .foregroundStyle(selected ? Color.white : Palette.textSecondary)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 7)
@@ -85,7 +85,7 @@ struct TradeInstrumentRow: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(Palette.accent.opacity(0.16))
                 Text(instrument.klass.short)
-                    .font(.system(size: 8.5, weight: .black))
+                    .font(.pro(8.5, .black))
                     .foregroundStyle(Palette.accentBright)
                     .minimumScaleFactor(0.6)
             }
@@ -94,16 +94,16 @@ struct TradeInstrumentRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
                     Text(instrument.id)
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.pro(13, .bold))
                         .foregroundStyle(Palette.text)
                     if trading.isWatched(instrument) {
                         Image(systemName: "star.fill")
-                            .font(.system(size: 8))
+                            .font(.pro(8, .regular))
                             .foregroundStyle(Palette.accentBright)
                     }
                 }
                 Text(instrument.name)
-                    .font(.system(size: 10.5))
+                    .font(.pro(10.5, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .lineLimit(1)
             }
@@ -115,11 +115,11 @@ struct TradeInstrumentRow: View {
 
             VStack(alignment: .trailing, spacing: 2) {
                 Text(instrument.isYield ? TradeFmt.num(price, 3) + "%" : TradeFmt.num(price, price >= 100 ? 2 : 4))
-                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                    .font(.pro(12.5, .semibold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                 Text(TradeFmt.percent(change))
-                    .font(.system(size: 10.5, weight: .bold))
+                    .font(.pro(10.5, .bold))
                     .foregroundStyle(change >= 0 ? Palette.positive : Palette.negative)
                     .monospacedDigit()
             }
@@ -217,7 +217,7 @@ struct TradingDeskView: View {
                     }
                     if universe.isEmpty {
                         Text(L10n.t("Nessuno strumento con questi filtri.", "No instrument matches these filters."))
-                            .font(.system(size: 12))
+                            .font(.pro(12, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .padding(.vertical, 18)
                     }
@@ -226,7 +226,7 @@ struct TradingDeskView: View {
                 .abtCard()
 
                 Text(L10n.t("Prezzi simulati a scopo didattico: nessun ordine reale lascia il dispositivo.", "Simulated prices for learning: no real order ever leaves the device."))
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 2)
@@ -257,21 +257,21 @@ struct TradingDeskView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("CONTO TRADING", "TRADING ACCOUNT"))
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.pro(9, .bold))
                         .tracking(1.3)
                         .foregroundStyle(Palette.textTertiary)
                     Text(trading.displayValue(equity))
-                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .font(.pro(26, .bold))
                         .foregroundStyle(Palette.text)
                         .monospacedDigit()
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(L10n.t("Oggi", "Today"))
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.pro(9, .bold))
                         .foregroundStyle(Palette.textTertiary)
                     Text(TradeFmt.percent(profit / max(1, equity) * 100))
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(.pro(14, .bold))
                         .foregroundStyle(profit >= 0 ? Palette.positive : Palette.negative)
                 }
             }
@@ -286,7 +286,7 @@ struct TradingDeskView: View {
                     Haptics.tap()
                 } label: {
                     Label(L10n.t("Aggiungi liquidità con la carta", "Add cash with your card"), systemImage: "creditcard.fill")
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.pro(11.5, .semibold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
@@ -302,11 +302,11 @@ struct TradingDeskView: View {
     private func miniStat(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title.uppercased())
-                .font(.system(size: 8.5, weight: .semibold))
+                .font(.pro(8.5, .semibold))
                 .tracking(0.5)
                 .foregroundStyle(Palette.textTertiary)
             Text(value)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -330,10 +330,10 @@ struct TradingDeskView: View {
         } label: {
             VStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.accentBright)
                 Text(title)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.pro(9, .semibold))
                     .foregroundStyle(Palette.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -358,14 +358,14 @@ struct TradingDeskView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(index.id)
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                                 .foregroundStyle(Palette.textSecondary)
                             Text(TradeFmt.num(index.price(), 0))
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .font(.pro(14, .bold))
                                 .foregroundStyle(Palette.text)
                                 .monospacedDigit()
                             Text(TradeFmt.percent(index.changePercent()))
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                                 .foregroundStyle(index.changePercent() >= 0 ? Palette.positive : Palette.negative)
                             TradeChart(values: TradeMarketData.series(for: index, points: 20), tint: index.changePercent() >= 0 ? Palette.positive : Palette.negative)
                                 .frame(width: 92, height: 26)
@@ -392,7 +392,7 @@ struct TradingDeskView: View {
     private func moversList(_ title: String, list: [TradeInstrument], tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title.uppercased())
-                .font(.system(size: 9, weight: .bold))
+                .font(.pro(9, .bold))
                 .tracking(0.8)
                 .foregroundStyle(tint)
             ForEach(list) { instrument in
@@ -401,12 +401,12 @@ struct TradingDeskView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Text(instrument.id)
-                            .font(.system(size: 10.5, weight: .semibold))
+                            .font(.pro(10.5, .semibold))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                         Spacer(minLength: 2)
                         Text(TradeFmt.percent(instrument.changePercent(), 1))
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.pro(10, .bold))
                             .foregroundStyle(tint)
                             .monospacedDigit()
                     }
@@ -422,10 +422,10 @@ struct TradingDeskView: View {
     private func sectionTitle(_ title: String, icon: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .bold))
+                .font(.pro(11, .bold))
                 .foregroundStyle(Palette.accentBright)
             Text(title.uppercased())
-                .font(.system(size: 9.5, weight: .bold))
+                .font(.pro(9.5, .bold))
                 .tracking(1.1)
                 .foregroundStyle(Palette.textTertiary)
             Spacer()
@@ -500,7 +500,7 @@ struct TradeInstrumentView: View {
                 }
                 openOrdersCard
                 Text(instrument.summary)
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -538,10 +538,10 @@ struct TradeInstrumentView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(instrument.name)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Text(instrument.isYield ? TradeFmt.num(price, 3) + "%" : TradeFmt.money(price, instrument.unit))
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(.pro(30, .bold))
                         .foregroundStyle(Palette.text)
                         .monospacedDigit()
                         .minimumScaleFactor(0.7)
@@ -550,13 +550,13 @@ struct TradeInstrumentView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
                     Text(TradeFmt.percent(change))
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .font(.pro(13, .bold))
                         .foregroundStyle(change >= 0 ? Palette.positive : Palette.negative)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background((change >= 0 ? Palette.positive : Palette.negative).opacity(0.14), in: Capsule())
                     Text(instrument.exchange?.id ?? "—")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.pro(10, .semibold))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -570,21 +570,21 @@ struct TradeInstrumentView: View {
                     Text(L10n.t("Grafico avanzato · indicatori e timeframe", "Advanced chart · indicators and timeframes"))
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.pro(9, .bold))
                 }
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(.pro(10.5, .semibold))
                 .foregroundStyle(Palette.accentBright)
                 .padding(.vertical, 3)
             }
             .buttonStyle(ABTPressableStyle())
             HStack(spacing: 10) {
                 Text(instrument.exchange?.name ?? "")
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .lineLimit(1)
                 Spacer()
                 Text(instrument.exchange?.sessionLabel ?? "")
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
         }
@@ -613,11 +613,11 @@ struct TradeInstrumentView: View {
     private func statRow(_ title: String, _ value: String) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 11.5))
+                .font(.pro(11.5, .regular))
                 .foregroundStyle(Palette.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                .font(.pro(11.5, .semibold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
         }
@@ -627,12 +627,12 @@ struct TradeInstrumentView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(L10n.t("NUOVO ORDINE", "NEW ORDER"))
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.pro(9, .bold))
                     .tracking(1.2)
                     .foregroundStyle(Palette.textTertiary)
                 Spacer()
                 Text(instrument.klass.label + " · " + instrument.id)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.pro(9, .semibold))
                     .foregroundStyle(Palette.textSecondary)
             }
 
@@ -654,7 +654,7 @@ struct TradeInstrumentView: View {
                 "Ordini simulati: nessun ordine reale lascia il dispositivo. Il prezzo di esecuzione è quello mostrato qui sopra.",
                 "Simulated orders: nothing leaves this device. The execution price is the one shown above."
             ))
-            .font(.system(size: 9.5))
+            .font(.pro(9.5, .regular))
             .foregroundStyle(Palette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -672,9 +672,9 @@ struct TradeInstrumentView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: item == .buy ? "arrow.down.left" : "arrow.up.right")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.pro(12, .bold))
                         Text(item.label)
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.pro(14, .bold))
                     }
                     .foregroundStyle(side == item ? Color.white : Palette.textSecondary)
                     .frame(maxWidth: .infinity)
@@ -702,7 +702,7 @@ struct TradeInstrumentView: View {
                         Haptics.tap()
                     } label: {
                         Text(item.label)
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.pro(11.5, .semibold))
                             .foregroundStyle(type == item ? Palette.text : Palette.textTertiary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -715,7 +715,7 @@ struct TradeInstrumentView: View {
             .abtFlat(Capsule())
 
             Text(typeExplanation)
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -746,13 +746,13 @@ struct TradeInstrumentView: View {
                 Text(L10n.t("Mercato", "Market") + " " + TradeFmt.num(price, price >= 100 ? 2 : 4))
                     .monospacedDigit()
             }
-            .font(.system(size: 10, weight: .semibold))
+            .font(.pro(10, .semibold))
             .foregroundStyle(Palette.textTertiary)
 
             HStack(spacing: 8) {
                 TextField("0", text: $limitText)
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .font(.pro(17, .semibold))
                     .monospacedDigit()
                     .padding(.horizontal, 12)
                     .padding(.vertical, 11)
@@ -763,7 +763,7 @@ struct TradeInstrumentView: View {
                     Haptics.tap()
                 } label: {
                     Text(L10n.t("Usa mercato", "Use market"))
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.pro(11, .semibold))
                         .foregroundStyle(Palette.accentBright)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 12)
@@ -779,7 +779,7 @@ struct TradeInstrumentView: View {
                         Haptics.tap()
                     } label: {
                         Text(percent > 0 ? "+\(Int(percent))%" : "\(Int(percent))%")
-                            .font(.system(size: 10.5, weight: .semibold))
+                            .font(.pro(10.5, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 7)
@@ -801,7 +801,7 @@ struct TradeInstrumentView: View {
                      : L10n.t("Disponibili \(TradeFmt.quantity(heldContracts))", "Available \(TradeFmt.quantity(heldContracts))"))
                     .monospacedDigit()
             }
-            .font(.system(size: 10, weight: .semibold))
+            .font(.pro(10, .semibold))
             .foregroundStyle(Palette.textTertiary)
 
             HStack(spacing: 8) {
@@ -809,7 +809,7 @@ struct TradeInstrumentView: View {
                 TextField("1", text: $quantityText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.center)
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .font(.pro(18, .bold))
                     .monospacedDigit()
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity)
@@ -834,7 +834,7 @@ struct TradeInstrumentView: View {
                     "1 contratto = \(TradeFmt.num(lot, 0)) unità: il controvalore usa il prezzo per unità.",
                     "1 contract = \(TradeFmt.num(lot, 0)) units: notional uses the unit price."
                 ))
-                .font(.system(size: 9.5))
+                .font(.pro(9.5, .regular))
                 .foregroundStyle(Palette.textTertiary)
             }
         }
@@ -848,21 +848,21 @@ struct TradeInstrumentView: View {
             Rectangle().fill(Palette.stroke.opacity(0.4)).frame(height: 1).padding(.vertical, 2)
             HStack {
                 Text(side == .buy ? L10n.t("Totale", "Total") : L10n.t("Incasso", "Proceeds"))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()
                 Text(trading.displayValue(max(0, total)))
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .font(.pro(14, .bold))
                     .foregroundStyle(side == .buy ? Palette.text : Palette.positive)
                     .monospacedDigit()
             }
             HStack {
                 Text(L10n.t("Liquidità dopo", "Cash after"))
-                    .font(.system(size: 10.5))
+                    .font(.pro(10.5, .regular))
                     .foregroundStyle(Palette.textSecondary)
                 Spacer()
                 Text(trading.displayValue(max(0, side == .buy ? trading.cash - total : trading.cash + total)))
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .font(.pro(10.5, .semibold))
                     .foregroundStyle(Palette.textSecondary)
                     .monospacedDigit()
             }
@@ -884,7 +884,7 @@ struct TradeInstrumentView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: side == .buy ? "arrow.down.left.circle.fill" : "arrow.up.right.circle.fill")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.pro(16, .bold))
                 Text(orderButtonTitle)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -896,7 +896,7 @@ struct TradeInstrumentView: View {
                         .minimumScaleFactor(0.8)
                 }
             }
-            .font(.system(size: 15, weight: .semibold))
+            .font(.pro(15, .semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
@@ -934,7 +934,7 @@ struct TradeInstrumentView: View {
             Haptics.tap()
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .bold))
+                .font(.pro(13, .bold))
                 .foregroundStyle(Palette.text)
                 .frame(width: 46, height: 44)
                 .background(Palette.cardAlt.opacity(0.65), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -948,7 +948,7 @@ struct TradeInstrumentView: View {
             Haptics.tap()
         } label: {
             Text(title)
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(.pro(10.5, .semibold))
                 .foregroundStyle(Palette.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -962,11 +962,11 @@ struct TradeInstrumentView: View {
     private func summaryRow(_ title: String, _ value: String) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 10.5))
+                .font(.pro(10.5, .regular))
                 .foregroundStyle(Palette.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .font(.pro(11, .semibold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
         }
@@ -1011,12 +1011,12 @@ struct TradeInstrumentView: View {
         return VStack(alignment: .leading, spacing: 9) {
             HStack {
                 Text(L10n.t("LA TUA POSIZIONE", "YOUR POSITION"))
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.pro(9, .bold))
                     .tracking(1.1)
                     .foregroundStyle(Palette.textTertiary)
                 Spacer()
                 Text(TradeFmt.percent(position.profitPercent(at: price)))
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.pro(11, .bold))
                     .foregroundStyle(profit >= 0 ? Palette.positive : Palette.negative)
             }
             HStack(spacing: 14) {
@@ -1031,7 +1031,7 @@ struct TradeInstrumentView: View {
                     if result.ok { Haptics.success() } else { Haptics.error() }
                 } label: {
                     Text(L10n.t("Chiudi metà", "Close half"))
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.pro(11.5, .semibold))
                         .foregroundStyle(Palette.text)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
@@ -1044,7 +1044,7 @@ struct TradeInstrumentView: View {
                     if result.ok { Haptics.success() } else { Haptics.error() }
                 } label: {
                     Text(L10n.t("Chiudi tutto", "Close all"))
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.pro(11.5, .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
@@ -1060,10 +1060,10 @@ struct TradeInstrumentView: View {
     private func miniBlock(_ title: String, _ value: String, tint: Color = Palette.text) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title.uppercased())
-                .font(.system(size: 8, weight: .semibold))
+                .font(.pro(8, .semibold))
                 .foregroundStyle(Palette.textTertiary)
             Text(value)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .font(.pro(11, .bold))
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -1079,23 +1079,23 @@ struct TradeInstrumentView: View {
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L10n.t("ORDINI IN ATTESA", "PENDING ORDERS"))
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.pro(9, .bold))
                         .tracking(1.1)
                         .foregroundStyle(Palette.textTertiary)
                     ForEach(list) { order in
                         HStack {
                             Text("\(order.side.label) \(TradeFmt.quantity(order.quantity))")
-                                .font(.system(size: 11.5, weight: .semibold))
+                                .font(.pro(11.5, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(order.type.label + " " + TradeFmt.num(order.limit))
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                             Spacer()
                             Button(L10n.t("Annulla", "Cancel")) {
                                 trading.cancel(order)
                                 Haptics.tap()
                             }
-                            .font(.system(size: 10.5, weight: .semibold))
+                            .font(.pro(10.5, .semibold))
                             .foregroundStyle(Palette.negative)
                         }
                     }
@@ -1118,15 +1118,15 @@ struct TradePortfolioView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L10n.t("Patrimonio", "Equity"))
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.pro(9, .bold))
                         .tracking(1.2)
                         .foregroundStyle(Palette.textTertiary)
                     Text(trading.displayValue(trading.equityUSD))
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.pro(28, .bold))
                         .foregroundStyle(Palette.text)
                         .monospacedDigit()
                     Text(TradeFmt.percent(trading.dayProfitUSD / max(1, trading.equityUSD) * 100) + " " + L10n.t("oggi", "today"))
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.pro(11, .semibold))
                         .foregroundStyle(trading.dayProfitUSD >= 0 ? Palette.positive : Palette.negative)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1138,7 +1138,7 @@ struct TradePortfolioView: View {
                     Haptics.tap()
                 } label: {
                     Label(L10n.t("Aggiungi liquidità", "Add cash"), systemImage: "creditcard.fill")
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.pro(11.5, .semibold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)
@@ -1153,7 +1153,7 @@ struct TradePortfolioView: View {
                     Text(trading.needsFunding
                          ? L10n.t("Il conto parte da zero. Aggiungi liquidità con la carta per iniziare a operare.", "The account starts at zero. Add cash with your card to start trading.")
                          : L10n.t("Nessuna posizione aperta. Apri un mercato dal desk e invia un ordine.", "No open positions. Open a market from the desk and send an order."))
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1175,7 +1175,7 @@ struct TradePortfolioView: View {
                         Haptics.success()
                     } label: {
                         Text(L10n.t("Chiudi tutte le posizioni", "Close every position"))
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.negative)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
@@ -1203,29 +1203,29 @@ struct TradePortfolioView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
                     Text(position.symbol)
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.pro(13, .bold))
                         .foregroundStyle(Palette.text)
                     Text(position.klass.label)
-                        .font(.system(size: 8.5, weight: .semibold))
+                        .font(.pro(8.5, .semibold))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 Text(TradeFmt.quantity(position.quantity / lot) + " × " + TradeFmt.num(position.averagePrice, 2))
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .monospacedDigit()
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(TradeFmt.num(position.value(at: price), 0) + " " + position.currency)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                 Text(TradeFmt.percent(position.profitPercent(at: price)))
-                    .font(.system(size: 10.5, weight: .bold))
+                    .font(.pro(10.5, .bold))
                     .foregroundStyle(profit >= 0 ? Palette.positive : Palette.negative)
             }
             Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .bold))
+                .font(.pro(10, .bold))
                 .foregroundStyle(Palette.textTertiary)
         }
         .padding(.vertical, 10)
@@ -1247,7 +1247,7 @@ struct TradePortfolioView: View {
                 if result.ok { Haptics.success() } else { Haptics.error() }
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 17))
+                    .font(.pro(17, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
             .buttonStyle(ABTPressableStyle())
@@ -1274,10 +1274,10 @@ struct TradeOrdersView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("\(order.side.label) \(order.symbol)")
-                                        .font(.system(size: 12.5, weight: .semibold))
+                                        .font(.pro(12.5, .semibold))
                                         .foregroundStyle(Palette.text)
                                     Text(order.type.label + " · " + TradeFmt.quantity(order.quantity) + " @ " + TradeFmt.num(order.limit))
-                                        .font(.system(size: 10))
+                                        .font(.pro(10, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                                 Spacer()
@@ -1285,7 +1285,7 @@ struct TradeOrdersView: View {
                                     trading.cancel(order)
                                     Haptics.tap()
                                 }
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                                 .foregroundStyle(Palette.negative)
                             }
                             .padding(.vertical, 10)
@@ -1307,19 +1307,19 @@ struct TradeOrdersView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("\(fill.side.label) \(fill.symbol)")
-                                        .font(.system(size: 12.5, weight: .semibold))
+                                        .font(.pro(12.5, .semibold))
                                         .foregroundStyle(fill.side.tint)
                                     Text(Fmt.dateGroup(fill.date) + " · " + Fmt.time(fill.date))
-                                        .font(.system(size: 9.5))
+                                        .font(.pro(9.5, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text("\(TradeFmt.quantity(fill.quantity)) @ \(TradeFmt.num(fill.price))")
-                                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                        .font(.pro(11, .semibold))
                                         .foregroundStyle(Palette.text)
                                     Text(L10n.t("fee", "fee") + " " + TradeFmt.num(fill.fee))
-                                        .font(.system(size: 9.5))
+                                        .font(.pro(9.5, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                             }
@@ -1345,14 +1345,14 @@ struct TradeOrdersView: View {
 
     private func section(_ title: String) -> some View {
         Text(title.uppercased())
-            .font(.system(size: 9, weight: .bold))
+            .font(.pro(9, .bold))
             .tracking(1.1)
             .foregroundStyle(Palette.textTertiary)
     }
 
     private func emptyRow(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 12))
+            .font(.pro(12, .regular))
             .foregroundStyle(Palette.textSecondary)
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1374,7 +1374,7 @@ struct TradeWatchlistView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if instruments.isEmpty {
                     Text(L10n.t("Aggiungi strumenti dalla stella in alto nel dettaglio.", "Add instruments with the star in the detail screen."))
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1475,7 +1475,7 @@ struct TradeScreenerView: View {
                 LabField(title: L10n.t("Prezzo minimo", "Minimum price"), text: $minimumPrice, placeholder: "0", keyboard: .decimalPad)
 
                 Text(L10n.t("STRUMENTI TROVATI", "MATCHING INSTRUMENTS") + " · \(results.count)")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.pro(9, .bold))
                     .tracking(1.1)
                     .foregroundStyle(Palette.textTertiary)
 
@@ -1533,20 +1533,20 @@ struct TradeExchangesView: View {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(exchange.name)
-                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .font(.pro(12.5, .semibold))
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(1)
                                 Text(exchange.city + " · " + exchange.country)
-                                    .font(.system(size: 10))
+                                    .font(.pro(10, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 3) {
                                 Text(exchange.sessionLabel)
-                                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                                    .font(.proMono(9.5, .medium))
                                     .foregroundStyle(Palette.textSecondary)
                                 Text(exchange.isOpen() ? L10n.t("Aperta", "Open") : L10n.t("Chiusa", "Closed"))
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.pro(9, .bold))
                                     .foregroundStyle(exchange.isOpen() ? Palette.positive : Palette.textTertiary)
                             }
                         }
@@ -1560,7 +1560,7 @@ struct TradeExchangesView: View {
                 .abtCard()
 
                 Text(L10n.t("\(TradeExchanges.all.count) piazze in 4 regioni: orari locali indicativi, festività non incluse.", "\(TradeExchanges.all.count) venues across 4 regions: indicative local hours, holidays not included."))
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.horizontal, 16)
@@ -1620,11 +1620,11 @@ struct TradeDepositSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("LIQUIDITÀ ATTUALE", "CURRENT CASH"))
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.pro(9, .bold))
                         .tracking(1.1)
                         .foregroundStyle(Palette.textTertiary)
                     Text(trading.displayValue(trading.cash))
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.pro(20, .bold))
                         .foregroundStyle(Palette.text)
                         .monospacedDigit()
                 }
@@ -1635,7 +1635,7 @@ struct TradeDepositSheet: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 Text(L10n.t("Importo in dollari", "Amount in dollars"))
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 TextField(
                     "",
@@ -1643,7 +1643,7 @@ struct TradeDepositSheet: View {
                     prompt: Text("10000").foregroundStyle(Palette.textTertiary)
                 )
                 .keyboardType(.decimalPad)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.pro(22, .bold))
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
@@ -1670,7 +1670,7 @@ struct TradeDepositSheet: View {
 
             if !validAmount {
                 Text(L10n.t("Inserisci un importo di almeno 10 $.", "Enter at least $10."))
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -1712,7 +1712,7 @@ struct TradeDepositSheet: View {
                 Haptics.tap()
                 withAnimation(.easeInOut(duration: 0.2)) { useForm = true }
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(.pro(12, .medium))
             .foregroundStyle(Palette.textTertiary)
             .frame(maxWidth: .infinity)
 
@@ -1720,7 +1720,7 @@ struct TradeDepositSheet: View {
                 Haptics.tap()
                 withAnimation(.easeInOut(duration: 0.2)) { step = .amount }
             }
-            .font(.system(size: 12, weight: .semibold))
+            .font(.pro(12, .semibold))
             .foregroundStyle(Palette.accentBright)
             .frame(maxWidth: .infinity)
         }
@@ -1732,33 +1732,33 @@ struct TradeDepositSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Image(systemName: "wave.3.right")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.pro(15, .semibold))
                     .foregroundStyle(.white.opacity(0.9))
                 Spacer()
                 Text(store.activeCardNetwork?.badge ?? "ABT")
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .font(.pro(13, .heavy))
                     .foregroundStyle(.white)
             }
             Text(store.savedCardMasked)
-                .font(.system(size: 18, weight: .semibold, design: .monospaced))
+                .font(.proMono(18, .semibold))
                 .foregroundStyle(.white)
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("INTESTATARIO", "CARDHOLDER"))
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .foregroundStyle(.white.opacity(0.6))
                     Text(store.activeCardHolder.isEmpty ? "—" : store.activeCardHolder)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.pro(11, .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(L10n.t("SCADENZA", "EXPIRY"))
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .foregroundStyle(.white.opacity(0.6))
                     Text(store.activeCardExpiry.isEmpty ? "—" : store.activeCardExpiry)
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .font(.proMono(11, .semibold))
                         .foregroundStyle(.white)
                 }
             }

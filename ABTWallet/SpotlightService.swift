@@ -10,7 +10,7 @@ enum SpotlightService {
         let attributes = CSSearchableItemAttributeSet(contentType: .text)
         attributes.title = "\(payment.symbol) · \(Fmt.currency(payment.amount, code: payment.currency, decimals: 3))"
         attributes.contentDescription = description(for: payment)
-        attributes.keywords = ["pagamento", "ABT Wallet", payment.symbol, payment.category ?? ""]
+        attributes.keywords = ["pagamento", "ABT Vault", payment.symbol, payment.category ?? ""]
         attributes.contentCreationDate = payment.date
         let item = CSSearchableItem(
             uniqueIdentifier: "abt.payment.\(payment.id.uuidString)",
@@ -26,7 +26,7 @@ enum SpotlightService {
             let attributes = CSSearchableItemAttributeSet(contentType: .text)
             attributes.title = "\(payment.symbol) · \(Fmt.currency(payment.amount, code: payment.currency, decimals: 3))"
             attributes.contentDescription = description(for: payment)
-            attributes.keywords = ["pagamento", "ABT Wallet", payment.symbol, payment.category ?? ""]
+            attributes.keywords = ["pagamento", "ABT Vault", payment.symbol, payment.category ?? ""]
             attributes.contentCreationDate = payment.date
             return CSSearchableItem(
                 uniqueIdentifier: "abt.payment.\(payment.id.uuidString)",

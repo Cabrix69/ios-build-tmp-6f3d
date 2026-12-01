@@ -88,7 +88,7 @@ struct TransactionDetailView: View {
             CoinBadge(symbol: payment.symbol, imageURL: payment.image, size: 58)
 
             Text(Fmt.currency(payment.amount, code: payment.currency, decimals: 3))
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .font(.pro(34, .bold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
                 .minimumScaleFactor(0.7)
@@ -97,7 +97,7 @@ struct TransactionDetailView: View {
             HStack(spacing: 6) {
                 Circle().fill(statusColor).frame(width: 7, height: 7)
                 Text(statusLabel)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.pro(11, .semibold))
                     .foregroundStyle(statusColor)
             }
             .padding(.horizontal, 10)
@@ -105,7 +105,7 @@ struct TransactionDetailView: View {
             .background(statusColor.opacity(0.12), in: Capsule())
 
             Text(PaymentCategory.label(for: payment.category))
-                .font(.system(size: 11, weight: .medium))
+                .font(.pro(11, .medium))
                 .foregroundStyle(Palette.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -136,10 +136,10 @@ struct TransactionDetailView: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
                 Image(systemName: "number")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.pro(11, .semibold))
                     .foregroundStyle(Palette.textTertiary)
                 Text("ID transazione")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 Spacer()
                 Button {
@@ -157,12 +157,12 @@ struct TransactionDetailView: View {
                         Image(systemName: copied ? "checkmark" : "doc.on.doc")
                         Text(copied ? "Copiato" : "Copia")
                     }
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.pro(10, .semibold))
                     .foregroundStyle(copied ? Palette.positive : Palette.accentBright)
                 }
             }
             Text(digest)
-                .font(.system(size: 9, weight: .medium, design: .monospaced))
+                .font(.proMono(9, .medium))
                 .foregroundStyle(Palette.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -174,7 +174,7 @@ struct TransactionDetailView: View {
     private var timelineCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("CRONOLOGIA")
-                .font(.system(size: 9, weight: .bold))
+                .font(.pro(9, .bold))
                 .tracking(1.3)
                 .foregroundStyle(Palette.textTertiary)
 
@@ -202,14 +202,14 @@ struct TransactionDetailView: View {
     private func timelineRow(title: String, detail: String, done: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.pro(14, .semibold))
                 .foregroundStyle(done ? Palette.positive : Palette.textTertiary)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(detail)
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
             Spacer(minLength: 0)
@@ -219,15 +219,15 @@ struct TransactionDetailView: View {
     private func detailRow(_ title: String, _ value: String, icon: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.pro(11, .semibold))
                 .foregroundStyle(Palette.textTertiary)
                 .frame(width: 16)
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             Spacer(minLength: 8)
             Text(value)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

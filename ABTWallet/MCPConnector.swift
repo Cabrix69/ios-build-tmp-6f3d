@@ -51,7 +51,7 @@ final class MCPClient: ObservableObject {
             let initialized = try await rpc("initialize", params: [
                 "protocolVersion": "2025-06-18",
                 "capabilities": [:] as [String: Any],
-                "clientInfo": ["name": "ABT Wallet", "version": "2.54"]
+                "clientInfo": ["name": "ABT Vault", "version": "2.54"]
             ])
             protocolVersion = initialized["protocolVersion"] as? String ?? protocolVersion
             if let info = initialized["serverInfo"] as? [String: Any],
@@ -215,12 +215,12 @@ struct MCPConnectorView: View {
                         .fill(client.tools.isEmpty && !client.isBusy ? Palette.textTertiary : Palette.positive)
                         .frame(width: 6, height: 6)
                     Text(client.status)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.pro(11, .semibold))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     if !client.serverName.isEmpty {
                         Text(client.serverName)
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                             .lineLimit(1)
                     }
@@ -240,18 +240,18 @@ struct MCPConnectorView: View {
                             HStack(spacing: 8) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(tool.name)
-                                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                        .font(.proMono(12, .semibold))
                                         .foregroundStyle(Palette.text)
                                     if !tool.description.isEmpty {
                                         Text(tool.description)
-                                            .font(.system(size: 10))
+                                            .font(.pro(10, .regular))
                                             .foregroundStyle(Palette.textSecondary)
                                             .lineLimit(2)
                                     }
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(.pro(10, .semibold))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             .padding(.vertical, 4)
@@ -297,19 +297,19 @@ private struct MCPCallSheet: View {
                 VStack(spacing: 14) {
                     if !tool.description.isEmpty {
                         Text(tool.description)
-                            .font(.system(size: 12))
+                            .font(.pro(12, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     LabBox(title: "Schema", icon: "curlybraces") {
                         Text(tool.schema)
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.proMono(10, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     LabBox(title: "Argomenti JSON", icon: "square.and.pencil") {
                         TextEditor(text: $arguments)
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.proMono(11, .regular))
                             .frame(minHeight: 130)
                             .scrollContentBackground(.hidden)
                             .padding(8)
@@ -325,12 +325,12 @@ private struct MCPCallSheet: View {
                     if !result.isEmpty {
                         LabBox(title: "Risultato", icon: "text.alignleft") {
                             Text(result)
-                                .font(.system(size: 10, design: .monospaced))
+                                .font(.proMono(10, .regular))
                                 .foregroundStyle(Palette.text)
                                 .fixedSize(horizontal: false, vertical: true)
                             ShareLink(item: result) {
                                 Label("Condividi", systemImage: "square.and.arrow.up")
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.pro(11, .semibold))
                                     .foregroundStyle(Palette.accentBright)
                             }
                         }
@@ -345,7 +345,7 @@ private struct MCPCallSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Chiudi") { dismiss() }
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(Palette.accentBright)
                 }
             }

@@ -391,7 +391,7 @@ struct ServerStatusView: View {
                     .fill(status.isOnline ? Palette.positive : (status.lastCheck == nil ? Palette.textTertiary : Palette.negative))
                     .frame(width: 9, height: 9)
                 Text(status.isOnline ? "Server online" : "Server offline")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.pro(16, .bold))
                     .foregroundStyle(Palette.text)
                 Spacer()
                 if status.isChecking {
@@ -401,21 +401,21 @@ struct ServerStatusView: View {
             Text(status.isOnline
                  ? "Annunci e classifica arrivano dal cloud. L'app resta usabile anche senza rete."
                  : "L'app usa i dati salvati su questo dispositivo e riprova appena torna la rete.")
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 14) {
                 Text("Ultimo controllo: \(Fmt.refreshLabel(status.lastCheck))")
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
                 Spacer()
                 Text("Annunci \(status.announcementCount) · Classifica \(status.profileCount)")
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
             if let error = status.lastError {
                 Text(error)
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.negative)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -443,10 +443,10 @@ struct ServerStatusView: View {
             )) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Usa il server")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.pro(14, .medium))
                         .foregroundStyle(Palette.text)
                     Text(enabled ? "Annunci, classifica e backup nel cloud" : "Solo dati locali")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -455,13 +455,13 @@ struct ServerStatusView: View {
             divider
             VStack(alignment: .leading, spacing: 8) {
                 Text("Indirizzo del server")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 TextField("https://…", text: $address)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.proMono(12, .regular))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
@@ -473,7 +473,7 @@ struct ServerStatusView: View {
                         address = ServerConfig.baseURLString
                         run { await status.refresh() }
                     }
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.accentBright)
                     .buttonStyle(ABTPressableStyle())
                     Button("Predefinito") {
@@ -481,7 +481,7 @@ struct ServerStatusView: View {
                         address = ServerConfig.defaultBaseURL
                         run { await status.refresh() }
                     }
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                     .buttonStyle(ABTPressableStyle())
                 }
@@ -524,7 +524,7 @@ struct ServerStatusView: View {
         SettingsCard(title: "Account nel cloud") {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Il profilo viene salvato sul server quando l'app va in background. Per ripristinarlo su un nuovo iPhone serve il codice inviato via email.")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -532,7 +532,7 @@ struct ServerStatusView: View {
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 13))
+                    .font(.pro(13, .regular))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
@@ -554,7 +554,7 @@ struct ServerStatusView: View {
                     HStack(spacing: 8) {
                         TextField("Codice a 6 cifre", text: $code)
                             .keyboardType(.numberPad)
-                            .font(.system(size: 20, weight: .bold, design: .monospaced))
+                            .font(.proMono(20, .bold))
                             .multilineTextAlignment(.center)
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, 12)
@@ -568,7 +568,7 @@ struct ServerStatusView: View {
                         Button("Ripristina") {
                             restoreAccount()
                         }
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(Palette.accentBright)
                         .buttonStyle(ABTPressableStyle())
                         .disabled(busy || code.count != 6)
@@ -593,18 +593,18 @@ struct ServerStatusView: View {
     private var stackCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("COME FUNZIONA")
-                .font(.system(size: 10, weight: .bold))
+                .font(.pro(10, .bold))
                 .tracking(1.1)
                 .foregroundStyle(Palette.textTertiary)
             Text(ServerConfig.stackLabel)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.text)
             Text("Il server è facoltativo: se non risponde, profilo, portafoglio e laboratorio continuano a funzionare in locale e la sincronizzazione riparte da sola.")
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(ServerConfig.defaultBaseURL)
-                .font(.system(size: 10, design: .monospaced))
+                .font(.proMono(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .textSelection(.enabled)
         }

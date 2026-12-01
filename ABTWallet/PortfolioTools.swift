@@ -189,11 +189,11 @@ struct AverageCostView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
                                     Text(row.symbol)
-                                        .font(.system(size: 14, weight: .semibold))
+                                        .font(.pro(14, .semibold))
                                         .foregroundStyle(Palette.text)
                                     Spacer()
                                     Text(Fmt.amount(row.units, decimals: row.units < 1 ? 8 : 4) + " " + row.symbol)
-                                        .font(.system(size: 11))
+                                        .font(.pro(11, .regular))
                                         .foregroundStyle(Palette.textSecondary)
                                 }
                                 HStack(spacing: 8) {
@@ -204,7 +204,7 @@ struct AverageCostView: View {
                                 if row.average > 0 {
                                     let delta = (row.price - row.average) / row.average * 100
                                     Text("Differenza dal costo medio: " + Fmt.percent(delta))
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(.pro(11, .semibold))
                                         .foregroundStyle(delta >= 0 ? Palette.positive : Palette.negative)
                                 }
                             }
@@ -250,11 +250,11 @@ struct PositionTagsView: View {
                         } label: {
                             HStack {
                                 Text(coinID.isEmpty ? "Scegli un asset" : (coins.first(where: { $0.coinID == coinID })?.symbol ?? coinID))
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.pro(14, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Spacer()
                                 Image(systemName: "chevron.up.chevron.down")
-                                    .font(.system(size: 10, weight: .bold))
+                                    .font(.pro(10, .bold))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             .padding(.horizontal, 12)
@@ -264,7 +264,7 @@ struct PositionTagsView: View {
 
                         HStack(spacing: 8) {
                             TextField("", text: $draft, prompt: Text("es. lungo periodo").foregroundStyle(Palette.textTertiary))
-                                .font(.system(size: 14))
+                                .font(.pro(14, .regular))
                                 .foregroundStyle(Palette.text)
                                 .autocorrectionDisabled()
                             Button("Aggiungi") {
@@ -273,7 +273,7 @@ struct PositionTagsView: View {
                                 draft = ""
                                 Haptics.tap()
                             }
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.pro(12, .bold))
                             .foregroundStyle(Palette.accentBright)
                             .disabled(coinID.isEmpty || draft.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
@@ -292,26 +292,26 @@ struct PositionTagsView: View {
                                 HStack(spacing: 8) {
                                     CoinBadge(symbol: item.symbol, imageURL: item.image, size: 26)
                                     Text(item.symbol)
-                                        .font(.system(size: 13, weight: .semibold))
+                                        .font(.pro(13, .semibold))
                                         .foregroundStyle(Palette.text)
                                     Spacer()
                                 }
                                 let tags = store.tags(for: item.coinID)
                                 if tags.isEmpty {
                                     Text("Nessun tag")
-                                        .font(.system(size: 11))
+                                        .font(.pro(11, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 } else {
                                     HStack(spacing: 6) {
                                         ForEach(tags, id: \.self) { tag in
                                             HStack(spacing: 4) {
                                                 Text(tag)
-                                                    .font(.system(size: 10, weight: .semibold))
+                                                    .font(.pro(10, .semibold))
                                                 Button {
                                                     store.removeTag(tag, coinID: item.coinID)
                                                 } label: {
                                                     Image(systemName: "xmark")
-                                                        .font(.system(size: 8, weight: .bold))
+                                                        .font(.pro(8, .bold))
                                                 }
                                                 .buttonStyle(ABTPressableStyle())
                                             }
@@ -360,10 +360,10 @@ struct ClosedPositionsView: View {
                                     CoinBadge(symbol: item.symbol, imageURL: item.image, size: 26)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(item.symbol)
-                                            .font(.system(size: 13, weight: .semibold))
+                                            .font(.pro(13, .semibold))
                                             .foregroundStyle(Palette.text)
                                         Text(Fmt.amount(item.amount, decimals: item.amount < 1 ? 8 : 4) + " · costo " + Fmt.fiat(item.costBasis))
-                                            .font(.system(size: 10))
+                                            .font(.pro(10, .regular))
                                             .foregroundStyle(Palette.textTertiary)
                                     }
                                     Spacer()
@@ -371,7 +371,7 @@ struct ClosedPositionsView: View {
                                         closing = item
                                         proceedsText = String(format: "%.2f", store.value(of: item) * Fmt.rate)
                                     }
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.pro(11, .semibold))
                                     .foregroundStyle(Palette.accentBright)
                                 }
                                 .padding(.vertical, 10)
@@ -389,15 +389,15 @@ struct ClosedPositionsView: View {
                                     CoinBadge(symbol: item.symbol, imageURL: item.image, size: 26)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(item.symbol + " · " + Fmt.amount(item.amount, decimals: item.amount < 1 ? 8 : 4))
-                                            .font(.system(size: 12, weight: .semibold))
+                                            .font(.pro(12, .semibold))
                                             .foregroundStyle(Palette.text)
                                         Text("Chiusa il " + Fmt.dateGroup(item.closedAt) + " · incasso " + Fmt.fiat(item.proceedsUSD))
-                                            .font(.system(size: 10))
+                                            .font(.pro(10, .regular))
                                             .foregroundStyle(Palette.textTertiary)
                                     }
                                     Spacer()
                                     Text((item.gainUSD >= 0 ? "+" : "") + Fmt.fiat(item.gainUSD))
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(.pro(11, .semibold))
                                         .foregroundStyle(item.gainUSD >= 0 ? Palette.positive : Palette.negative)
                                 }
                                 .padding(.vertical, 10)
@@ -424,7 +424,7 @@ struct ClosedPositionsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     TextField("", text: $proceedsText, prompt: Text("0,00").foregroundStyle(Palette.textTertiary))
                         .keyboardType(.decimalPad)
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.pro(22, .bold))
                         .foregroundStyle(Palette.text)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
@@ -432,7 +432,7 @@ struct ClosedPositionsView: View {
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
 
                     Text("La posizione viene rimossa dal portafoglio e l'incasso aggiunto alla liquidità.")
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textSecondary)
 
                     Button("Archivia posizione") {
@@ -484,18 +484,18 @@ struct ReceiptsView: View {
                                     .buttonStyle(ABTPressableStyle())
                                 } else {
                                     Image(systemName: "doc.text")
-                                        .font(.system(size: 15))
+                                        .font(.pro(15, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                         .frame(width: 40, height: 40)
                                         .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                                 }
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(entry.note.isEmpty ? "Movimento" : entry.note)
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.pro(12, .semibold))
                                         .foregroundStyle(Palette.text)
                                         .lineLimit(1)
                                     Text(Fmt.dateGroup(entry.date) + " · " + Fmt.fiat(entry.amount))
-                                        .font(.system(size: 10))
+                                        .font(.pro(10, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                                 Spacer()
@@ -504,7 +504,7 @@ struct ReceiptsView: View {
                                         store.removeReceipt(for: entry.id)
                                     } label: {
                                         Image(systemName: "trash")
-                                            .font(.system(size: 11, weight: .semibold))
+                                            .font(.pro(11, .semibold))
                                             .foregroundStyle(Palette.negative)
                                     }
                                     .buttonStyle(ABTPressableStyle())
@@ -513,7 +513,7 @@ struct ReceiptsView: View {
                                         pickerTarget = entry.id
                                         showPicker = true
                                     }
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.pro(11, .semibold))
                                     .foregroundStyle(Palette.accentBright)
                                 }
                             }
@@ -572,11 +572,11 @@ struct ProjectionsView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text("Rendimento annuo ipotizzato")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.textSecondary)
                             Spacer()
                             Text(String(format: "%.1f%%", store.projectionRatePercent))
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.pro(13, .bold))
                                 .foregroundStyle(Palette.accentBright)
                         }
                         Slider(
@@ -600,16 +600,16 @@ struct ProjectionsView: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Dettaglio")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.text)
                         ForEach([1, 2, 3, 5, 10], id: \.self) { year in
                             HStack {
                                 Text("Tra \(year) ann\(year == 1 ? "o" : "i")")
-                                    .font(.system(size: 12))
+                                    .font(.pro(12, .regular))
                                     .foregroundStyle(Palette.textSecondary)
                                 Spacer()
                                 Text(Fmt.fiat(projection(year)))
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.pro(12, .semibold))
                                     .foregroundStyle(Palette.text)
                                     .monospacedDigit()
                             }
@@ -664,11 +664,11 @@ struct RiskView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text("Soglia di avviso drawdown")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.textSecondary)
                             Spacer()
                             Text("\(Int(store.drawdownAlertPercent))%")
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.pro(13, .bold))
                                 .foregroundStyle(Palette.accentBright)
                         }
                         Slider(
@@ -686,10 +686,10 @@ struct RiskView: View {
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Come si leggono")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.text)
                         Text("TWR misura la performance depurata dai versamenti, sulle fotografie giornaliere del portafoglio. MWR è una stima basata sul capitale netto investito. Con pochi giorni di storico i valori sono indicativi.")
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -697,7 +697,7 @@ struct RiskView: View {
                     .abtCard()
 
                     Text("Fotografie salvate: \(store.history.count)")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 20)
@@ -727,7 +727,7 @@ struct BenchmarkView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     if let week = weekChange {
                         Text("Variazione del portafoglio dall'inizio dello storico: " + Fmt.percent(week))
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(week >= 0 ? Palette.positive : Palette.negative)
                     } else {
                         InlineBanner(kind: .info, message: "Servono alcune fotografie del portafoglio per calcolare la variazione.")
@@ -738,16 +738,16 @@ struct BenchmarkView: View {
                             CoinBadge(symbol: id == "bitcoin" ? "BTC" : "ETH", imageURL: "", size: 28)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(id == "bitcoin" ? "Bitcoin" : "Ethereum")
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Text("Variazione 7 giorni")
-                                    .font(.system(size: 10))
+                                    .font(.pro(10, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             Spacer()
                             if let value = change7d(id) {
                                 Text(Fmt.percent(value))
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(value >= 0 ? Palette.positive : Palette.negative)
                             } else {
                                 Text("—")
@@ -761,10 +761,10 @@ struct BenchmarkView: View {
                     if let week = weekChange, let btc = change7d("bitcoin") {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Differenza su BTC: " + Fmt.percent(week - btc))
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(week - btc >= 0 ? Palette.positive : Palette.negative)
                             Text("Il confronto usa la variazione a 7 giorni del mercato e lo storico del portafoglio: se lo storico è più corto, il dato è indicativo.")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         .padding(14)
@@ -806,24 +806,24 @@ struct TaxSummaryView: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack {
                                     Text(String(year))
-                                        .font(.system(size: 16, weight: .bold))
+                                        .font(.pro(16, .bold))
                                         .foregroundStyle(Palette.text)
                                     Spacer()
                                     Text(Fmt.fiat(total))
-                                        .font(.system(size: 15, weight: .semibold))
+                                        .font(.pro(15, .semibold))
                                         .foregroundStyle(total >= 0 ? Palette.positive : Palette.negative)
                                 }
                                 Text("Vendite: \(rows.count) · imposta stimata 26%: " + Fmt.fiat(tax))
-                                    .font(.system(size: 11))
+                                    .font(.pro(11, .regular))
                                     .foregroundStyle(Palette.textSecondary)
                                 ForEach(rows) { row in
                                     HStack {
                                         Text(row.symbol + " · " + Fmt.dateGroup(row.date))
-                                            .font(.system(size: 11))
+                                            .font(.pro(11, .regular))
                                             .foregroundStyle(Palette.textSecondary)
                                         Spacer()
                                         Text(Fmt.fiat(row.gainUSD))
-                                            .font(.system(size: 11, weight: .semibold))
+                                            .font(.pro(11, .semibold))
                                             .foregroundStyle(row.gainUSD >= 0 ? Palette.positive : Palette.negative)
                                     }
                                 }
@@ -862,7 +862,7 @@ struct GoalsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 10) {
                         TextField("", text: $title, prompt: Text("Nome obiettivo").foregroundStyle(Palette.textTertiary))
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.pro(14, .medium))
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 11)
@@ -870,11 +870,11 @@ struct GoalsView: View {
 
                         HStack(spacing: 8) {
                             Text(Fmt.symbol(for: Fmt.code))
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.pro(15, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                             TextField("", text: $targetText, prompt: Text("importo target").foregroundStyle(Palette.textTertiary))
                                 .keyboardType(.decimalPad)
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.pro(15, .semibold))
                                 .foregroundStyle(Palette.text)
                         }
                         .padding(.horizontal, 12)
@@ -882,12 +882,12 @@ struct GoalsView: View {
                         .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                         Toggle("Scadenza", isOn: $hasDeadline)
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.pro(13, .medium))
                             .foregroundStyle(Palette.text)
                             .tint(Palette.accent)
                         if hasDeadline {
                             DatePicker("Data", selection: $deadline, displayedComponents: .date)
-                                .font(.system(size: 13))
+                                .font(.pro(13, .regular))
                                 .foregroundStyle(Palette.text)
                         }
 
@@ -917,23 +917,23 @@ struct GoalsView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
                                     Text(goal.title)
-                                        .font(.system(size: 14, weight: .semibold))
+                                        .font(.pro(14, .semibold))
                                         .foregroundStyle(Palette.text)
                                     Spacer()
                                     Text("\(Int(goal.progress * 100))%")
-                                        .font(.system(size: 12, weight: .bold))
+                                        .font(.pro(12, .bold))
                                         .foregroundStyle(Palette.accentBright)
                                 }
                                 ProgressView(value: goal.progress)
                                     .tint(Palette.accent)
                                 HStack {
                                     Text(Fmt.fiat(goal.savedUSD) + " di " + Fmt.fiat(goal.targetUSD))
-                                        .font(.system(size: 10))
+                                        .font(.pro(10, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                     Spacer()
                                     if let days = goal.daysLeft {
                                         Text(days >= 0 ? "\(days) giorni" : "scaduto")
-                                            .font(.system(size: 10, weight: .semibold))
+                                            .font(.pro(10, .semibold))
                                             .foregroundStyle(days >= 0 ? Palette.textSecondary : Palette.negative)
                                     }
                                 }
@@ -942,7 +942,7 @@ struct GoalsView: View {
                                         store.addToGoal(goal.id, amount: store.toUSD(50))
                                         Haptics.tap()
                                     }
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.pro(11, .bold))
                                     .foregroundStyle(Palette.accentBright)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
@@ -951,7 +951,7 @@ struct GoalsView: View {
                                         store.addToGoal(goal.id, amount: store.toUSD(100))
                                         Haptics.tap()
                                     }
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.pro(11, .bold))
                                     .foregroundStyle(Palette.accentBright)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
@@ -961,7 +961,7 @@ struct GoalsView: View {
                                         store.removeSavingsGoal(goal.id)
                                     } label: {
                                         Image(systemName: "trash")
-                                            .font(.system(size: 11, weight: .semibold))
+                                            .font(.pro(11, .semibold))
                                             .foregroundStyle(Palette.negative)
                                     }
                                 }
@@ -1014,11 +1014,11 @@ struct StakingView: View {
                         } label: {
                             HStack {
                                 Text(coinID.isEmpty ? "Scegli un asset" : (store.symbol(for: coinID)))
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.pro(14, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Spacer()
                                 Image(systemName: "chevron.up.chevron.down")
-                                    .font(.system(size: 10, weight: .bold))
+                                    .font(.pro(10, .bold))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             .padding(.horizontal, 12)
@@ -1029,12 +1029,12 @@ struct StakingView: View {
                         HStack(spacing: 8) {
                             TextField("", text: $amountText, prompt: Text("quantità").foregroundStyle(Palette.textTertiary))
                                 .keyboardType(.decimalPad)
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.pro(14, .medium))
                                 .foregroundStyle(Palette.text)
                             Divider().frame(height: 20).overlay(Palette.stroke)
                             TextField("", text: $apyText, prompt: Text("APY %").foregroundStyle(Palette.textTertiary))
                                 .keyboardType(.decimalPad)
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.pro(14, .medium))
                                 .foregroundStyle(Palette.text)
                         }
                         .padding(.horizontal, 12)
@@ -1074,15 +1074,15 @@ struct StakingView: View {
                                 CoinBadge(symbol: item.symbol, imageURL: item.image, size: 28)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.symbol + " · " + String(format: "%.1f%% APY", item.apy))
-                                        .font(.system(size: 13, weight: .semibold))
+                                        .font(.pro(13, .semibold))
                                         .foregroundStyle(Palette.text)
                                     Text(Fmt.amount(item.amount, decimals: 4) + " · " + "\(item.days) giorni")
-                                        .font(.system(size: 10))
+                                        .font(.pro(10, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                                 Spacer()
                                 Text(Fmt.fiat(item.rewardsUSD(price: store.marketPrice(for: item.coinID) ?? 0)))
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.pro(12, .semibold))
                                     .foregroundStyle(Palette.positive)
                             }
                             .padding(12)
@@ -1133,10 +1133,10 @@ struct ExchangeImportView: View {
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Formato riconosciuto")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.text)
                         Text("asset,amount,price\nBTC,0.05,64000\nETH,1.2,3100")
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.proMono(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                     }
                     .padding(14)
@@ -1294,14 +1294,14 @@ struct ReconciliationView: View {
                     ForEach(open) { item in
                         HStack(spacing: 10) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Color(hex: 0xF5C542))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Text(item.detail)
-                                    .font(.system(size: 10))
+                                    .font(.pro(10, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             Spacer()
@@ -1309,7 +1309,7 @@ struct ReconciliationView: View {
                                 store.toggleReconciled(item.id)
                                 Haptics.tap()
                             }
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle(Palette.accentBright)
                         }
                         .padding(12)
@@ -1321,7 +1321,7 @@ struct ReconciliationView: View {
                             store.reconciledIDs = []
                             store.persist()
                         }
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(Palette.accentBright)
                     }
                 }

@@ -53,7 +53,7 @@ struct LabRequestPayView: View {
                             currencyCode = currency
                         } label: {
                             Text(currency)
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.pro(12, .bold))
                                 .foregroundStyle(currencyCode == currency ? Color.white : Palette.textSecondary)
                                 .padding(.horizontal, 13)
                                 .padding(.vertical, 7)
@@ -87,18 +87,18 @@ struct LabRequestPayView: View {
                                     .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             } else {
                                 Image(systemName: "qrcode")
-                                    .font(.system(size: 90))
+                                    .font(.pro(90, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                         }
                         Spacer()
                     }
                     Text(code)
-                        .font(.system(size: 17, weight: .bold, design: .monospaced))
+                        .font(.proMono(17, .bold))
                         .foregroundStyle(Palette.text)
                         .frame(maxWidth: .infinity)
                     Text(Fmt.currency(generatedAmount, code: generatedCurrency, decimals: 2))
-                        .font(.system(size: 22, weight: .heavy, design: .rounded))
+                        .font(.pro(22, .heavy))
                         .foregroundStyle(Palette.accentBright)
                         .frame(maxWidth: .infinity)
                     HStack(spacing: 8) {
@@ -171,23 +171,23 @@ struct LabSplitBillView: View {
                 LabField(title: "Esercente", text: $merchant, placeholder: "Ristorante")
                 HStack {
                     Text("Mancia")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $tip, in: 0...25, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(tip))%")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.pro(12, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 38)
                 }
                 HStack {
                     Text("Persone")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Stepper(value: $people, in: 2...20) {
                         Text("\(people)")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.pro(14, .bold))
                             .foregroundStyle(Palette.text)
                     }
                     .fixedSize()
@@ -247,12 +247,12 @@ struct LabInstallmentsView: View {
                 LabField(title: "Acquisto", text: $itemName, placeholder: "Telefono, divano…")
                 HStack {
                     Text("Numero rate")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Stepper(value: $count, in: 2...24) {
                         Text("\(count)")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.pro(14, .bold))
                             .foregroundStyle(Palette.text)
                     }
                     .fixedSize()
@@ -300,14 +300,14 @@ struct LabInstallmentsView: View {
                         let date = Calendar.current.date(byAdding: .month, value: index, to: Date()) ?? Date()
                         HStack {
                             Text("Rata \(index + 1)")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(LabDate.long(date))
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                             Text(index < paid ? "Pagata" : "Da pagare")
-                                .font(.system(size: 9, weight: .bold))
+                                .font(.pro(9, .bold))
                                 .foregroundStyle(index < paid ? Palette.positive : Palette.textTertiary)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
@@ -380,10 +380,10 @@ struct LabGiftCardView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                .font(.proMono(12, .bold))
                                 .foregroundStyle(Palette.text)
                             Text("Saldo " + Fmt.currency(balance(pair.element), code: "USD", decimals: 2))
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         Spacer()
@@ -557,13 +557,13 @@ struct LabTapToPayView: View {
                     .frame(width: 168, height: 168)
                 VStack(spacing: 8) {
                     Image(systemName: phase == 2 ? "checkmark.circle.fill" : "wave.3.right.circle.fill")
-                        .font(.system(size: 46, weight: .light))
+                        .font(.pro(46, .light))
                         .foregroundStyle(phase == 2 ? Palette.positive : Palette.accentBright)
                     Text(phase == 2 ? "Pagato" : (phase == 1 ? "Lettura…" : "Pronto"))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.pro(15, .semibold))
                         .foregroundStyle(Palette.text)
                     Text(Fmt.maskBalances ? "••••" : Fmt.currency(amount, code: Fmt.code))
-                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        .font(.pro(20, .heavy))
                         .foregroundStyle(Palette.text)
                 }
             }
@@ -584,9 +584,9 @@ struct LabTapToPayView: View {
                             } label: {
                                 HStack(spacing: 5) {
                                     Image(systemName: item.icon)
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .font(.pro(10, .semibold))
                                     Text(item.label)
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(.pro(11, .semibold))
                                 }
                                 .foregroundStyle(category == item ? Color.white : Palette.textSecondary)
                                 .padding(.horizontal, 11)
@@ -606,10 +606,10 @@ struct LabTapToPayView: View {
 
                 HStack(spacing: 6) {
                     Image(systemName: category.icon)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.pro(10, .semibold))
                         .foregroundStyle(Palette.accentBright)
                     Text(L10n.t("Categoria esercente") + ": " + category.label)
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -715,7 +715,7 @@ struct LabInternationalPayView: View {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Da")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle(Palette.textTertiary)
                         Picker("Da", selection: $from) {
                             ForEach(currencies, id: \.self) { Text($0).tag($0) }
@@ -724,11 +724,11 @@ struct LabInternationalPayView: View {
                         .tint(Palette.accentBright)
                     }
                     Image(systemName: "arrow.right")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.textTertiary)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("A")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle(Palette.textTertiary)
                         Picker("A", selection: $to) {
                             ForEach(currencies, id: \.self) { Text($0).tag($0) }
@@ -741,12 +741,12 @@ struct LabInternationalPayView: View {
                 LabField(title: "Destinatario", text: $recipient, placeholder: "Nome o IBAN")
                 HStack {
                     Text("Commissione")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $feePercent, in: 0...3, step: 0.1)
                         .tint(Palette.accent)
                     Text(String(format: "%.1f%%", feePercent))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 44)
                 }
@@ -848,11 +848,11 @@ struct LabSubscriptionsView: View {
                         let parts = pair.element.components(separatedBy: "|")
                         HStack {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(parts.count > 1 ? Fmt.currency(Double(parts[1]) ?? 0, code: "USD", decimals: 2) : "")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                             Button {
                                 var copy = manual
@@ -861,7 +861,7 @@ struct LabSubscriptionsView: View {
                                 Lab.setList(copy, "subsManual")
                             } label: {
                                 Image(systemName: "trash")
-                                    .font(.system(size: 12))
+                                    .font(.pro(12, .regular))
                                     .foregroundStyle(Palette.negative)
                             }
                             .buttonStyle(ABTPressableStyle())
@@ -935,15 +935,15 @@ struct LabDisputeView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text((parts.count > 3 ? parts[3] : "") + " · " + (parts.count > 2 ? parts[2] : ""))
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text(parts.count > 4 ? parts[4] : "")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.pro(9, .bold))
                             .foregroundStyle(parts.count > 4 && parts[4] == "Risolto" ? Palette.positive : Color(hex: 0xFFB020))
                     }
                     .padding(.vertical, 6)
@@ -988,7 +988,7 @@ struct LabCashbackView: View {
             LabBox(title: "Programma", icon: "arrow.uturn.backward.circle.fill") {
                 HStack {
                     Text("Percentuale")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $rate, in: 0.5...5, step: 0.5)
                         .tint(Palette.accent)
@@ -996,7 +996,7 @@ struct LabCashbackView: View {
                             Lab.setNumber(value, "cashbackRate")
                         }
                     Text(String(format: "%.1f%%", rate))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 44)
                 }

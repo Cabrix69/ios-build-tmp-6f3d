@@ -112,11 +112,11 @@ struct WalletHealthView: View {
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 0) {
                     Text("\(score)")
-                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .font(.pro(26, .bold))
                         .foregroundStyle(Palette.text)
                         .monospacedDigit()
                     Text("/ 100")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.pro(8, .semibold))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -124,10 +124,10 @@ struct WalletHealthView: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(scoreLabel)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.pro(16, .bold))
                     .foregroundStyle(Palette.text)
                 Text("Calcolato da diversificazione, peso del primo asset e liquidità. Solo sul dispositivo.")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -141,18 +141,18 @@ struct WalletHealthView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
                 Text("Diversificazione")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()
                 Text("\(Int(diversification))%")
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .font(.pro(15, .bold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
             }
             ProgressView(value: diversification, total: 100)
                 .tint(diversification >= 60 ? Palette.positive : Palette.accentBright)
             Text(allocation.isEmpty ? "Nessun asset nel portafoglio." : "\(allocation.count) asset · indice di concentrazione \(String(format: "%.2f", hhi))")
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
         }
         .padding(16)
@@ -162,13 +162,13 @@ struct WalletHealthView: View {
     private var concentrationCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("CONCENTRAZIONE")
-                .font(.system(size: 9, weight: .bold))
+                .font(.pro(9, .bold))
                 .tracking(1.3)
                 .foregroundStyle(Palette.textTertiary)
 
             if allocation.isEmpty {
                 Text("Aggiungi asset per vedere la distribuzione.")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textSecondary)
             } else {
                 ForEach(Array(allocation.prefix(4).enumerated()), id: \.offset) { _, item in
@@ -176,11 +176,11 @@ struct WalletHealthView: View {
                     VStack(spacing: 5) {
                         HStack {
                             Text(item.symbol)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(String(format: "%.1f%%", share * 100))
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                                 .monospacedDigit()
                         }
@@ -206,18 +206,18 @@ struct WalletHealthView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
                 Text("Liquidità")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()
                 Text(Fmt.fiat(store.cashBalance))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
             }
             ProgressView(value: min(1, cashShare), total: 1)
                 .tint(Palette.accent)
             Text(String(format: "%.1f%% del portafoglio", cashShare * 100))
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
         }
         .padding(16)
@@ -227,14 +227,14 @@ struct WalletHealthView: View {
     private var performanceCard: some View {
         HStack(spacing: 14) {
             Image(systemName: store.profit >= 0 ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
-                .font(.system(size: 30, weight: .semibold))
+                .font(.pro(30, .semibold))
                 .foregroundStyle(store.profit >= 0 ? Palette.positive : Palette.negative)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Risultato non realizzato")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.pro(11, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 Text(Fmt.fiat(store.profit) + " · " + Fmt.percent(store.profitPercent))
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.pro(15, .bold))
                     .foregroundStyle(store.profit >= 0 ? Palette.positive : Palette.negative)
                     .monospacedDigit()
             }
@@ -247,18 +247,18 @@ struct WalletHealthView: View {
     private var suggestionsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("SUGGERIMENTI")
-                .font(.system(size: 9, weight: .bold))
+                .font(.pro(9, .bold))
                 .tracking(1.3)
                 .foregroundStyle(Palette.textTertiary)
 
             ForEach(Array(suggestions.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .top, spacing: 9) {
                     Image(systemName: item.icon)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(item.positive ? Palette.positive : Palette.accentBright)
                         .frame(width: 18)
                     Text(item.text)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.pro(11, .medium))
                         .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)

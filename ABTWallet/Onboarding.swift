@@ -63,7 +63,7 @@ struct OnboardingView: View {
                     TextField("", text: $username, prompt: Text("il tuo nome").foregroundStyle(Palette.textTertiary))
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.pro(15, .medium))
                         .foregroundStyle(Palette.text)
                 }
 
@@ -72,14 +72,14 @@ struct OnboardingView: View {
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.pro(15, .medium))
                         .foregroundStyle(Palette.text)
                 }
 
                 field(title: "Codice a 6 cifre") {
                     SecureField("", text: $password, prompt: Text("6 cifre").foregroundStyle(Palette.textTertiary))
                         .keyboardType(.numberPad)
-                        .font(.system(size: 20, weight: .bold, design: .monospaced))
+                        .font(.proMono(20, .bold))
                         .foregroundStyle(Palette.text)
                         .onChange(of: password) { _, value in
                             let filtered = String(value.filter { $0.isNumber }.prefix(6))
@@ -90,7 +90,7 @@ struct OnboardingView: View {
                 field(title: "Conferma codice") {
                     SecureField("", text: $confirm, prompt: Text("ripeti il codice").foregroundStyle(Palette.textTertiary))
                         .keyboardType(.numberPad)
-                        .font(.system(size: 20, weight: .bold, design: .monospaced))
+                        .font(.proMono(20, .bold))
                         .foregroundStyle(Palette.text)
                         .onChange(of: confirm) { _, value in
                             let filtered = String(value.filter { $0.isNumber }.prefix(6))
@@ -108,7 +108,7 @@ struct OnboardingView: View {
                 .buttonStyle(ABTPrimaryButtonStyle())
 
                 Text("Il codice resta sul dispositivo, salvato come hash nel Portachiavi di iOS. Non viene inviato da nessuna parte.")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.horizontal, 22)
@@ -128,14 +128,14 @@ struct OnboardingView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("CREA IL TUO PROFILO")
-                .font(.system(size: 11, weight: .bold))
+                .font(.pro(11, .bold))
                 .tracking(1.3)
                 .foregroundStyle(Palette.accentBright)
             Text("Come vuoi essere chiamato?")
-                .font(.system(size: 26, weight: .bold))
+                .font(.pro(26, .bold))
                 .foregroundStyle(Palette.text)
             Text("Servono nome, email e un codice a 6 cifre: nessuna frase di recupero, nessun wallet.")
-                .font(.system(size: 14))
+                .font(.pro(14, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -155,14 +155,14 @@ struct OnboardingView: View {
                     .fill(Palette.cardAlt)
                     .frame(width: 92, height: 92)
                 Image(systemName: "camera.fill")
-                    .font(.system(size: 24, weight: .medium))
+                    .font(.pro(24, .medium))
                     .foregroundStyle(Palette.textSecondary)
             }
         }
         .overlay(Circle().stroke(Palette.stroke, lineWidth: 1))
         .overlay(alignment: .bottomTrailing) {
             Image(systemName: "plus")
-                .font(.system(size: 11, weight: .bold))
+                .font(.pro(11, .bold))
                 .foregroundStyle(.white)
                 .frame(width: 26, height: 26)
                 .background(Palette.accent, in: Circle())
@@ -173,7 +173,7 @@ struct OnboardingView: View {
     private func field<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             content()
                 .padding(.horizontal, 14)
@@ -216,16 +216,16 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             Spacer()
             Image(systemName: Biometrics.icon)
-                .font(.system(size: 54, weight: .light))
+                .font(.pro(54, .light))
                 .foregroundStyle(Palette.accentBright)
             Text(Biometrics.available ? "Attiva \(Biometrics.label)?" : "Biometria non disponibile")
-                .font(.system(size: 24, weight: .bold))
+                .font(.pro(24, .bold))
                 .foregroundStyle(Palette.text)
                 .padding(.top, 18)
             Text(Biometrics.available
-                 ? "Sblocca ABT Wallet con \(Biometrics.label) invece di digitare il codice a 6 cifre. Puoi cambiare questa scelta dalle impostazioni."
+                 ? "Sblocca ABT Vault con \(Biometrics.label) invece di digitare il codice a 6 cifre. Puoi cambiare questa scelta dalle impostazioni."
                  : "Questo dispositivo non ha sensori biometrici configurati. Userai il codice a 6 cifre per sbloccare l'app.")
-                .font(.system(size: 14))
+                .font(.pro(14, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 30)
@@ -275,21 +275,15 @@ private struct WelcomeStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 20)
-            ZStack {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .fill(Palette.accentGradient)
-                    .frame(width: 84, height: 84)
-                    .shadow(color: Palette.accent.opacity(0.4), radius: 26, y: 10)
-                Text("A")
-                    .font(.system(size: 44, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
-            }
-            Text("ABT Wallet")
-                .font(.system(size: 34, weight: .bold))
+            ABTLogoMark(size: 84)
+                .shadow(color: Palette.accent.opacity(0.4), radius: 26, y: 10)
+            Text("ABT Vault")
+                .font(.pro(36, .bold))
+                .tracking(-0.9)
                 .foregroundStyle(Palette.text)
                 .padding(.top, 22)
             Text("Il tuo portafoglio crittografico, con prezzi reali e dati veri.")
-                .font(.system(size: 15))
+                .font(.pro(15, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .padding(.top, 8)
             Spacer(minLength: 20)
@@ -297,16 +291,16 @@ private struct WelcomeStep: View {
                 ForEach(features.indices, id: \.self) { index in
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: features[index].0)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.pro(14, .semibold))
                             .foregroundStyle(Palette.accentBright)
                             .frame(width: 32, height: 32)
                             .background(Palette.accentDim, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(features[index].1)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(features[index].2)
-                                .font(.system(size: 12))
+                                .font(.pro(12, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -383,12 +377,12 @@ struct LockView: View {
         VStack(spacing: 0) {
             Spacer(minLength: 30)
             AvatarView(image: store.avatar, initials: store.initials, size: 74)
-            Text(store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username)
-                .font(.system(size: 20, weight: .bold))
+            Text(store.profile.username.isEmpty ? "ABT Vault" : store.profile.username)
+                .font(.pro(20, .bold))
                 .foregroundStyle(Palette.text)
                 .padding(.top, 14)
             Text(store.faceIDEnabled && Biometrics.available ? "Inserisci il codice a 6 cifre o usa \(Biometrics.label)" : "Inserisci il codice a 6 cifre")
-                .font(.system(size: 13))
+                .font(.pro(13, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 3)
@@ -398,7 +392,7 @@ struct LockView: View {
                 SecureField("", text: $code, prompt: Text("Codice a 6 cifre").foregroundStyle(Palette.textTertiary))
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.center)
-                    .font(.system(size: 24, weight: .bold, design: .monospaced))
+                    .font(.proMono(24, .bold))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 14)
@@ -419,7 +413,7 @@ struct LockView: View {
 
                 if let error = error {
                     Text(error)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.negative)
                 }
 
@@ -431,7 +425,7 @@ struct LockView: View {
                             Image(systemName: Biometrics.icon)
                             Text("Usa \(Biometrics.label)")
                         }
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(Palette.accentBright)
                     }
                     .buttonStyle(ABTPressableStyle())
@@ -444,7 +438,7 @@ struct LockView: View {
                     Haptics.tap()
                 } label: {
                     Label("Recupera con email", systemImage: "envelope.badge")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(Palette.accentBright)
                 }
                 .buttonStyle(ABTPressableStyle())
@@ -453,7 +447,7 @@ struct LockView: View {
                 Button("Non ho accesso all'email") {
                     showReset = true
                 }
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
                 .padding(.top, 12)
             }
@@ -462,7 +456,7 @@ struct LockView: View {
 
             if lockoutRemaining > 0 {
                 Text("Riprova tra \(lockoutRemaining) s")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.negative)
             }
 
@@ -475,12 +469,12 @@ struct LockView: View {
             VStack(spacing: 0) {
                 AvatarView(image: store.avatar, initials: store.initials, size: 74)
                     .padding(.top, 40)
-                Text(store.profile.username.isEmpty ? "ABT Wallet" : store.profile.username)
-                    .font(.system(size: 20, weight: .bold))
+                Text(store.profile.username.isEmpty ? "ABT Vault" : store.profile.username)
+                    .font(.pro(20, .bold))
                     .foregroundStyle(Palette.text)
                     .padding(.top, 14)
                 Text("Prima di entrare imposta il codice a 6 cifre che userai per sbloccare l'app.")
-                    .font(.system(size: 13))
+                    .font(.pro(13, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 4)
@@ -493,7 +487,7 @@ struct LockView: View {
 
                     if let error = error {
                         Text(error)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.negative)
                             .multilineTextAlignment(.center)
                     }
@@ -506,14 +500,14 @@ struct LockView: View {
                     .opacity(setupCode.count < 6 || setupConfirm.count < 6 || currentSecret.isEmpty ? 0.5 : 1)
 
                     Text("Se arrivi da una versione con password, inseriscila qui una sola volta: verrà sostituita dal codice.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .multilineTextAlignment(.center)
 
                     Button("Non ho accesso all'email") {
                         showReset = true
                     }
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.top, 8)
                 }
@@ -609,7 +603,7 @@ struct LockView: View {
     private func authenticate() {
         isAuthenticating = true
         Task {
-            let success = await Biometrics.authenticate(reason: "Sblocca ABT Wallet")
+            let success = await Biometrics.authenticate(reason: "Sblocca ABT Vault")
             isAuthenticating = false
             if success {
                 store.isUnlocked = true

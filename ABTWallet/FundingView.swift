@@ -68,33 +68,33 @@ struct FundingView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     Image(systemName: "wave.3.right")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.pro(15, .semibold))
                         .foregroundStyle(.white.opacity(0.9))
                     Spacer()
                     Text("ABT")
-                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .font(.pro(14, .heavy))
                         .foregroundStyle(.white)
                 }
                 Text(store.savedCardMasked)
-                    .font(.system(size: 18, weight: .semibold, design: .monospaced))
+                    .font(.proMono(18, .semibold))
                     .foregroundStyle(.white)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("INTESTATARIO")
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.pro(8, .bold))
                             .foregroundStyle(.white.opacity(0.6))
                         Text(store.activeCardHolder.isEmpty ? "—" : store.activeCardHolder)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("SCADENZA")
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.pro(8, .bold))
                             .foregroundStyle(.white.opacity(0.6))
                         Text(store.activeCardExpiry.isEmpty ? "—" : store.activeCardExpiry)
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .font(.proMono(11, .semibold))
                             .foregroundStyle(.white)
                     }
                 }
@@ -124,7 +124,7 @@ struct FundingView: View {
                 store.removeSavedCard()
                 Haptics.tap()
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(.pro(12, .medium))
             .foregroundStyle(Palette.textTertiary)
             .frame(maxWidth: .infinity)
         }
@@ -155,7 +155,7 @@ struct FundingView: View {
             .buttonStyle(ABTPressableStyle())
 
             Text("Dopo la conferma della carta si apre il pannello per aggiungere la liquidità.")
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)
@@ -179,7 +179,7 @@ struct FundingView: View {
             Button("Salta per ora") {
                 dismiss()
             }
-            .font(.system(size: 13))
+            .font(.pro(13, .regular))
             .foregroundStyle(Palette.textTertiary)
             .frame(maxWidth: .infinity)
             .padding(.top, 4)
@@ -191,23 +191,23 @@ struct FundingView: View {
     private func methodRow(icon: String, title: String, subtitle: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.pro(17, .semibold))
                 .foregroundStyle(Palette.accentBright)
                 .frame(width: 40, height: 40)
                 .background(Palette.accentDim, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(subtitle)
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .bold))
+                .font(.pro(11, .bold))
                 .foregroundStyle(Palette.textTertiary)
         }
         .padding(14)
@@ -277,10 +277,10 @@ struct CardConnectForm: View {
             Toggle(isOn: $remember) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Memorizza dati")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(Palette.text)
                     Text(remember ? "Al prossimo inserimento trovi la carta già pronta." : "La carta non viene salvata: sparirà alla chiusura dell'app.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -317,12 +317,12 @@ struct CardConnectForm: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Image(systemName: "wave.3.right")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.pro(15, .semibold))
                     .foregroundStyle(.white.opacity(0.9))
                 Spacer()
                 if let network = CardNetwork.detect(digits) {
                     Text(network.badge)
-                        .font(.system(size: 11, weight: .heavy, design: .rounded))
+                        .font(.pro(11, .heavy))
                         .tracking(0.4)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 9)
@@ -331,30 +331,30 @@ struct CardConnectForm: View {
                         .overlay(Capsule().stroke(Color.white.opacity(0.25), lineWidth: 1))
                 } else {
                     Text("ABT")
-                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .font(.pro(14, .heavy))
                         .foregroundStyle(.white)
                 }
             }
             Text(maskedNumber)
-                .font(.system(size: 18, weight: .semibold, design: .monospaced))
+                .font(.proMono(18, .semibold))
                 .foregroundStyle(.white)
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("INTESTATARIO")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .foregroundStyle(.white.opacity(0.6))
                     Text(holder.isEmpty ? "NOME COGNOME" : holder)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.pro(11, .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("SCADENZA")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .foregroundStyle(.white.opacity(0.6))
                     Text(expiry.isEmpty ? "MM/AA" : expiry)
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .font(.proMono(11, .semibold))
                         .foregroundStyle(.white)
                 }
             }
@@ -384,10 +384,10 @@ struct CardConnectForm: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             TextField("", text: text, prompt: Text(placeholder).foregroundStyle(Palette.textTertiary))
-                .font(.system(size: 15, weight: .medium, design: .monospaced))
+                .font(.proMono(15, .medium))
                 .foregroundStyle(Palette.text)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()

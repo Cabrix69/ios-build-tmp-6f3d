@@ -137,7 +137,7 @@ struct ProPostalView: View {
                             copied = item.id
                         } label: {
                             Image(systemName: copied == item.id ? "checkmark" : "doc.on.doc")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.pro(10, .semibold))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }

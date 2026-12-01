@@ -61,11 +61,11 @@ struct SellView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
                         Text("Disponibili")
-                            .font(.system(size: 12))
+                            .font(.pro(12, .regular))
                             .foregroundStyle(Palette.textSecondary)
                         Spacer()
                         Text(Fmt.amount(ownedUnits) + " " + symbol)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.text)
                             .monospacedDigit()
                     }
@@ -80,7 +80,7 @@ struct SellView: View {
                                 amountText = Self.numberString(ownedUnits * fraction)
                             } label: {
                                 Text(fraction == 1 ? "Tutto" : "\(Int(fraction * 100))%")
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.pro(11, .semibold))
                                     .foregroundStyle(Palette.text)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 8)
@@ -101,7 +101,7 @@ struct SellView: View {
 
                     HStack {
                         Text("Data di vendita")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         Spacer()
                         DatePicker("", selection: $date, displayedComponents: .date)
@@ -137,7 +137,7 @@ struct SellView: View {
                     .opacity(amount > 0 && priceUSD > 0 && !insufficient ? 1 : 0.45)
 
                     Text("Il ricavo viene aggiunto alla liquidità e la vendita compare nel P&L realizzato. Il costo fiscale dipende dal metodo scelto nelle impostazioni.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 20)
@@ -184,11 +184,11 @@ struct SellView: View {
     private func inputField(title: String, text: Binding<String>, keyboard: UIKeyboardType, placeholder: String) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             TextField("", text: text, prompt: Text(placeholder).foregroundStyle(Palette.textTertiary))
                 .keyboardType(keyboard)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.pro(16, .semibold))
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 13)
@@ -200,11 +200,11 @@ struct SellView: View {
     private func summaryRow(_ title: String, _ value: String) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 12))
+                .font(.pro(12, .regular))
                 .foregroundStyle(Palette.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
         }

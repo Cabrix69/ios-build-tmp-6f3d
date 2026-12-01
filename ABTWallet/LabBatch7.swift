@@ -66,10 +66,10 @@ struct LabRulesView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Se paghi più di " + (parts.count > 0 ? Fmt.currency(Double(parts[0]) ?? 0, code: "USD", decimals: 2) : ""))
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Text(parts.count > 1 ? actions[max(0, min(actions.count - 1, Int(parts[1]) ?? 0))] : "")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
@@ -92,7 +92,7 @@ struct LabRulesView: View {
                 LabBox(title: "Registro", icon: "clock.arrow.circlepath") {
                     ForEach(Array(log.prefix(10).enumerated()), id: \.offset) { pair in
                         Text(pair.element)
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.proMono(10, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, 3)
@@ -144,7 +144,7 @@ struct LabAssistantView: View {
                     HStack {
                         if mine { Spacer() }
                         Text(parts.count > 0 ? parts[0] : "")
-                            .font(.system(size: 12))
+                            .font(.pro(12, .regular))
                             .foregroundStyle(Palette.text)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 10)
@@ -156,7 +156,7 @@ struct LabAssistantView: View {
                 }
                 HStack(spacing: 8) {
                     TextField("", text: $input, prompt: Text("Scrivi una domanda").foregroundStyle(Palette.textTertiary))
-                        .font(.system(size: 13))
+                        .font(.pro(13, .regular))
                         .foregroundStyle(Palette.text)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 9)
@@ -166,7 +166,7 @@ struct LabAssistantView: View {
                         send()
                     } label: {
                         Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 30))
+                            .font(.pro(30, .regular))
                             .foregroundStyle(Palette.accent)
                     }
                     .buttonStyle(ABTPressableStyle())
@@ -252,18 +252,18 @@ struct LabSmartNotifyView: View {
                     }
                 )) {
                     Text("Riepilogo giornaliero")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
                 HStack {
                     Text("Orario")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Stepper(value: $hour, in: 6...23) {
                         Text(String(format: "%02d:00", hour))
-                            .font(.system(size: 13, weight: .bold))
+                            .font(.pro(13, .bold))
                             .foregroundStyle(Palette.text)
                     }
                     .fixedSize()
@@ -291,19 +291,19 @@ struct LabSmartNotifyView: View {
                     HStack(alignment: .top, spacing: 10) {
                         ABTLogoMark(size: 34)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("ABT Wallet")
-                                .font(.system(size: 12, weight: .semibold))
+                            Text("ABT Vault")
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text("Ore " + String(format: "%02d:00", hour) + " · " + styles[max(0, min(styles.count - 1, style))])
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.accentBright)
                             Text("Portafoglio a " + Fmt.fiat(storeValue()) + ". Nessuna spesa insolita oggi.")
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         Spacer()
                         Text("ora")
-                            .font(.system(size: 9))
+                            .font(.pro(9, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     .padding(12)
@@ -312,7 +312,7 @@ struct LabSmartNotifyView: View {
             }
 
             LabBox(title: "Nota", icon: "info.circle.fill") {
-                LabNote(text: "La notifica di sistema viene pianificata da ABT Wallet solo se hai concesso il permesso. Questa anteprima serve a controllare il testo.")
+                LabNote(text: "La notifica di sistema viene pianificata da ABT Vault solo se hai concesso il permesso. Questa anteprima serve a controllare il testo.")
             }
             LabSmallButton(title: "Attiva notifiche di sistema", icon: "bell.fill") {
                 NotificationService.shared.requestPermission()
@@ -363,7 +363,7 @@ struct LabAutoBackupView: View {
                 ForEach(Array(files.enumerated()), id: \.offset) { pair in
                     HStack {
                         Text(pair.element)
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.proMono(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                         Spacer()
                         LabSmallButton(title: "", icon: "trash", tint: Palette.negative) {
@@ -463,7 +463,7 @@ struct LabWeeklyReportView: View {
                 }
             }
             Text(report)
-                .font(.system(size: 11, design: .monospaced))
+                .font(.proMono(11, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
@@ -508,7 +508,7 @@ struct LabSmartCategoryView: View {
                 ForEach(Array(rules.enumerated()), id: \.offset) { pair in
                     HStack {
                         Text(pair.element.0.capitalized)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         LabTag(text: pair.element.1.label.uppercased(), color: Palette.accentBright)
@@ -602,10 +602,10 @@ struct LabBudgetAdvisorView: View {
                 ForEach(Array(advice.enumerated()), id: \.offset) { pair in
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "sparkles")
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.accentBright)
                         Text(pair.element)
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -660,11 +660,11 @@ struct LabForecastView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(row.category)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(Fmt.currency(row.average, code: "USD", decimals: 2))
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         LabBar(ratio: total > 0 ? row.average / total : 0, height: 5)
@@ -692,13 +692,13 @@ struct LabRoundUpPlusView: View {
                     set: { store.setRoundUpEnabled($0) }
                 )) {
                     Text("Arrotondamenti attivi")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
                 HStack {
                     Text("Moltiplicatore")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $multiplier, in: 1...5, step: 1)
                         .tint(Palette.accent)
@@ -706,7 +706,7 @@ struct LabRoundUpPlusView: View {
                             Lab.setNumber(value, "roundUpMultiplier")
                         }
                     Text("\(Int(multiplier))×")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 30)
                 }
@@ -745,12 +745,12 @@ struct LabSchedulerView: View {
                 LabField(title: "Cosa devi fare", text: $title, placeholder: "Controllare il portafoglio")
                 HStack {
                     Text("Tra")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Stepper(value: $daysAhead, in: 1...365) {
                         Text(daysAhead == 1 ? "domani" : "\(daysAhead) giorni")
-                            .font(.system(size: 13, weight: .bold))
+                            .font(.pro(13, .bold))
                             .foregroundStyle(Palette.text)
                     }
                     .fixedSize()
@@ -780,17 +780,17 @@ struct LabSchedulerView: View {
                             Haptics.tap()
                         } label: {
                             Image(systemName: parts.count > 2 && parts[2] == "Fatta" ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 17))
+                                .font(.pro(17, .regular))
                                 .foregroundStyle(parts.count > 2 && parts[2] == "Fatta" ? Palette.positive : Palette.textTertiary)
                         }
                         .buttonStyle(ABTPressableStyle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(parts.count > 2 && parts[2] == "Fatta" ? Palette.textTertiary : Palette.text)
                                 .strikethrough(parts.count > 2 && parts[2] == "Fatta")
                             Text(parts.count > 1 ? parts[1] : "")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()

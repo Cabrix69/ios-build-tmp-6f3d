@@ -248,7 +248,7 @@ struct ContactlessPayView: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.pro(13, .bold))
                     .foregroundStyle(.white)
                     .frame(width: 32, height: 32)
                     .background(Color.white.opacity(0.12), in: Circle())
@@ -258,13 +258,13 @@ struct ContactlessPayView: View {
             Spacer()
 
             Text("ABT Pay")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.pro(14, .semibold))
                 .foregroundStyle(.white)
 
             Spacer()
 
             Image(systemName: biometryAvailable ? Biometrics.icon : "exclamationmark.triangle")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.pro(15, .semibold))
                 .foregroundStyle(.white.opacity(0.7))
                 .frame(width: 32, height: 32)
         }
@@ -302,7 +302,7 @@ struct ContactlessPayView: View {
 
             if phase == .authorized && !receiptShown {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 64, weight: .bold))
+                    .font(.pro(64, .bold))
                     .foregroundStyle(Palette.positive)
                     .shadow(color: Palette.positive.opacity(0.45), radius: 20)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
@@ -319,7 +319,7 @@ struct ContactlessPayView: View {
             amountFocused = true
         } label: {
             Text(title)
-                .font(.system(size: 10, weight: .bold))
+                .font(.pro(10, .bold))
                 .foregroundStyle(amountMode == mode ? Color(hex: 0x05070C) : .white)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
@@ -345,9 +345,9 @@ struct ContactlessPayView: View {
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: item.isFrozen ? "lock.fill" : "creditcard.fill")
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .font(.pro(10, .semibold))
                                     Text(item.symbol)
-                                        .font(.system(size: 11, weight: .bold))
+                                        .font(.pro(11, .bold))
                                 }
                                 .foregroundStyle(item.id == selectedCard.id ? Color(hex: 0x05070C) : .white)
                                 .padding(.horizontal, 12)
@@ -367,11 +367,11 @@ struct ContactlessPayView: View {
             if isLiquidity {
                 HStack(spacing: 6) {
                     Text(L10n.t("PAGHI IN", "PAYING IN"))
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.pro(9, .bold))
                         .tracking(1.3)
                         .foregroundStyle(.white.opacity(0.45))
                     Text(paymentCurrency)
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.pro(10, .bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -389,20 +389,20 @@ struct ContactlessPayView: View {
             Text(amountMode == .value
                  ? L10n.t("QUANTO VUOI PAGARE?", "HOW MUCH DO YOU WANT TO PAY?")
                  : L10n.t("QUANTA QUANTITÀ?", "HOW MUCH QUANTITY?"))
-                .font(.system(size: 10, weight: .bold))
+                .font(.pro(10, .bold))
                 .tracking(1.6)
                 .foregroundStyle(.white.opacity(0.55))
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if amountMode == .value {
                     Text(Fmt.symbol(for: paymentCurrency.lowercased()))
-                        .font(.system(size: 26, weight: .semibold, design: .rounded))
+                        .font(.pro(26, .semibold))
                         .foregroundStyle(.white.opacity(0.7))
                 }
                 TextField("", text: amountBinding, prompt: Text("0,000").foregroundStyle(.white.opacity(0.3)))
                     .keyboardType(.decimalPad)
                     .focused($amountFocused)
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .font(.pro(40, .bold))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .monospacedDigit()
@@ -410,7 +410,7 @@ struct ContactlessPayView: View {
                     .accessibilityLabel(L10n.t("Importo da pagare", "Amount to pay"))
                 if amountMode == .asset {
                     Text(selectedCard.symbol)
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
+                        .font(.pro(20, .semibold))
                         .foregroundStyle(.white.opacity(0.7))
                 }
 
@@ -420,7 +420,7 @@ struct ContactlessPayView: View {
                     amountFocused = false
                 } label: {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.pro(14, .bold))
                         .foregroundStyle(.white)
                         .frame(width: 34, height: 34)
                         .background(Circle().fill(Color(hex: 0x0A84FF)))
@@ -433,15 +433,15 @@ struct ContactlessPayView: View {
 
             if amountMode == .asset {
                 Text("≈ " + Fmt.currency(enteredValue, code: paymentCurrency, decimals: 3))
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(.white.opacity(0.75))
                     .monospacedDigit()
                 Text("\(L10n.t("Disponibile", "Available")) \(Fmt.amount(liveAmount, decimals: 3)) \(selectedCard.symbol)")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.pro(11, .medium))
                     .foregroundStyle(.white.opacity(0.5))
             } else {
                 Text("\(selectedCard.symbol) · \(L10n.t("Disponibile", "Available")) \(availableText)")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(.white.opacity(0.55))
             }
 
@@ -464,14 +464,14 @@ struct ContactlessPayView: View {
                 VStack(spacing: 2) {
                     HStack(spacing: 5) {
                         Text(L10n.t("INDIRIZZO WALLET", "WALLET ADDRESS"))
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.pro(9, .bold))
                             .tracking(1.2)
                         Image(systemName: addressCopied ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.pro(9, .semibold))
                     }
                     .foregroundStyle(.white.opacity(addressCopied ? 0.9 : 0.45))
                     Text(walletAddress)
-                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .font(.proMono(9, .medium))
                         .foregroundStyle(.white.opacity(0.75))
                         .lineLimit(1)
                         .minimumScaleFactor(0.55)
@@ -490,9 +490,9 @@ struct ContactlessPayView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: item.icon)
-                                    .font(.system(size: 9, weight: .semibold))
+                                    .font(.pro(9, .semibold))
                                 Text(item.label)
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(.pro(10, .semibold))
                             }
                             .foregroundStyle(category == item ? Color(hex: 0x05070C) : .white)
                             .padding(.horizontal, 10)
@@ -509,7 +509,7 @@ struct ContactlessPayView: View {
                 VStack(spacing: 6) {
                     Toggle(isOn: $splitEnabled) {
                         Text(L10n.t("Dividi su due carte", "Split across two cards"))
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(.white.opacity(0.8))
                     }
                     .tint(Color(hex: 0x0A84FF))
@@ -520,7 +520,7 @@ struct ContactlessPayView: View {
                             .tint(Color(hex: 0x0A84FF))
                             .frame(maxWidth: 260)
                         Text("\(Int(splitPercent))% \(selectedCard.symbol) · \(100 - Int(splitPercent))% \(second.symbol)")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle(.white.opacity(0.55))
                     }
                 }
@@ -528,7 +528,7 @@ struct ContactlessPayView: View {
 
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.negative)
                     .multilineTextAlignment(.center)
             }
@@ -537,7 +537,7 @@ struct ContactlessPayView: View {
                 confirmAmount()
             } label: {
                 Text(L10n.t("Continua", "Continue"))
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.pro(17, .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
@@ -557,18 +557,18 @@ struct ContactlessPayView: View {
     private var amountBlock: some View {
         VStack(spacing: 6) {
             Text(amountText)
-                .font(.system(size: 40, weight: .bold, design: .rounded))
+                .font(.pro(40, .bold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.55)
                 .lineLimit(1)
 
             Text(selectedCard.symbol + " · " + L10n.t("Pagamento contactless", "Contactless payment"))
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(.white.opacity(0.6))
 
             Text(walletAddress)
-                .font(.system(size: 9, weight: .medium, design: .monospaced))
+                .font(.proMono(9, .medium))
                 .foregroundStyle(.white.opacity(0.4))
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
@@ -580,7 +580,7 @@ struct ContactlessPayView: View {
             }
 
             Text(errorMessage ?? statusLine)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(errorMessage == nil ? .white.opacity(0.55) : Palette.negative)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -590,7 +590,7 @@ struct ContactlessPayView: View {
                 editAmount()
             } label: {
                 Text(L10n.t("Modifica importo", "Edit amount"))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Color(hex: 0x0A84FF))
             }
             .buttonStyle(ABTPressableStyle())
@@ -616,7 +616,7 @@ struct ContactlessPayView: View {
                     }
                     Text(buttonTitle)
                 }
-                .font(.system(size: 17, weight: .semibold))
+                .font(.pro(17, .semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 17)
@@ -637,15 +637,15 @@ struct ContactlessPayView: View {
 
             VStack(spacing: 14) {
                 Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 46, weight: .semibold))
+                    .font(.pro(46, .semibold))
                     .foregroundStyle(Palette.positive)
 
                 Text(L10n.t("Pagamento completato", "Payment complete"))
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.pro(18, .bold))
                     .foregroundStyle(Palette.text)
 
                 Text(amountText)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(.pro(34, .bold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
 
@@ -669,7 +669,7 @@ struct ContactlessPayView: View {
                 HStack(spacing: 10) {
                     ShareLink(item: receiptText) {
                         Label(L10n.t("Condividi", "Share"), systemImage: "square.and.arrow.up")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.pro(14, .semibold))
                             .foregroundStyle(Palette.text)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
@@ -680,7 +680,7 @@ struct ContactlessPayView: View {
                         dismiss()
                     } label: {
                         Text(L10n.t("Fatto", "Done"))
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.pro(14, .semibold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
@@ -708,11 +708,11 @@ struct ContactlessPayView: View {
     private func receiptRow(_ title: String, _ value: String) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
         }
@@ -721,7 +721,7 @@ struct ContactlessPayView: View {
 
     private var receiptText: String {
         var lines: [String] = []
-        lines.append("ABT Wallet · " + L10n.t("Ricevuta di pagamento", "Payment receipt"))
+        lines.append("ABT Vault · " + L10n.t("Ricevuta di pagamento", "Payment receipt"))
         lines.append(L10n.t("Importo", "Amount") + ": " + amountText)
         lines.append(selectedCard.symbol + " •••• " + cardLast4)
         if splitActive, let second = secondCard {
@@ -753,9 +753,9 @@ struct ContactlessPayView: View {
         return VStack(spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.down.right.circle.fill")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.pro(10, .semibold))
                 Text(L10n.t("DOPO IL PAGAMENTO", "AFTER PAYMENT"))
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.pro(9, .bold))
                     .tracking(1.2)
                 Spacer()
             }
@@ -801,18 +801,18 @@ struct ContactlessPayView: View {
     private func previewRow(title: String, before: String, after: String) -> some View {
         HStack(spacing: 6) {
             Text(title)
-                .font(.system(size: 10, weight: .medium))
+                .font(.pro(10, .medium))
                 .foregroundStyle(.white.opacity(0.55))
             Spacer(minLength: 6)
             Text(before)
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .font(.pro(10, .semibold))
                 .foregroundStyle(.white.opacity(0.4))
                 .strikethrough(true, color: .white.opacity(0.3))
             Image(systemName: "arrow.right")
-                .font(.system(size: 8, weight: .bold))
+                .font(.pro(8, .bold))
                 .foregroundStyle(.white.opacity(0.35))
             Text(after)
-                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .font(.pro(10, .bold))
                 .foregroundStyle(.white)
         }
         .monospacedDigit()
@@ -888,7 +888,7 @@ struct ContactlessPayView: View {
         errorMessage = nil
         withAnimation(.easeInOut(duration: 0.2)) { phase = .authenticating }
         Task {
-            let success = await Biometrics.authenticate(reason: "Attiva e paga con ABT Wallet")
+            let success = await Biometrics.authenticate(reason: "Attiva e paga con ABT Vault")
             if success {
                 if AppStore.shared.hasPaymentPIN {
                     showPIN = true

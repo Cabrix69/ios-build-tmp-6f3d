@@ -16,7 +16,7 @@ struct PaymentPinPrompt: View {
             VStack(alignment: .leading, spacing: 14) {
                 SecureField("", text: $pin, prompt: Text("PIN a 4-6 cifre").foregroundStyle(Palette.textTertiary))
                     .keyboardType(.numberPad)
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .font(.pro(24, .bold))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Palette.text)
                     .padding(.vertical, 14)
@@ -43,7 +43,7 @@ struct PaymentPinPrompt: View {
                 .disabled(pin.count < 4)
 
                 Text("Il PIN è salvato nel Portachiavi come hash con salt e vale solo per i pagamenti.")
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
 
                 Spacer()
@@ -110,7 +110,7 @@ struct PaymentPinSettingsView: View {
                             message = "PIN rimosso: i pagamenti chiedono solo \(Biometrics.label)."
                             Haptics.tap()
                         }
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(Palette.negative)
                     }
                 }
@@ -123,11 +123,11 @@ struct PaymentPinSettingsView: View {
     private func field(_ title: String, _ text: Binding<String>, secure: Bool) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             SecureField("", text: text, prompt: Text("••••").foregroundStyle(Palette.textTertiary))
                 .keyboardType(.numberPad)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.pro(16, .semibold))
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
@@ -186,11 +186,11 @@ struct RecurringPaymentsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Nuovo pagamento")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.pro(15, .semibold))
                             .foregroundStyle(Palette.text)
 
                         TextField("", text: $merchant, prompt: Text("Esercente o descrizione").foregroundStyle(Palette.textTertiary))
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.pro(14, .medium))
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 11)
@@ -198,11 +198,11 @@ struct RecurringPaymentsView: View {
 
                         HStack(spacing: 8) {
                             Text(Fmt.symbol(for: Fmt.code))
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.pro(15, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                             TextField("", text: $amountText, prompt: Text("importo").foregroundStyle(Palette.textTertiary))
                                 .keyboardType(.decimalPad)
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.pro(15, .semibold))
                                 .foregroundStyle(Palette.text)
                         }
                         .padding(.horizontal, 12)
@@ -211,13 +211,13 @@ struct RecurringPaymentsView: View {
 
                         HStack {
                             Text("Giorno del mese")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.textSecondary)
                             Spacer()
                             TextField("", text: $dayText)
                                 .keyboardType(.numberPad)
                                 .multilineTextAlignment(.trailing)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(Palette.text)
                                 .frame(width: 50)
                         }
@@ -270,28 +270,28 @@ struct RecurringPaymentsView: View {
                             ForEach(Array(store.recurringPayments.enumerated()), id: \.element.id) { index, item in
                                 HStack(spacing: 12) {
                                     Image(systemName: PaymentCategory.icon(for: item.category))
-                                        .font(.system(size: 14, weight: .semibold))
+                                        .font(.pro(14, .semibold))
                                         .foregroundStyle(Palette.accentBright)
                                         .frame(width: 34, height: 34)
                                         .background(Palette.cardAlt, in: Circle())
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.merchant)
-                                            .font(.system(size: 13, weight: .semibold))
+                                            .font(.pro(13, .semibold))
                                             .foregroundStyle(Palette.text)
                                         Text("Giorno \(item.dayOfMonth) · prossimo " + Fmt.dateGroup(item.nextRun))
-                                            .font(.system(size: 10))
+                                            .font(.pro(10, .regular))
                                             .foregroundStyle(Palette.textTertiary)
                                     }
                                     Spacer(minLength: 4)
                                     VStack(alignment: .trailing, spacing: 4) {
                                         Text(Fmt.currency(item.amount, code: item.currency, decimals: 2))
-                                            .font(.system(size: 12, weight: .semibold))
+                                            .font(.pro(12, .semibold))
                                             .foregroundStyle(Palette.text)
                                         Button("Addebita") {
                                             store.runRecurringPayment(item.id)
                                             Haptics.success()
                                         }
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .font(.pro(10, .semibold))
                                         .foregroundStyle(item.enabled ? Palette.accentBright : Palette.textTertiary)
                                         .disabled(!item.enabled)
                                     }
@@ -466,20 +466,20 @@ struct DataManagementView: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: icon)
-                    .font(.system(size: 15))
+                    .font(.pro(15, .regular))
                     .foregroundStyle(Palette.negative)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.pro(14, .medium))
                         .foregroundStyle(Palette.text)
                     Text(detail)
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 Spacer()
                 Image(systemName: "trash")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.pro(11, .bold))
                     .foregroundStyle(Palette.textTertiary)
             }
             .padding(.vertical, 11)

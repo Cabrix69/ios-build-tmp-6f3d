@@ -227,7 +227,7 @@ struct ProBatchPayoutView: View {
                         HStack(spacing: 8) {
                             Image(systemName: row.executed ? "checkmark.circle.fill" : (row.valid ? "checkmark.circle" : "xmark.circle.fill"))
                                 .foregroundStyle(row.executed ? Palette.positive : (row.valid ? Palette.textSecondary : Palette.negative))
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.pro(12, .bold))
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(row.name.isEmpty ? "Senza nome" : row.name)
                                     .font(.pro(11, .semibold))
@@ -408,7 +408,7 @@ struct ProATMView: View {
                                 RoundedRectangle(cornerRadius: 9, style: .continuous)
                                     .fill(Palette.accent.opacity(0.14))
                                 Image(systemName: atm.isATM ? "banknote.fill" : "building.columns.fill")
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.pro(12, .semibold))
                                     .foregroundStyle(Palette.accentBright)
                             }
                             .frame(width: 32, height: 32)

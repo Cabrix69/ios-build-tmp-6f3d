@@ -191,7 +191,7 @@ final class AIChatEngine: ObservableObject {
     }
 
     var transcript: String {
-        let header = "ABT Wallet · Assistente AI\n\(Fmt.dateGroup(Date()))\n\n"
+        let header = "ABT Vault · Assistente AI\n\(Fmt.dateGroup(Date()))\n\n"
         return header + messages.map { message in
             (message.role == .user ? "Tu: " : "ABT: ") + message.text
         }.joined(separator: "\n\n")
@@ -283,7 +283,7 @@ final class AIChatEngine: ObservableObject {
             "- \($0.merchant ?? $0.symbol): \($0.formatted)"
         }.joined(separator: "\n")
         return """
-        Sei l'assistente di ABT Wallet, un portafoglio personale. Rispondi in italiano, in modo conciso e concreto.
+        Sei l'assistente di ABT Vault, un portafoglio personale. Rispondi in italiano, in modo conciso e concreto.
         Non inventare prezzi, saldi o movimenti: usa solo i dati qui sotto. Se un dato manca, dillo.
         Non chiedere mai la chiave API o dati di accesso. Ricorda che non sei un consulente finanziario.
 
@@ -379,7 +379,7 @@ struct AIStudioView: View {
                     Haptics.tap()
                 } label: {
                     Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(Palette.textSecondary)
                 }
             }
@@ -399,15 +399,15 @@ struct AIStudioView: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.accentBright)
                 Text("Collega un server AI per iniziare")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()
             }
             Text("OpenAI, OpenRouter, Groq oppure un server locale come Ollama. La chiave resta nel Keychain.")
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             LabButton(title: "Configura server", icon: "server.rack") {
@@ -424,13 +424,13 @@ struct AIStudioView: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             Image(systemName: "sparkles")
-                .font(.system(size: 34, weight: .semibold))
+                .font(.pro(34, .semibold))
                 .foregroundStyle(Palette.accentBright)
             Text("Chiedi qualcosa sul tuo portafoglio")
-                .font(.system(size: 16, weight: .bold))
+                .font(.pro(16, .bold))
                 .foregroundStyle(Palette.text)
             Text("L'assistente riceve solo i dati che gli consenti di vedere.")
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)
             VStack(spacing: 6) {
@@ -440,7 +440,7 @@ struct AIStudioView: View {
                         Haptics.tap()
                     } label: {
                         Text(prompt)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.text)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12)
@@ -460,7 +460,7 @@ struct AIStudioView: View {
         HStack {
             if message.role == .user { Spacer(minLength: 32) }
             Text(message.text)
-                .font(.system(size: 13))
+                .font(.pro(13, .regular))
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12)
@@ -478,7 +478,7 @@ struct AIStudioView: View {
         HStack(spacing: 6) {
             ProgressView().tint(Palette.accentBright)
             Text("Sto pensando…")
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textSecondary)
             Spacer()
         }
@@ -489,7 +489,7 @@ struct AIStudioView: View {
         HStack(alignment: .bottom, spacing: 9) {
             TextField("Chiedi qualcosa…", text: $input, axis: .vertical)
                 .lineLimit(1...4)
-                .font(.system(size: 13))
+                .font(.pro(13, .regular))
                 .foregroundStyle(Palette.text)
                 .focused($focused)
                 .padding(.horizontal, 13)
@@ -505,7 +505,7 @@ struct AIStudioView: View {
                 }
             } label: {
                 Image(systemName: engine.isSending ? "stop.circle.fill" : "arrow.up.circle.fill")
-                    .font(.system(size: 30))
+                    .font(.pro(30, .regular))
                     .foregroundStyle(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !engine.isSending ? Palette.textTertiary : Palette.accent)
             }
             .buttonStyle(ABTPressableStyle())
@@ -604,7 +604,7 @@ struct AIServerSettingsView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Fine") { dismiss() }
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Palette.accentBright)
             }
         }
@@ -671,11 +671,11 @@ struct AIModelsView: View {
             ForEach(AIProvider.allCases) { provider in
                 LabBox(title: provider.title, icon: "cpu") {
                     Text(provider.baseURL)
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.proMono(10, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .lineLimit(1)
                     Text(provider.model)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(Palette.text)
                     LabButton(title: applied == provider.rawValue ? "Applicato" : "Usa questo", icon: "checkmark.circle.fill") {
                         AIConfig.baseURL = provider.baseURL
@@ -706,7 +706,7 @@ struct AIPrivacyView: View {
                     }
                 )) {
                     Text("Includi saldi, asset e ultimi pagamenti")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .foregroundStyle(Palette.text)
                 }
                 .tint(Palette.accent)
@@ -738,12 +738,12 @@ struct AIChatExportView: View {
                     LabEmpty(text: "Nessun messaggio salvato.")
                 } else {
                     Text(engine.transcript)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.proMono(11, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     ShareLink(item: engine.transcript) {
                         Label("Condividi", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.accentBright)
                     }
                 }
@@ -768,14 +768,14 @@ struct AIDiagnosticsView: View {
                 ForEach(Array(results.enumerated()), id: \.offset) { pair in
                     HStack(spacing: 8) {
                         Image(systemName: pair.element.1 ? "checkmark.circle.fill" : "xmark.octagon.fill")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(pair.element.1 ? Palette.positive : Palette.negative)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.0)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(pair.element.2)
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         Spacer()

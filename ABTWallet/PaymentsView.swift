@@ -60,15 +60,15 @@ struct PaymentsView: View {
                     } else {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("TOTALE PAGATO")
-                                .font(.system(size: 9, weight: .bold))
+                                .font(.pro(9, .bold))
                                 .tracking(1.2)
                                 .foregroundStyle(Palette.textTertiary)
                             Text(Fmt.currency(total, code: Fmt.code, decimals: 2))
-                                .font(.system(size: 28, weight: .bold))
+                                .font(.pro(28, .bold))
                                 .foregroundStyle(Palette.text)
                                 .monospacedDigit()
                             Text("Questo mese: " + Fmt.currency(monthTotal, code: Fmt.code, decimals: 2) + " · " + "\(store.payments.count) pagamenti")
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,16 +82,16 @@ struct PaymentsView: View {
                         if !breakdown.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("Categorie")
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.text)
                                 ForEach(breakdown) { row in
                                     HStack(spacing: 8) {
                                         Image(systemName: row.category.icon)
-                                            .font(.system(size: 10, weight: .semibold))
+                                            .font(.pro(10, .semibold))
                                             .foregroundStyle(Palette.accentBright)
                                             .frame(width: 18)
                                         Text(row.category.label)
-                                            .font(.system(size: 11))
+                                            .font(.pro(11, .regular))
                                             .foregroundStyle(Palette.textSecondary)
                                             .frame(width: 68, alignment: .leading)
                                         GeometryReader { proxy in
@@ -104,7 +104,7 @@ struct PaymentsView: View {
                                         }
                                         .frame(height: 6)
                                         Text(Fmt.currency(row.total, code: Fmt.code, decimals: 2))
-                                            .font(.system(size: 10, weight: .semibold))
+                                            .font(.pro(10, .semibold))
                                             .foregroundStyle(Palette.text)
                                             .frame(width: 78, alignment: .trailing)
                                     }
@@ -129,7 +129,7 @@ struct PaymentsView: View {
 
                         if filtered.isEmpty {
                             Text("Nessun pagamento per questo filtro.")
-                                .font(.system(size: 12))
+                                .font(.pro(12, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 20)
@@ -149,7 +149,7 @@ struct PaymentsView: View {
                         Button("Azzera storico") {
                             showClear = true
                         }
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.negative)
                         .frame(maxWidth: .infinity)
                     }
@@ -187,10 +187,10 @@ struct PaymentsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "target")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.accentBright)
                 Text("Budget del mese")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()
                 Button(store.monthlyBudgetUSD > 0 ? "Modifica" : "Imposta") {
@@ -201,28 +201,28 @@ struct PaymentsView: View {
                     showBudgets = true
                     Haptics.tap()
                 }
-                .font(.system(size: 11, weight: .semibold))
+                .font(.pro(11, .semibold))
                 .foregroundStyle(Palette.accentBright)
             }
 
             if store.monthlyBudgetUSD <= 0 {
                 Text("Imposta un tetto di spesa per categoria: l'app ti dice quanto hai speso e se, con questo ritmo, lo supererai.")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 let ratio = store.monthSpentUSD / max(store.monthlyBudgetUSD, 1)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(Fmt.currency(store.monthSpentUSD, code: Fmt.code, decimals: 2))
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.pro(20, .bold))
                         .foregroundStyle(ratio > 1 ? Palette.negative : Palette.text)
                         .monospacedDigit()
                     Text("di \(Fmt.currency(store.monthlyBudgetUSD, code: Fmt.code, decimals: 2))")
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
                     Spacer()
                     Text("\(Int(min(999, ratio * 100)))%")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(ratio > 1 ? Palette.negative : Palette.accentBright)
                         .monospacedDigit()
                 }
@@ -245,15 +245,15 @@ struct PaymentsView: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Image(systemName: category.icon)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.pro(9, .semibold))
                     .foregroundStyle(Palette.accentBright)
                     .frame(width: 14)
                 Text(category.label)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.pro(11, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 Spacer()
                 Text(Fmt.currency(spent, code: Fmt.code, decimals: 2) + " / " + Fmt.currency(budget, code: Fmt.code, decimals: 2))
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.pro(10, .semibold))
                     .foregroundStyle(spent > budget ? Palette.negative : Palette.text)
                     .monospacedDigit()
             }
@@ -272,7 +272,7 @@ struct PaymentsView: View {
             .frame(height: 5)
             if ahead {
                 Text("A questo ritmo superi il budget: sei al \(Int(min(999, spent / max(budget, 1) * 100)))% al giorno \(Calendar.current.component(.day, from: Date())).")
-                    .font(.system(size: 9))
+                    .font(.pro(9, .regular))
                     .foregroundStyle(Palette.negative)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -293,32 +293,32 @@ struct PaymentsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(Palette.accentBright)
                     Text("Spese ricorrenti")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Text("~ " + Fmt.currency(monthly, code: Fmt.code, decimals: 2) + " al mese")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.pro(10, .semibold))
                         .foregroundStyle(Palette.textSecondary)
                 }
                 Text("Riconosciute dallo storico dei pagamenti: sono gli abbonamenti che continuano a uscire ogni mese.")
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(recurringSpends) { item in
                     HStack(spacing: 8) {
                         Text(item.merchant)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.pro(11, .medium))
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                         Spacer(minLength: 6)
                         Text("ogni ~\(item.cadenceDays) g")
-                            .font(.system(size: 9))
+                            .font(.pro(9, .regular))
                             .foregroundStyle(Palette.textTertiary)
                         Text(Fmt.currency(item.amountUSD, code: Fmt.code, decimals: 2))
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.pro(10, .semibold))
                             .foregroundStyle(Palette.text)
                             .monospacedDigit()
                     }
@@ -335,12 +335,12 @@ struct PaymentsView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(payment.merchant ?? (payment.symbol + " · •••• " + payment.last4))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     if payment.refunded == true {
                         Text("RIMBORSATO")
-                            .font(.system(size: 8, weight: .heavy))
+                            .font(.pro(8, .heavy))
                             .foregroundStyle(Palette.positive)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 2)
@@ -349,15 +349,15 @@ struct PaymentsView: View {
                 }
                 HStack(spacing: 4) {
                     Image(systemName: PaymentCategory.icon(for: payment.category))
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.pro(8, .semibold))
                     Text(PaymentCategory.label(for: payment.category) + " · " + Fmt.dateGroup(payment.date) + " · " + Fmt.time(payment.date))
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                 }
                 .foregroundStyle(Palette.textTertiary)
             }
             Spacer(minLength: 6)
             Text(Fmt.currency(payment.amount, code: payment.currency, decimals: 2))
-                .font(.system(size: 14, weight: .semibold))
+                .font(.pro(14, .semibold))
                 .foregroundStyle(payment.refunded == true ? Palette.textTertiary : Palette.text)
                 .strikethrough(payment.refunded == true)
                 .monospacedDigit()
@@ -391,7 +391,7 @@ struct PaymentsView: View {
             Haptics.tap()
         } label: {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.pro(11, .semibold))
                 .foregroundStyle(active ? .white : Palette.textSecondary)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 7)
@@ -415,15 +415,15 @@ struct BudgetEditorSheet: View {
                     ForEach(PaymentCategory.allCases) { category in
                         HStack(spacing: 10) {
                             Image(systemName: category.icon)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.accentBright)
                                 .frame(width: 20)
                             Text(category.label)
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.pro(13, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer(minLength: 8)
                             Text(Fmt.symbol(for: Fmt.code))
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.textTertiary)
                             TextField("0", text: Binding(
                                 get: { draft[category.rawValue] ?? "" },
@@ -433,7 +433,7 @@ struct BudgetEditorSheet: View {
                             ))
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.pro(14, .semibold))
                             .foregroundStyle(Palette.text)
                             .frame(width: 72)
                         }
@@ -443,7 +443,7 @@ struct BudgetEditorSheet: View {
                     }
 
                     Text("Lascia vuoto per non impostare un budget. Gli importi sono in \(Fmt.code.uppercased()).")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)

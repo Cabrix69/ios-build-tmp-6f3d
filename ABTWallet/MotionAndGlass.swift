@@ -103,12 +103,12 @@ struct CardTransactionsView: View {
                     if showsHeader {
                         HStack {
                             Text("ULTIME TRANSAZIONI")
-                                .font(.system(size: 9, weight: .bold))
+                                .font(.pro(9, .bold))
                                 .tracking(1.2)
                                 .foregroundStyle(Palette.textTertiary)
                             Spacer()
                             Text("\(all.count) totali")
-                                .font(.system(size: 9, weight: .semibold))
+                                .font(.pro(9, .semibold))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }
@@ -132,33 +132,33 @@ struct CardTransactionsView: View {
                     .frame(width: 32, height: 32)
                 if let merchant = payment.merchant, let first = merchant.first {
                     Text(String(first).uppercased())
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .font(.pro(13, .bold))
                         .foregroundStyle(Palette.textSecondary)
                 } else {
                     Image(systemName: PaymentCategory.icon(for: payment.category))
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(Palette.accentBright)
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(payment.merchant ?? payment.symbol)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Palette.text)
                     .lineLimit(1)
                 Text(Fmt.dateGroup(payment.date) + " · " + Fmt.time(payment.date) + " · " + PaymentCategory.label(for: payment.category))
-                    .font(.system(size: 9))
+                    .font(.pro(9, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(payment.formatted)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                 if payment.refunded == true {
                     Text("Rimborsato")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .foregroundStyle(Palette.positive)
                 }
             }

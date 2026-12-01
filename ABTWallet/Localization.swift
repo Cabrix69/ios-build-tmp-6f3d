@@ -359,12 +359,12 @@ struct LanguagePickerView: View {
                         } label: {
                             HStack(spacing: 12) {
                                 Text(option.label)
-                                    .font(.system(size: 15, weight: .medium))
+                                    .font(.pro(15, .medium))
                                     .foregroundStyle(Palette.text)
                                 Spacer()
                                 if store.language == option.code {
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: 13, weight: .bold))
+                                        .font(.pro(13, .bold))
                                         .foregroundStyle(Palette.accentBright)
                                 }
                             }

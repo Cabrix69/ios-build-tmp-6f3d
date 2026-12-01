@@ -89,11 +89,11 @@ struct ConverterView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("Importo")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         TextField("", text: $amountText, prompt: Text("0").foregroundStyle(Palette.textTertiary))
                             .keyboardType(.decimalPad)
-                            .font(.system(size: 22, weight: .bold))
+                            .font(.pro(22, .bold))
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 13)
@@ -107,7 +107,7 @@ struct ConverterView: View {
                                 amountText = String(value)
                             } label: {
                                 Text(String(value))
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.pro(11, .semibold))
                                     .foregroundStyle(Palette.text)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 8)
@@ -119,7 +119,7 @@ struct ConverterView: View {
                             setMax()
                         } label: {
                             Text("Max")
-                                .font(.system(size: 11, weight: .bold))
+                                .font(.pro(11, .bold))
                                 .foregroundStyle(Palette.accentBright)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
@@ -131,7 +131,7 @@ struct ConverterView: View {
                     pickerRow(title: "Da", selection: $fromKey)
 
                     Text(availableText)
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
 
                     pickerRow(title: "A", selection: $toKey)
@@ -146,7 +146,7 @@ struct ConverterView: View {
                             Image(systemName: "arrow.up.arrow.down")
                             Text("Inverti")
                         }
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(Palette.accentBright)
                     }
                     .buttonStyle(ABTPressableStyle())
@@ -154,37 +154,37 @@ struct ConverterView: View {
 
                     HStack {
                         Text("Costo conversione")
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textTertiary)
                         Spacer()
                         Text(String(format: "%.2f%%", store.conversionFeePercent) + (store.conversionFeePercent > 0 ? " · " + Fmt.currency(usdValue * store.conversionFeePercent / 100 * CurrencyService.shared.rate(for: Fmt.code), code: Fmt.code, decimals: 2) : ""))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                     }
 
                     HStack {
                         Text("Slippage massimo")
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textTertiary)
                         Spacer()
                         Text(String(format: "%.2f%%", store.slippagePercent) + " · min " + minimumOutputText)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Risultato")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.pro(10, .bold))
                             .tracking(1.1)
                             .foregroundStyle(Palette.textTertiary)
                         Text(outputText)
-                            .font(.system(size: 30, weight: .bold))
+                            .font(.pro(30, .bold))
                             .foregroundStyle(Palette.text)
                             .monospacedDigit()
                             .minimumScaleFactor(0.5)
                             .lineLimit(1)
                         Text(rateLine)
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -207,22 +207,22 @@ struct ConverterView: View {
                     if !store.conversions.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Conversioni recenti")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.text)
                             ForEach(store.conversions.prefix(5)) { record in
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(record.fromLabel + " → " + record.toLabel)
-                                            .font(.system(size: 12, weight: .medium))
+                                            .font(.pro(12, .medium))
                                             .foregroundStyle(Palette.text)
                                         Text(Fmt.dateGroup(record.date) + " · " + Fmt.time(record.date))
-                                            .font(.system(size: 10))
+                                            .font(.pro(10, .regular))
                                             .foregroundStyle(Palette.textTertiary)
                                     }
                                     Spacer()
                                     if record.feeUSD > 0 {
                                         Text(Fmt.fiat(record.feeUSD))
-                                            .font(.system(size: 10))
+                                            .font(.pro(10, .regular))
                                             .foregroundStyle(Palette.textTertiary)
                                     }
                                 }
@@ -233,7 +233,7 @@ struct ConverterView: View {
                     }
 
                     Text("La conversione sposta il controvalore nel portafoglio: scala la posizione o la liquidità di partenza e accredita la valuta scelta. I prezzi arrivano dal ticker spot, i cambi fiat dal servizio di cambio.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
@@ -281,7 +281,7 @@ struct ConverterView: View {
     private func pickerRow(title: String, selection: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             Menu {
                 Picker(title, selection: selection) {
@@ -292,12 +292,12 @@ struct ConverterView: View {
             } label: {
                 HStack {
                     Text(label(for: selection.wrappedValue))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.pro(15, .semibold))
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.pro(11, .semibold))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 14)

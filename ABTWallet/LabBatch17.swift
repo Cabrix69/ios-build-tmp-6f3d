@@ -32,7 +32,7 @@ struct LabWithholdingTaxView: View {
                 ForEach(Array(history.enumerated()), id: \.offset) { pair in
                     HStack {
                         Text(pair.element)
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.proMono(10, .regular))
                             .foregroundStyle(Palette.textSecondary)
                         Spacer()
                         LabRemoveButton { history.remove(at: pair.offset) }
@@ -100,7 +100,7 @@ struct LabTaxDeadlinesView: View {
             LabBox(title: "Nuova scadenza", icon: "calendar.badge.clock") {
                 LabField(title: "Adempimento", text: $name, placeholder: "Acconto IVA, dichiarazione…")
                 DatePicker("Data", selection: $date, displayedComponents: .date)
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                 LabButton(title: "Aggiungi", icon: "plus", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty) {
                     let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -121,21 +121,21 @@ struct LabTaxDeadlinesView: View {
                             Haptics.tap()
                         } label: {
                             Image(systemName: pair.element.done ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 18))
+                                .font(.pro(18, .regular))
                                 .foregroundStyle(pair.element.done ? Palette.positive : Palette.textTertiary)
                         }
                         .buttonStyle(ABTPressableStyle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(pair.element.done ? Palette.textTertiary : Palette.text)
                             Text(LabDates.day(pair.element.date))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text(days(pair.element.date) < 0 ? "scaduta" : "\(days(pair.element.date)) gg")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.pro(10, .bold))
                             .foregroundStyle(days(pair.element.date) <= 7 && !pair.element.done ? Palette.negative : Palette.textSecondary)
                         LabRemoveButton { deadlines.removeAll { $0.id == pair.element.id } }
                     }
@@ -170,12 +170,12 @@ struct LabDeductibleReceiptsView: View {
                 LabNumberField(title: "Importo", value: $amount)
                 HStack {
                     Text("Quota deducibile")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $deductible, in: 0...100, step: 5)
                         .tint(Palette.accent)
                     Text("\(Int(deductible))%")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 42)
                 }
@@ -202,15 +202,15 @@ struct LabDeductibleReceiptsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Text("\(Int(pair.element.deductible))% deducibile")
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text(Fmt.currency(pair.element.amount, code: Fmt.code, decimals: 2))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                         LabRemoveButton { receipts.removeAll { $0.id == pair.element.id } }
                     }
@@ -261,11 +261,11 @@ struct LabTaxCategoriesView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(PaymentCategory.label(for: pair.element.category))
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text("\(Int(pair.element.deductible))%")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                                 .foregroundStyle(Palette.accentBright)
                         }
                         Slider(value: Binding(
@@ -368,7 +368,7 @@ struct LabTaxPackageExportView: View {
             }
 
             Text(report)
-                .font(.system(size: 10, design: .monospaced))
+                .font(.proMono(10, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
@@ -491,12 +491,12 @@ struct LabComplianceChecklistView: View {
                             Haptics.tap()
                         } label: {
                             Image(systemName: pair.element.done ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 18))
+                                .font(.pro(18, .regular))
                                 .foregroundStyle(pair.element.done ? Palette.positive : Palette.textTertiary)
                         }
                         .buttonStyle(ABTPressableStyle())
                         Text(pair.element.title)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(pair.element.done ? Palette.textTertiary : Palette.text)
                             .strikethrough(pair.element.done)
                         Spacer()

@@ -97,10 +97,10 @@ struct GlobalRankingSettingsView: View {
                     )) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Partecipa alla classifica")
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.pro(14, .medium))
                                 .foregroundStyle(Palette.text)
                             Text("Mostra solo il nome scelto e il valore del portafoglio")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }
@@ -110,10 +110,10 @@ struct GlobalRankingSettingsView: View {
 
                     VStack(alignment: .leading, spacing: 7) {
                         Text("Nome in classifica")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         TextField("Il tuo nome", text: $name)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.pro(15, .semibold))
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
@@ -141,12 +141,12 @@ struct GlobalRankingSettingsView: View {
                     }
 
                     Text("Vengono inviati al server solo il nome scelto e il valore del portafoglio, con un token anonimo del dispositivo. Se il server non risponde il profilo resta salvato in locale.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
 
                     if !store.globalProfiles.isEmpty {
                         Text("TOP 10")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.pro(10, .bold))
                             .tracking(1.2)
                             .foregroundStyle(Palette.textTertiary)
                             .padding(.top, 4)
@@ -154,16 +154,16 @@ struct GlobalRankingSettingsView: View {
                             ForEach(Array(store.globalProfiles.prefix(10).enumerated()), id: \.element.id) { index, profile in
                                 HStack(spacing: 10) {
                                     Text("#\(index + 1)")
-                                        .font(.system(size: 11, weight: .bold))
+                                        .font(.pro(11, .bold))
                                         .foregroundStyle(index == 0 ? Palette.accentBright : Palette.textTertiary)
                                         .frame(width: 26, alignment: .leading)
                                     Text(profile.name)
-                                        .font(.system(size: 13, weight: .semibold))
+                                        .font(.pro(13, .semibold))
                                         .foregroundStyle(Palette.text)
                                         .lineLimit(1)
                                     Spacer()
                                     Text(Fmt.fiat(profile.value_usd))
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.pro(12, .semibold))
                                         .foregroundStyle(Palette.textSecondary)
                                         .monospacedDigit()
                                 }

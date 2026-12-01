@@ -182,12 +182,12 @@ struct CardDesignPreview: View {
 
                 HStack {
                     Text("ABT")
-                        .font(.system(size: 8, weight: .heavy, design: .rounded))
+                        .font(.pro(8, .heavy))
                         .foregroundStyle(design.ink)
                     Spacer()
                     if let network = design.network {
                         Text(network.badge)
-                            .font(.system(size: 7, weight: .heavy, design: .rounded))
+                            .font(.pro(7, .heavy))
                             .foregroundStyle(design.ink)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
@@ -199,10 +199,10 @@ struct CardDesignPreview: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Spacer()
                     Text("••••  ••••  ••••  4291")
-                        .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                        .font(.proMono(8, .semibold))
                         .foregroundStyle(design.ink)
                     Text("NOME COGNOME")
-                        .font(.system(size: 6, weight: .semibold))
+                        .font(.pro(6, .semibold))
                         .foregroundStyle(design.secondaryInk)
                 }
                 .padding(8)
@@ -214,11 +214,11 @@ struct CardDesignPreview: View {
             )
 
             Text(design.name)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.pro(11, .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
             Text(design.issuer)
-                .font(.system(size: 9))
+                .font(.pro(9, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .lineLimit(1)
         }
@@ -259,7 +259,7 @@ struct CardDesignSheet: View {
                                     Haptics.tap()
                                 } label: {
                                     Text(item)
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(.pro(11, .semibold))
                                         .foregroundStyle(category == item ? .white : Palette.textSecondary)
                                         .padding(.horizontal, 11)
                                         .padding(.vertical, 7)
@@ -273,7 +273,7 @@ struct CardDesignSheet: View {
 
                     if results.isEmpty {
                         Text("Nessuna carta per questa ricerca.")
-                            .font(.system(size: 12))
+                            .font(.pro(12, .regular))
                             .foregroundStyle(Palette.textTertiary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 24)
@@ -293,7 +293,7 @@ struct CardDesignSheet: View {
                     }
 
                     Text("Il layout (numero, titolare, scadenza) e il colore del testo si adattano automaticamente alla carta scelta.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

@@ -182,12 +182,12 @@ struct MarketPulseCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
                 Text(L10n.t("PANORAMICA MERCATO"))
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.pro(10, .bold))
                     .tracking(1.1)
                     .foregroundStyle(Palette.textTertiary)
                 Spacer()
                 Text(Fmt.refreshLabel(store.extrasUpdated))
-                    .font(.system(size: 9))
+                    .font(.pro(9, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
 
@@ -216,7 +216,7 @@ struct MarketPulseCard: View {
                 }
                 if store.fearGreed == nil && store.globalMarket == nil {
                     Text("Lettura del mercato…")
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -225,13 +225,13 @@ struct MarketPulseCard: View {
                 NavigationLink(value: coin) {
                     HStack(spacing: 8) {
                         Image(systemName: "flame.fill")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Color(hex: 0xFF9F43))
                         Text(L10n.t("Migliore 24h"))
-                            .font(.system(size: 11))
+                            .font(.pro(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                         Text(coin.symbolUpper)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         ChangePill(percent: coin.priceChange24h ?? 0, compact: true)
@@ -248,16 +248,16 @@ struct MarketPulseCard: View {
     private func stat(title: String, value: String, note: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.system(size: 9, weight: .medium))
+                .font(.pro(9, .medium))
                 .foregroundStyle(Palette.textTertiary)
             Text(value)
-                .font(.system(size: 16, weight: .bold))
+                .font(.pro(16, .bold))
                 .foregroundStyle(color)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(note)
-                .font(.system(size: 9))
+                .font(.pro(9, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .lineLimit(1)
         }
@@ -274,7 +274,7 @@ struct GasCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("GAS FEE")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.pro(10, .bold))
                     .tracking(1.1)
                     .foregroundStyle(Palette.textTertiary)
                 Spacer()
@@ -282,13 +282,13 @@ struct GasCard: View {
                     Task { await store.refreshExtras(force: true) }
                     Haptics.tap()
                 }
-                .font(.system(size: 10, weight: .semibold))
+                .font(.pro(10, .semibold))
                 .foregroundStyle(Palette.accentBright)
             }
 
             if store.gasEstimates.isEmpty {
                 Text("Lettura delle tariffe dalle reti…")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
             } else {
                 ForEach(store.gasEstimates) { gas in
@@ -297,11 +297,11 @@ struct GasCard: View {
                             .fill(gas.gwei < 5 ? Palette.positive : (gas.gwei < 30 ? Color(hex: 0xF5C542) : Palette.negative))
                             .frame(width: 6, height: 6)
                         Text(gas.label)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         Text(gas.formatted)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                             .monospacedDigit()
                     }

@@ -33,7 +33,7 @@ struct LabBatch11Section: View {
 
 struct WebhookTesterView: View {
     @State private var url = UserDefaults.standard.string(forKey: "abt.webhook.url") ?? ""
-    @State private var bodyText = "{\n  \"event\": \"test\",\n  \"source\": \"ABT Wallet\"\n}"
+    @State private var bodyText = "{\n  \"event\": \"test\",\n  \"source\": \"ABT Vault\"\n}"
     @State private var running = false
     @State private var status = ""
     @State private var response = ""
@@ -44,7 +44,7 @@ struct WebhookTesterView: View {
             LabBox(title: "Richiesta", icon: "paperplane.fill") {
                 LabField(title: "URL", text: $url, placeholder: "https://example.com/webhook", keyboard: .URL)
                 TextEditor(text: $bodyText)
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.proMono(11, .regular))
                     .frame(minHeight: 120)
                     .scrollContentBackground(.hidden)
                     .padding(8)
@@ -60,12 +60,12 @@ struct WebhookTesterView: View {
             if !response.isEmpty {
                 LabBox(title: "Risposta", icon: "text.alignleft") {
                     Text(response)
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.proMono(10, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     ShareLink(item: response) {
                         Label("Condividi", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Palette.accentBright)
                     }
                 }
@@ -147,7 +147,7 @@ struct PromptLibraryView: View {
             ForEach(prompts) { prompt in
                 LabBox(title: prompt.title, icon: prompt.icon) {
                     Text(prompt.text)
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     LabButton(title: copied == prompt.id ? "Copiato" : "Copia prompt", icon: "doc.on.doc.fill") {
@@ -191,16 +191,16 @@ struct LiquidGlassPreviewView: View {
 
                 VStack(spacing: 10) {
                     Text("Liquid Glass")
-                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        .font(.pro(20, .heavy))
                         .foregroundStyle(.white)
                     Text("Questo pannello è una superficie di vetro reale.")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.pro(11, .medium))
                         .foregroundStyle(.white.opacity(0.75))
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.seal.fill")
                         Text("Blur + riflesso + bordo")
                     }
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.pro(10, .semibold))
                     .foregroundStyle(.white.opacity(0.85))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)

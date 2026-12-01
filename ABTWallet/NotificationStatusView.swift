@@ -24,16 +24,16 @@ struct NotificationStatusView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 12) {
                         Image(systemName: authorized ? "bell.badge.fill" : "bell.slash.fill")
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.pro(18, .semibold))
                             .foregroundStyle(authorized ? Palette.positive : Palette.negative)
                             .frame(width: 40, height: 40)
                             .background(Palette.cardAlt, in: Circle())
                         VStack(alignment: .leading, spacing: 3) {
                             Text(authorized ? "Notifiche autorizzate" : "Notifiche non autorizzate")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(statusLabel)
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         Spacer()
@@ -49,13 +49,13 @@ struct NotificationStatusView: View {
                     SettingsCard(title: "Programmati nel sistema") {
                         if scheduled.isEmpty {
                             Text("Nessun promemoria locale in coda.")
-                                .font(.system(size: 12))
+                                .font(.pro(12, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                                 .padding(.vertical, 12)
                         } else {
                             ForEach(scheduled.prefix(6), id: \.self) { line in
                                 Text(line)
-                                    .font(.system(size: 11))
+                                    .font(.pro(11, .regular))
                                     .foregroundStyle(Palette.textSecondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.vertical, 7)
@@ -88,10 +88,10 @@ struct NotificationStatusView: View {
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Perché a volte arrivano solo con l'app aperta")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.text)
                         Text("Gli avvisi di prezzo richiedono di leggere il mercato: con l'app chiusa iOS concede il controllo in background solo a intervalli variabili e può sospenderlo se l'app viene chiusa a mano dal multitasking. Senza un server push (che richiede un account Apple Developer a pagamento e un'IPA firmata) non è possibile garantire la consegna immediata. I promemoria di pagamenti ricorrenti e i riepiloghi, invece, sono notifiche locali programmate e arrivano sempre, anche ad app chiusa.")
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

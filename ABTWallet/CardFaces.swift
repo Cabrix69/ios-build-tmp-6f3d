@@ -192,7 +192,7 @@ struct CardFavoriteButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: isOn ? "star.fill" : "star")
-                .font(.system(size: 12, weight: .bold))
+                .font(.pro(12, .bold))
                 .foregroundStyle(isOn ? Color(hex: 0xFFD60A) : Color.white.opacity(0.92))
                 .padding(7)
                 .background(Color.black.opacity(0.32), in: Circle())
@@ -209,7 +209,7 @@ private struct NetworkBadge: View {
 
     var body: some View {
         Text(network?.badge ?? "ABT")
-            .font(.system(size: 9, weight: .heavy, design: .rounded))
+            .font(.pro(9, .heavy))
             .foregroundStyle(ink)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
@@ -269,22 +269,22 @@ struct CardFrontFace: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(cardName.uppercased())
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.pro(12, .bold))
                         .tracking(1.4)
                         .foregroundStyle(ink)
                         .lineLimit(1)
                     Text(card.symbol)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.pro(10, .semibold))
                         .foregroundStyle(ink.opacity(0.7))
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 1) {
                     Text("QUANTITÀ EFFETTIVA")
-                        .font(.system(size: 7, weight: .bold))
+                        .font(.pro(7, .bold))
                         .tracking(1.1)
                         .foregroundStyle(ink.opacity(0.62))
                     Text(amountText)
-                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        .font(.pro(20, .heavy))
                         .foregroundStyle(ink)
                         .monospacedDigit()
                         .lineLimit(1)
@@ -298,7 +298,7 @@ struct CardFrontFace: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(cardName.uppercased())
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.pro(10, .bold))
                     .tracking(1.8)
                     .foregroundStyle(ink.opacity(0.85))
                     .lineLimit(1)
@@ -307,17 +307,17 @@ struct CardFrontFace: View {
             }
             Spacer(minLength: 10)
             Text(amountText)
-                .font(.system(size: 34, weight: .heavy, design: .rounded))
+                .font(.pro(34, .heavy))
                 .foregroundStyle(ink)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(card.symbol + " · quantità effettiva")
-                .font(.system(size: 10, weight: .medium))
+                .font(.pro(10, .medium))
                 .foregroundStyle(ink.opacity(0.66))
             Spacer(minLength: 6)
             Text("ABT WALLET")
-                .font(.system(size: 8, weight: .heavy))
+                .font(.pro(8, .heavy))
                 .tracking(2.4)
                 .foregroundStyle(ink.opacity(0.5))
         }
@@ -331,17 +331,17 @@ struct CardFrontFace: View {
             }
             Spacer(minLength: 4)
             Text(cardName.uppercased())
-                .font(.system(size: 13, weight: .bold))
+                .font(.pro(13, .bold))
                 .tracking(2)
                 .foregroundStyle(ink)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
             Text(card.symbol + " · quantità effettiva")
-                .font(.system(size: 9, weight: .medium))
+                .font(.pro(9, .medium))
                 .foregroundStyle(ink.opacity(0.66))
             Spacer(minLength: 4)
             Text(amountText)
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                .font(.pro(30, .heavy))
                 .foregroundStyle(ink)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -355,7 +355,7 @@ struct CardFrontFace: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(cardName.uppercased())
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.pro(11, .bold))
                     .tracking(1.6)
                     .foregroundStyle(ink.opacity(0.9))
                     .lineLimit(1)
@@ -364,11 +364,11 @@ struct CardFrontFace: View {
             }
             Spacer(minLength: 6)
             Text("QUANTITÀ EFFETTIVA")
-                .font(.system(size: 7, weight: .bold))
+                .font(.pro(7, .bold))
                 .tracking(1.2)
                 .foregroundStyle(ink.opacity(0.6))
             Text(amountText + " " + card.symbol)
-                .font(.system(size: 26, weight: .heavy, design: .rounded))
+                .font(.pro(26, .heavy))
                 .foregroundStyle(ink)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -417,18 +417,18 @@ struct CardBackFace: View {
                         }
                         .overlay(alignment: .trailing) {
                             Text("ABT")
-                                .font(.system(size: 8, weight: .heavy))
+                                .font(.pro(8, .heavy))
                                 .foregroundStyle(Color.black.opacity(0.45))
                                 .padding(.trailing, 6)
                         }
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("NUMERO CARTA")
-                            .font(.system(size: 7, weight: .bold))
+                            .font(.pro(7, .bold))
                             .tracking(1.2)
                             .foregroundStyle(ink.opacity(0.62))
                         Text(card.maskedNumber)
-                            .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                            .font(.proMono(15, .semibold))
                             .tracking(1.8)
                             .foregroundStyle(ink)
                             .lineLimit(1)
@@ -438,22 +438,22 @@ struct CardBackFace: View {
                     HStack(alignment: .top, spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("TITOLARE")
-                                .font(.system(size: 7, weight: .bold))
+                                .font(.pro(7, .bold))
                                 .tracking(1.2)
                                 .foregroundStyle(ink.opacity(0.62))
                             Text(card.username)
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                                 .foregroundStyle(ink)
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 6)
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("INDIRIZZO WALLET")
-                                .font(.system(size: 7, weight: .bold))
+                                .font(.pro(7, .bold))
                                 .tracking(1.2)
                                 .foregroundStyle(ink.opacity(0.62))
                             Text(card.addressLabel)
-                                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                .font(.proMono(10, .medium))
                                 .foregroundStyle(ink)
                                 .lineLimit(1)
                         }
@@ -463,7 +463,7 @@ struct CardBackFace: View {
 
                     HStack {
                         Text("ABT WALLET")
-                            .font(.system(size: 7, weight: .heavy))
+                            .font(.pro(7, .heavy))
                             .tracking(2)
                             .foregroundStyle(ink.opacity(0.5))
                         Spacer()

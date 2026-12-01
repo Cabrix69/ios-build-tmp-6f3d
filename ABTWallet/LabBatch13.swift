@@ -16,7 +16,7 @@ struct LabCSVImportView: View {
         LabScreen(title: "Importa CSV", subtitle: "Incolla righe data, esercente, importo e categoria. Ogni riga viene validata prima di entrare.") {
             LabBox(title: "Movimenti", icon: "square.and.arrow.down.fill") {
                 TextEditor(text: $raw)
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.proMono(11, .regular))
                     .frame(minHeight: 150)
                     .scrollContentBackground(.hidden)
                     .padding(8)
@@ -95,7 +95,7 @@ struct LabDateNormalizerView: View {
                 ForEach(Array(history.enumerated()), id: \.offset) { pair in
                     HStack {
                         Text(pair.element)
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.proMono(11, .regular))
                             .foregroundStyle(Palette.textSecondary)
                         Spacer()
                         LabRemoveButton { history.remove(at: pair.offset) }
@@ -144,13 +144,13 @@ struct LabDuplicateFinderView: View {
                 ForEach(Array(groups.enumerated()), id: \.offset) { pair in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(pair.element.items.first?.merchant ?? "")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.text)
                         Text(LabDates.day(pair.element.items.first?.date ?? Date()) + " · " + Fmt.currency(pair.element.items.first?.amount ?? 0, code: Fmt.code, decimals: 2))
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textSecondary)
                         Text("\(pair.element.items.count) righe uguali")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.pro(9, .bold))
                             .foregroundStyle(Palette.negative)
                     }
                     .padding(.vertical, 6)
@@ -231,10 +231,10 @@ struct LabMerchantMapView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.pattern)
-                                .font(.system(size: 10, design: .monospaced))
+                                .font(.proMono(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                             Text("→ " + pair.element.cleanName)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                         }
                         Spacer()
@@ -279,7 +279,7 @@ struct LabExclusionListView: View {
                 ForEach(Array(exclusions.enumerated()), id: \.offset) { pair in
                     HStack {
                         Text(pair.element)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         LabRemoveButton { exclusions.remove(at: pair.offset) }
@@ -362,11 +362,11 @@ struct LabTotalCheckView: View {
                 ForEach(Array(byCategory.enumerated()), id: \.offset) { pair in
                     HStack {
                         Text(PaymentCategory.label(for: pair.element.category))
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         Text(Fmt.currency(pair.element.total, code: Fmt.code, decimals: 2))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                     }
                     .padding(.vertical, 5)
@@ -406,7 +406,7 @@ struct LabCleanExportView: View {
 
             LabBox(title: "Anteprima", icon: "doc.plaintext.fill") {
                 Text(csv)
-                    .font(.system(size: 9, design: .monospaced))
+                    .font(.proMono(9, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .lineLimit(12)

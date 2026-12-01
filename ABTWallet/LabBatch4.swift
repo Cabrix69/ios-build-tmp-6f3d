@@ -57,11 +57,11 @@ struct LabRebalanceView: View {
                     HStack(spacing: 10) {
                         CoinBadge(symbol: asset.symbol, imageURL: asset.image, size: 26)
                         Text(asset.symbol)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         Text(String(format: "%.0f%%", (targets[asset.coinID] ?? 0) * 100))
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.pro(11, .bold))
                             .foregroundStyle(Palette.accentBright)
                             .monospacedDigit()
                     }
@@ -161,10 +161,10 @@ struct LabDCAView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text((parts.count > 2 ? parts[2] : "") + " · " + (parts.count > 1 ? Fmt.currency(Double(parts[1]) ?? 0, code: "USD", decimals: 2) : ""))
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
@@ -246,23 +246,23 @@ struct LabMonteCarloView: View {
             LabBox(title: "Parametri", icon: "slider.horizontal.3") {
                 HStack {
                     Text("Orizzonte")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $years, in: 1...10, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(years)) anni")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 54)
                 }
                 HStack {
                     Text("Volatilità")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $volatility, in: 10...100, step: 5)
                         .tint(Palette.accent)
                     Text("\(Int(volatility))%")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 46)
                 }
@@ -350,7 +350,7 @@ struct LabTaxReportView: View {
             LabBox(title: "Imposta", icon: "percent") {
                 HStack {
                     Text("Aliquota")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $taxRate, in: 0...45, step: 1)
                         .tint(Palette.accent)
@@ -358,7 +358,7 @@ struct LabTaxReportView: View {
                             Lab.setNumber(value, "taxRate")
                         }
                     Text("\(Int(taxRate))%")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 42)
                 }
@@ -428,14 +428,14 @@ struct LabAttributionView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(pair.element.0)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(Fmt.currency(pair.element.1, code: "USD", decimals: 2))
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                                 .foregroundStyle(pair.element.1 >= 0 ? Palette.positive : Palette.negative)
                             Text(String(format: "%.1f%%", totalProfit != 0 ? pair.element.1 / abs(totalProfit) * 100 : 0))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                                 .frame(width: 48, alignment: .trailing)
                         }
@@ -499,10 +499,10 @@ struct LabRiskScoreView: View {
             LabBox(title: "Punteggio", icon: "waveform.path.ecg") {
                 HStack(alignment: .lastTextBaseline, spacing: 6) {
                     Text("\(score)")
-                        .font(.system(size: 46, weight: .heavy, design: .rounded))
+                        .font(.pro(46, .heavy))
                         .foregroundStyle(score >= 70 ? Palette.positive : (score >= 40 ? Color(hex: 0xFFB020) : Palette.negative))
                     Text("/ 100")
-                        .font(.system(size: 13))
+                        .font(.pro(13, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     LabTag(text: score >= 70 ? "EQUILIBRATO" : (score >= 40 ? "MEDIO" : "AGGRESSIVO"), color: score >= 70 ? Palette.positive : (score >= 40 ? Color(hex: 0xFFB020) : Palette.negative))
@@ -572,13 +572,13 @@ struct LabCorrelationView: View {
                 ForEach(Array(assets.enumerated()), id: \.offset) { pair in
                     HStack {
                         Text(pair.element.symbol)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.text)
                             .frame(width: 52, alignment: .leading)
                         ForEach(Array(assets.enumerated()), id: \.offset) { inner in
                             let value = pair.offset == inner.offset ? 1 : correlation(series(pair.element), series(inner.element))
                             Text(String(format: "%.2f", value))
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .font(.proMono(11, .bold))
                                 .foregroundStyle(Color.white)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
@@ -618,7 +618,7 @@ struct LabWhaleWatchView: View {
             LabBox(title: "Soglia", icon: "eye.fill") {
                 HStack {
                     Text("Mostra oltre")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $threshold, in: 10...2000, step: 10)
                         .tint(Palette.accent)
@@ -626,7 +626,7 @@ struct LabWhaleWatchView: View {
                             Lab.setNumber(value, "whaleThreshold")
                         }
                     Text(Fmt.currency(threshold, code: "USD", decimals: 0))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 66)
                 }
@@ -689,11 +689,11 @@ struct LabWatchTargetsView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(live == nil ? "Prezzo non disponibile" : Fmt.price(live ?? 0) + " → " + Fmt.price(targetValue))
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                             LabSmallButton(title: "", icon: "trash", tint: Palette.negative) {
                                 var copy = items
@@ -704,7 +704,7 @@ struct LabWatchTargetsView: View {
                         }
                         LabBar(ratio: progress, tint: progress >= 1 ? Palette.positive : Palette.accent, height: 5)
                         Text(progress >= 1 ? "Obiettivo raggiunto" : String(format: "%.0f%% del target", progress * 100))
-                            .font(.system(size: 9))
+                            .font(.pro(9, .regular))
                             .foregroundStyle(progress >= 1 ? Palette.positive : Palette.textTertiary)
                     }
                     .padding(.vertical, 7)
@@ -751,15 +751,15 @@ struct LabProfilesView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text((parts.count > 3 ? parts[3] : "") + " · " + Fmt.currency(value, code: "USD", decimals: 2))
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text((delta >= 0 ? "+" : "") + Fmt.currency(delta, code: "USD", decimals: 2))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(delta >= 0 ? Palette.positive : Palette.negative)
                         LabSmallButton(title: "", icon: "trash", tint: Palette.negative) {
                             var copy = items

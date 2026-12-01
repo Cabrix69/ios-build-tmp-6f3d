@@ -62,7 +62,7 @@ struct AppleEcosystemView: View {
         }
         .sheet(isPresented: $showMail) {
             MailComposeView(
-                subject: "Estratto conto ABT Wallet",
+                subject: "Estratto conto ABT Vault",
                 body: shareText,
                 attachment: pdfURL.flatMap { try? Data(contentsOf: $0) },
                 filename: pdfURL?.lastPathComponent ?? "ABT-Estratto.pdf"
@@ -97,7 +97,7 @@ struct AppleEcosystemView: View {
                     Task {
                         message = await AppleCalendarService.addEvent(
                             title: title,
-                            notes: "Creato da ABT Wallet. Saldo: \(store.displayedTotal).",
+                            notes: "Creato da ABT Vault. Saldo: \(store.displayedTotal).",
                             date: reminderDate
                         )
                     }
@@ -298,7 +298,7 @@ struct AppleEcosystemView: View {
     // MARK: Helper
 
     private var shareText: String {
-        return "Estratto conto ABT Wallet\nSaldo: \(store.displayedTotal)\nPosizioni: \(store.positions.count)\nPagamenti: \(store.payments.count)"
+        return "Estratto conto ABT Vault\nSaldo: \(store.displayedTotal)\nPosizioni: \(store.positions.count)\nPagamenti: \(store.payments.count)"
     }
 
     private var csv: String {

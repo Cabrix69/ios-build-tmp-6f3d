@@ -135,7 +135,7 @@ struct TradingChartView: View {
                     "Analisi tecnica simulata: prezzi generati sul dispositivo, nessun ordine reale. Sono inclusi indicatori, scale e pannelli; gli strumenti di disegno non fanno parte di questa versione.",
                     "Simulated technical analysis: prices generated on device, no real order. Indicators, scales and panes are included; drawing tools are not part of this build."
                 ))
-                .font(.system(size: 10))
+                .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -194,28 +194,28 @@ struct TradingChartView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(instrument.name)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.pro(11, .medium))
                         .foregroundStyle(Palette.textSecondary)
                         .lineLimit(1)
                     Text(instrument.id)
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .font(.pro(18, .bold))
                         .foregroundStyle(Palette.text)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(instrument.isYield ? TradeFmt.num(price, 3) + "%" : TradeFmt.num(price, price >= 100 ? 2 : 4))
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.pro(20, .bold))
                         .foregroundStyle(Palette.text)
                         .monospacedDigit()
                     Text(TradeFmt.percent(change))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(change >= 0 ? Palette.positive : Palette.negative)
                         .monospacedDigit()
                 }
             }
             HStack(spacing: 6) {
                 Image(systemName: style.icon)
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.pro(9, .bold))
                 Text(style.title)
                 Text("·")
                 Text(timeframe.label)
@@ -227,7 +227,7 @@ struct TradingChartView: View {
                 }
                 Spacer()
             }
-            .font(.system(size: 9.5, weight: .semibold))
+            .font(.pro(9.5, .semibold))
             .foregroundStyle(Palette.textTertiary)
         }
         .padding(13)
@@ -331,7 +331,7 @@ struct TradingChartView: View {
                 .frame(height: 46)
                 .overlay(alignment: .topLeading) {
                     Text("VOL")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .foregroundStyle(Palette.textTertiary)
                         .padding(.leading, 2)
                 }
@@ -362,15 +362,15 @@ struct TradingChartView: View {
                         Haptics.tap()
                     } label: {
                         Text(L10n.t("Ultima barra", "Latest bar"))
-                            .font(.system(size: 9.5, weight: .semibold))
+                            .font(.pro(9.5, .semibold))
                     }
                 }
                 Spacer()
                 Text(L10n.t("Trascina per spostarti · tocca per il crosshair", "Drag to move · tap for the crosshair"))
-                    .font(.system(size: 8.5, weight: .medium))
+                    .font(.pro(8.5, .medium))
                     .foregroundStyle(Palette.textTertiary)
             }
-            .font(.system(size: 11, weight: .semibold))
+            .font(.pro(11, .semibold))
             .foregroundStyle(Palette.accentBright)
         }
         .padding(11)
@@ -381,18 +381,18 @@ struct TradingChartView: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 5) {
                 Text(instrument.id)
-                    .font(.system(size: 10.5, weight: .bold))
+                    .font(.pro(10.5, .bold))
                     .foregroundStyle(Palette.text)
                 Text(timeframe.label)
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.pro(9.5, .semibold))
                     .foregroundStyle(Palette.textTertiary)
                 Text(style.title.uppercased())
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.pro(8, .bold))
                     .foregroundStyle(Palette.accentBright)
                 Spacer()
                 if let compare = compareSeries {
                     Text(compare.instrument.id)
-                        .font(.system(size: 8.5, weight: .bold))
+                        .font(.pro(8.5, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
@@ -406,7 +406,7 @@ struct TradingChartView: View {
                     legendValue("L", candle.low)
                     legendValue("C", candle.close)
                     Text(TradeFmt.percent(candle.changePercent))
-                        .font(.system(size: 8.5, weight: .bold))
+                        .font(.pro(8.5, .bold))
                         .foregroundStyle(candle.isUp ? Palette.positive : Palette.negative)
                     Spacer(minLength: 0)
                 }
@@ -415,7 +415,7 @@ struct TradingChartView: View {
                 HStack(spacing: 8) {
                     ForEach(overlayIndicators, id: \.self) { indicator in
                         Text(indicator.shortTitle)
-                            .font(.system(size: 8, weight: .semibold))
+                            .font(.pro(8, .semibold))
                             .foregroundStyle(plotColor(indicator, 0))
                     }
                     Spacer(minLength: 0)
@@ -427,10 +427,10 @@ struct TradingChartView: View {
     private func legendValue(_ label: String, _ value: Double) -> some View {
         HStack(spacing: 2) {
             Text(label)
-                .font(.system(size: 8, weight: .bold))
+                .font(.pro(8, .bold))
                 .foregroundStyle(Palette.textTertiary)
             Text(TradeFmt.num(value, value >= 100 ? 2 : 4))
-                .font(.system(size: 8.5, weight: .semibold))
+                .font(.pro(8.5, .semibold))
                 .foregroundStyle(Palette.textSecondary)
                 .monospacedDigit()
         }
@@ -444,7 +444,7 @@ struct TradingChartView: View {
                 HStack(spacing: 0) {
                     Spacer()
                     Text(percentScale ? TradeFmt.num(value, 2) + "%" : TradeFmt.num(value, value >= 1000 ? 0 : 2))
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.pro(8, .semibold))
                         .foregroundStyle(Palette.textTertiary)
                         .monospacedDigit()
                         .frame(width: 52, alignment: .trailing)
@@ -460,7 +460,7 @@ struct TradingChartView: View {
         VStack {
             HStack {
                 Text(TradeFmt.num(candle.close, candle.close >= 100 ? 2 : 4))
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.pro(8, .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
@@ -480,7 +480,7 @@ struct TradingChartView: View {
                 let position = Double(step) / 3
                 let index = Int(Double(max(0, candles.count - 1)) * position)
                 Text(timeLabel(index))
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.pro(8, .semibold))
                     .foregroundStyle(Palette.textTertiary)
                 if step < 3 { Spacer() }
             }
@@ -501,12 +501,12 @@ struct TradingChartView: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
                 Text(result.indicator.shortTitle)
-                    .font(.system(size: 8.5, weight: .bold))
+                    .font(.pro(8.5, .bold))
                     .foregroundStyle(Palette.textSecondary)
                 ForEach(Array(result.plots.enumerated()), id: \.offset) { pair in
                     if let value = pair.element.values.compactMap({ $0 }).last {
                         Text(TradeFmt.num(value, 2))
-                            .font(.system(size: 8, weight: .semibold))
+                            .font(.pro(8, .semibold))
                             .foregroundStyle(plotColor(result.indicator, pair.offset))
                             .monospacedDigit()
                     }
@@ -528,7 +528,7 @@ struct TradingChartView: View {
     private var statsCard: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text(L10n.t("LETTURA DEL GRAFICO", "CHART READING"))
-                .font(.system(size: 9, weight: .bold))
+                .font(.pro(9, .bold))
                 .tracking(1.1)
                 .foregroundStyle(Palette.textTertiary)
             if let candle = history.candles.last {
@@ -549,7 +549,7 @@ struct TradingChartView: View {
                 "Trascina per spostarti nel tempo, tocca per il crosshair, pizzica per lo zoom. Gli indicatori si gestiscono dal pulsante in alto a destra.",
                 "Drag to move through time, tap for the crosshair, pinch to zoom. Indicators live behind the top-right button."
             ))
-            .font(.system(size: 9.5))
+            .font(.pro(9.5, .regular))
             .foregroundStyle(Palette.textTertiary)
         }
         .padding(13)
@@ -563,7 +563,7 @@ struct TradingChartView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(paneIndicators, id: \.self) { indicator in
                         Text(indicator.note)
-                            .font(.system(size: 9.5))
+                            .font(.pro(9.5, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -587,10 +587,10 @@ struct TradingChartView: View {
     private func statBlock(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title.uppercased())
-                .font(.system(size: 7.5, weight: .semibold))
+                .font(.pro(7.5, .semibold))
                 .foregroundStyle(Palette.textTertiary)
             Text(value)
-                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .font(.pro(10.5, .bold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -937,7 +937,7 @@ struct ChartIndicatorPicker: View {
                         "Fino a due oscillatori per volta: il grafico resta leggibile.",
                         "Up to two oscillators at a time keeps the chart readable."
                     ))
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(16)
@@ -958,7 +958,7 @@ struct ChartIndicatorPicker: View {
     private func section(_ title: String, list: [ChartIndicator], selection: Binding<Set<ChartIndicator>>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title.uppercased())
-                .font(.system(size: 9.5, weight: .bold))
+                .font(.pro(9.5, .bold))
                 .tracking(1.1)
                 .foregroundStyle(Palette.textTertiary)
             ForEach(list) { indicator in
@@ -974,14 +974,14 @@ struct ChartIndicatorPicker: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: selection.wrappedValue.contains(indicator) ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.pro(15, .semibold))
                             .foregroundStyle(selection.wrappedValue.contains(indicator) ? Palette.accentBright : Palette.textTertiary)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(indicator.title)
-                                .font(.system(size: 12.5, weight: .semibold))
+                                .font(.pro(12.5, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(indicator.note)
-                                .font(.system(size: 9.5))
+                                .font(.pro(9.5, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                                 .lineLimit(2)
                         }
@@ -1022,7 +1022,7 @@ struct ChartSettingsSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(L10n.t("TIPO DI GRAFICO", "CHART TYPE"))
-                            .font(.system(size: 9.5, weight: .bold))
+                            .font(.pro(9.5, .bold))
                             .tracking(1.1)
                             .foregroundStyle(Palette.textTertiary)
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
@@ -1033,9 +1033,9 @@ struct ChartSettingsSheet: View {
                                 } label: {
                                     HStack(spacing: 6) {
                                         Image(systemName: item.icon)
-                                            .font(.system(size: 11, weight: .semibold))
+                                            .font(.pro(11, .semibold))
                                         Text(item.title)
-                                            .font(.system(size: 11, weight: .semibold))
+                                            .font(.pro(11, .semibold))
                                         Spacer(minLength: 0)
                                     }
                                     .foregroundStyle(style == item ? Color.white : Palette.textSecondary)
@@ -1056,7 +1056,7 @@ struct ChartSettingsSheet: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text(L10n.t("CONFRONTA", "COMPARE"))
-                            .font(.system(size: 9.5, weight: .bold))
+                            .font(.pro(9.5, .bold))
                             .tracking(1.1)
                             .foregroundStyle(Palette.textTertiary)
                         Button {
@@ -1095,7 +1095,7 @@ struct ChartSettingsSheet: View {
     private func toggleRow(_ title: String, _ binding: Binding<Bool>) -> some View {
         Toggle(isOn: binding) {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.text)
         }
         .tint(Palette.accent)
@@ -1105,10 +1105,10 @@ struct ChartSettingsSheet: View {
     private func compareRow(_ title: String, selected: Bool) -> some View {
         HStack(spacing: 8) {
             Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                .font(.system(size: 13))
+                .font(.pro(13, .regular))
                 .foregroundStyle(selected ? Palette.accentBright : Palette.textTertiary)
             Text(title)
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.pro(11.5, .medium))
                 .foregroundStyle(Palette.textSecondary)
                 .lineLimit(1)
             Spacer(minLength: 0)

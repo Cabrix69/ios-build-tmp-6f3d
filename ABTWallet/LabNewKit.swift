@@ -229,13 +229,13 @@ struct LabInlineField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.pro(10, .semibold))
                 .foregroundStyle(Palette.textTertiary)
             TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(Palette.textTertiary))
                 .keyboardType(keyboard)
                 .textInputAutocapitalization(keyboard == .default ? .sentences : .never)
                 .autocorrectionDisabled()
-                .font(.system(size: 14, weight: .medium))
+                .font(.pro(14, .medium))
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
@@ -253,7 +253,7 @@ struct LabRemoveButton: View {
             Haptics.tap()
         } label: {
             Image(systemName: "trash")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.pro(11, .semibold))
                 .foregroundStyle(Palette.negative)
                 .padding(7)
                 .background(Palette.negative.opacity(0.12), in: Circle())
@@ -265,7 +265,7 @@ struct LabRemoveButton: View {
 struct LabBuiltInChip: View {
     var body: some View {
         Text("LOCALE")
-            .font(.system(size: 8, weight: .bold))
+            .font(.pro(8, .bold))
             .tracking(0.6)
             .foregroundStyle(Palette.positive)
             .padding(.horizontal, 6)

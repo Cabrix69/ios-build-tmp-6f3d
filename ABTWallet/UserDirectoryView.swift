@@ -8,7 +8,7 @@ struct OwnerTagBadge: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: 9, weight: .heavy))
+            .font(.pro(9, .heavy))
             .tracking(0.8)
             .foregroundStyle(color)
             .padding(.horizontal, 7)
@@ -42,7 +42,7 @@ struct DirectoryAccount: Identifiable, Hashable {
     }
 
     var subtitle: String {
-        if email.isEmpty { return isYou ? "Tu" : "ABT Wallet" }
+        if email.isEmpty { return isYou ? "Tu" : "ABT Vault" }
         return isYou ? "Tu · " + email : email
     }
 
@@ -112,7 +112,7 @@ struct UserDirectoryView: View {
                     if !store.globalProfiles.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("CLASSIFICA GLOBALE")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                                 .tracking(1.2)
                                 .foregroundStyle(Palette.textTertiary)
                             VStack(spacing: 0) {
@@ -131,10 +131,10 @@ struct UserDirectoryView: View {
                     if results.isEmpty {
                         VStack(spacing: 8) {
                             Image(systemName: "person.crop.circle.badge.questionmark")
-                                .font(.system(size: 24, weight: .semibold))
+                                .font(.pro(24, .semibold))
                                 .foregroundStyle(Palette.textTertiary)
                             Text("Nessun utente per “\(query)”")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         .frame(maxWidth: .infinity)
@@ -164,16 +164,16 @@ struct UserDirectoryView: View {
     private func globalRow(_ rank: Int, _ profile: GlobalProfile) -> some View {
         HStack(spacing: 10) {
             Text("#\(rank)")
-                .font(.system(size: 11, weight: .bold))
+                .font(.pro(11, .bold))
                 .foregroundStyle(rank == 1 ? Palette.accentBright : Palette.textTertiary)
                 .frame(width: 28, alignment: .leading)
             Text(profile.name)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.pro(13, .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
             Spacer()
             Text(Fmt.fiat(profile.value_usd))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.textSecondary)
                 .monospacedDigit()
         }
@@ -187,13 +187,13 @@ struct UserDirectoryView: View {
                     .fill(account.isYou ? Palette.accentDim : Palette.cardAlt)
                     .frame(width: 38, height: 38)
                 Text(account.initials)
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .font(.pro(15, .bold))
                     .foregroundStyle(account.isYou ? Palette.accentBright : Palette.textSecondary)
             }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(account.username)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
                     if let tag = account.ownerTag {
@@ -204,12 +204,12 @@ struct UserDirectoryView: View {
                     }
                 }
                 Text(account.subtitle)
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .lineLimit(1)
                 if !account.isYou && !store.note(for: account.email).isEmpty {
                     Text(store.note(for: account.email))
-                        .font(.system(size: 9))
+                        .font(.pro(9, .regular))
                         .foregroundStyle(Palette.accentBright)
                         .lineLimit(1)
                 }
@@ -221,7 +221,7 @@ struct UserDirectoryView: View {
                     Haptics.tap()
                 } label: {
                     Image(systemName: store.isFollowing(account.email) ? "star.fill" : "star")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(store.isFollowing(account.email) ? Palette.accentBright : Palette.textTertiary)
                         .frame(width: 26, height: 26)
                 }
@@ -229,11 +229,11 @@ struct UserDirectoryView: View {
             }
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Fmt.fiat(account.portfolioUSD))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                 Text(rank(of: account).map { "#\($0)" } ?? "")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.pro(9, .bold))
                     .foregroundStyle(Palette.textTertiary)
             }
         }

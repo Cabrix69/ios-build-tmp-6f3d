@@ -57,12 +57,12 @@ struct LabLoanView: View {
                 LabNumberField(title: "Tasso annuo %", value: $annualRate)
                 HStack {
                     Text("Durata")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $months, in: 6...120, step: 6)
                         .tint(Palette.accent)
                     Text("\(Int(months)) mesi")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 62)
                 }
@@ -120,23 +120,23 @@ struct LabCompoundView: View {
                 LabNumberField(title: "Versamento mensile", value: $monthly)
                 HStack {
                     Text("Rendimento annuo")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $rate, in: 0...20, step: 0.5)
                         .tint(Palette.accent)
                     Text(String(format: "%.1f%%", rate))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 46)
                 }
                 HStack {
                     Text("Anni")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $years, in: 1...40, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(years))")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 26)
                 }
@@ -150,7 +150,7 @@ struct LabCompoundView: View {
                 }
                 LabBar(ratio: finalValue > 0 ? contributed / finalValue : 0, tint: Palette.textSecondary, height: 7)
                 Text("Il " + String(format: "%.0f%%", finalValue > 0 ? earned / finalValue * 100 : 0) + " del capitale finale è interesse composto.")
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
 
@@ -188,35 +188,35 @@ struct LabRetirementView: View {
             LabBox(title: "Il tuo piano", icon: "figure.walk.motion") {
                 HStack {
                     Text("Età")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $age, in: 18...70, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(age)) anni")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 60)
                 }
                 HStack {
                     Text("Pensionamento")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $retirementAge, in: 50...75, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(retirementAge))")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 30)
                 }
                 LabNumberField(title: "Risparmio mensile", value: $savings)
                 HStack {
                     Text("Rendimento")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $rate, in: 1...12, step: 0.5)
                         .tint(Palette.accent)
                     Text(String(format: "%.1f%%", rate))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 46)
                 }
@@ -296,7 +296,7 @@ struct LabFxConverterView: View {
                     .pickerStyle(.menu)
                     .tint(Palette.accentBright)
                     Image(systemName: "arrow.right")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.textTertiary)
                     Picker("A", selection: $to) {
                         ForEach(codes, id: \.self) { Text($0).tag($0) }
@@ -324,7 +324,7 @@ struct LabFxConverterView: View {
             }
             if let updated = store.fxUpdated {
                 Text("Aggiornati " + Fmt.refreshLabel(updated))
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
         }
@@ -360,7 +360,7 @@ struct LabInvoiceView: View {
         lines.append("IVA " + String(format: "%.0f%%", taxRate) + ": " + Fmt.currency(tax, code: "USD", decimals: 2))
         lines.append("Totale: " + Fmt.currency(total, code: "USD", decimals: 2))
         lines.append("")
-        lines.append("Documento generato da ABT Wallet · " + LabGen.shortHash(client + LabDate.stamp()))
+        lines.append("Documento generato da ABT Vault · " + LabGen.shortHash(client + LabDate.stamp()))
         return lines.joined(separator: "\n")
     }
 
@@ -378,12 +378,12 @@ struct LabInvoiceView: View {
                 }
                 HStack {
                     Text("IVA")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $taxRate, in: 0...30, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(taxRate))%")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 38)
                 }
@@ -395,11 +395,11 @@ struct LabInvoiceView: View {
                     let parts = pair.element.components(separatedBy: "|")
                     HStack {
                         Text(parts.count > 0 ? parts[0] : "")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.text)
                         Spacer()
                         Text(parts.count > 1 ? Fmt.currency(Double(parts[1]) ?? 0, code: "USD", decimals: 2) : "")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                         LabSmallButton(title: "", icon: "trash", tint: Palette.negative) {
                             var copy = items
@@ -422,7 +422,7 @@ struct LabInvoiceView: View {
             }
 
             Text(invoiceText)
-                .font(.system(size: 10, design: .monospaced))
+                .font(.proMono(10, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
@@ -458,12 +458,12 @@ struct LabVATView: View {
                 LabNumberField(title: "Importo", value: $amount)
                 HStack {
                     Text("Aliquota")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $rate, in: 0...30, step: 1)
                         .tint(Palette.accent)
                     Text("\(Int(rate))%")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 38)
                 }
@@ -484,11 +484,11 @@ struct LabVATView: View {
                     } label: {
                         HStack {
                             Text(String(format: "%.0f%%", value))
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(Fmt.currency(amount * value / 100, code: "USD", decimals: 2))
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         .padding(.vertical, 6)
@@ -558,15 +558,15 @@ struct LabDebtsView: View {
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(parts.count > 0 ? parts[0] : "")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(open ? Palette.text : Palette.textTertiary)
                             Text((parts.count > 2 && parts[2] == "1" ? "Mi deve" : "Devo io") + " · " + (parts.count > 4 ? parts[4] : ""))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text(parts.count > 1 ? Fmt.currency(Double(parts[1]) ?? 0, code: "USD", decimals: 2) : "")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.pro(11, .semibold))
                             .foregroundStyle(parts.count > 2 && parts[2] == "1" ? Palette.positive : Palette.negative)
                         if open {
                             LabSmallButton(title: "Salda", icon: "checkmark") {
@@ -606,23 +606,23 @@ struct LabDepositView: View {
                 LabNumberField(title: "Capitale", value: $principal)
                 HStack {
                     Text("Tasso annuo")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $rate, in: 0.1...6, step: 0.1)
                         .tint(Palette.accent)
                     Text(String(format: "%.1f%%", rate))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 44)
                 }
                 HStack {
                     Text("Durata")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $months, in: 3...60, step: 3)
                         .tint(Palette.accent)
                     Text("\(Int(months)) mesi")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 58)
                 }
@@ -660,7 +660,7 @@ struct LabProtectionView: View {
             LabBox(title: "Polizza", icon: "shield.checkerboard") {
                 HStack {
                     Text("Copertura")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $coveragePercent, in: 25...100, step: 5)
                         .tint(Palette.accent)
@@ -668,13 +668,13 @@ struct LabProtectionView: View {
                             Lab.setNumber(value, "coveragePercent")
                         }
                     Text("\(Int(coveragePercent))%")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 40)
                 }
                 HStack {
                     Text("Premio annuo")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Slider(value: $premiumPercent, in: 0.3...4, step: 0.1)
                         .tint(Palette.accent)
@@ -682,7 +682,7 @@ struct LabProtectionView: View {
                             Lab.setNumber(value, "premiumPercent")
                         }
                     Text(String(format: "%.1f%%", premiumPercent))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.pro(11, .bold))
                         .foregroundStyle(Palette.accentBright)
                         .frame(width: 42)
                 }
@@ -752,11 +752,11 @@ struct LabFamilyBudgetView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(pair.element)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(String(format: "%.0f%% · ", share) + Fmt.currency(budget * share / 100, code: "USD", decimals: 2))
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.pro(10, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                             LabSmallButton(title: "", icon: "xmark", tint: Palette.negative) {
                                 members.remove(at: pair.offset)

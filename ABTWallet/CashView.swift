@@ -32,15 +32,15 @@ struct CashForm: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 7) {
                 Text(L10n.t("Importo") + " (\(Fmt.code.uppercased()))")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(Fmt.symbol(for: Fmt.code))
-                        .font(.system(size: 28, weight: .bold))
+                        .font(.pro(28, .bold))
                         .foregroundStyle(Palette.textSecondary)
                     TextField("0.00", text: $amountText)
                         .keyboardType(.decimalPad)
-                        .font(.system(size: 34, weight: .bold))
+                        .font(.pro(34, .bold))
                         .foregroundStyle(Palette.text)
                 }
                 .padding(.horizontal, 14)
@@ -55,7 +55,7 @@ struct CashForm: View {
                         amountText = String(value)
                     } label: {
                         Text(Fmt.symbol(for: Fmt.code) + "\(value)")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.text)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
@@ -67,10 +67,10 @@ struct CashForm: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 Text(L10n.t("Nota (opzionale)"))
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
                 TextField("", text: $note, prompt: Text("es. contanti sul conto").foregroundStyle(Palette.textTertiary))
-                    .font(.system(size: 14))
+                    .font(.pro(14, .regular))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
@@ -94,7 +94,7 @@ struct CashForm: View {
             .opacity(amount > 0 && !(mode == .remove && amount > availableDisplay) ? 1 : 0.45)
 
             Text(L10n.t("Saldo attuale") + ": " + Fmt.fiat(store.cashBalance))
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .frame(maxWidth: .infinity)
         }
@@ -136,16 +136,16 @@ struct AddCashView: View {
     private var selectedCardRow: some View {
         HStack(spacing: 12) {
             Image(systemName: "creditcard.fill")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.pro(16, .semibold))
                 .foregroundStyle(Palette.accentBright)
                 .frame(width: 36, height: 36)
                 .background(Palette.accentDim, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text("Carta selezionata")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(store.savedCardMasked)
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(.proMono(11, .medium))
                     .foregroundStyle(Palette.textTertiary)
             }
             Spacer()
@@ -154,7 +154,7 @@ struct AddCashView: View {
                 Haptics.tap()
             } label: {
                 Text("Cambia o aggiungi")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.pro(11, .semibold))
                     .foregroundStyle(Palette.accentBright)
             }
             .buttonStyle(ABTPressableStyle())
@@ -213,10 +213,10 @@ struct CashTab: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(L10n.t("Disponibilità"))
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textTertiary)
             Text(store.hideBalances ? "••••••" : Fmt.fiat(store.cashTotal))
-                .font(.system(size: 40, weight: .bold))
+                .font(.pro(40, .bold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
@@ -226,7 +226,7 @@ struct CashTab: View {
                 Text("·")
                 Text(L10n.t("Indirizzi") + " " + (store.watchValue.map { store.hideBalances ? "••••" : Fmt.fiat($0) } ?? "—"))
             }
-            .font(.system(size: 11))
+            .font(.pro(11, .regular))
             .foregroundStyle(Palette.textTertiary)
         }
         .padding(.horizontal, 18)
@@ -271,13 +271,13 @@ struct CashTab: View {
 
             if store.cashEntries.isEmpty {
                 Text("Nessun movimento di liquidità registrato.")
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
             } else if visibleEntries.isEmpty {
                 Text("Nessun movimento per “\(query)”.")
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
@@ -285,22 +285,22 @@ struct CashTab: View {
                 ForEach(visibleEntries) { entry in
                     HStack(spacing: 12) {
                         Image(systemName: entry.amount >= 0 ? "arrow.down.left" : "arrow.up.right")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.pro(12, .bold))
                             .foregroundStyle(Palette.text)
                             .frame(width: 34, height: 34)
                             .background(Palette.cardAlt, in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.note.isEmpty ? (entry.amount >= 0 ? "Contanti aggiunti" : "Contanti rimossi") : entry.note)
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.pro(13, .medium))
                                 .foregroundStyle(Palette.text)
                                 .lineLimit(1)
                             Text(Fmt.dateGroup(entry.date) + " · " + Fmt.time(entry.date))
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Text((entry.amount >= 0 ? "+" : "-") + Fmt.fiat(abs(entry.amount)))
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(entry.amount >= 0 ? Palette.positive : Palette.text)
                             .monospacedDigit()
                     }
@@ -331,21 +331,21 @@ struct CashTab: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "link.badge.plus")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.pro(16, .semibold))
                             .foregroundStyle(Palette.accentBright)
                             .frame(width: 38, height: 38)
                             .background(Palette.accentDim, in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Collega un indirizzo")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text("Bitcoin, Ethereum o Solana in sola lettura")
-                                .font(.system(size: 11))
+                                .font(.pro(11, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.pro(11, .bold))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     .padding(14)
@@ -358,26 +358,26 @@ struct CashTab: View {
                     ForEach(store.watchAddresses) { watch in
                         HStack(spacing: 12) {
                             Image(systemName: icon(for: watch.chain))
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.pro(16, .semibold))
                                 .foregroundStyle(Palette.accentBright)
                                 .frame(width: 36, height: 36)
                                 .background(Palette.accentDim, in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(watch.label.isEmpty ? watch.chain.label : watch.label)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Text(Fmt.shortAddress(watch.address, keep: 6))
-                                    .font(.system(size: 10, design: .monospaced))
+                                    .font(.proMono(10, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             Spacer()
                             if let value = watchValue(for: watch) {
                                 Text(store.hideBalances ? "••••" : Fmt.fiat(value))
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.text)
                             } else {
                                 Text("—")
-                                    .font(.system(size: 13))
+                                    .font(.pro(13, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                         }
@@ -392,13 +392,13 @@ struct CashTab: View {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small).tint(Palette.accentBright)
                     Text("Lettura degli indirizzi…")
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 20)
             } else if let error = store.watchError {
                 Text(error)
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .padding(.horizontal, 20)
             }

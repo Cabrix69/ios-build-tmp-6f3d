@@ -103,7 +103,7 @@ struct CacheSettingsView: View {
                             }
                             Spacer()
                             Image(systemName: "internaldrive.fill")
-                                .font(.system(size: 28, weight: .semibold))
+                                .font(.pro(28, .semibold))
                                 .foregroundStyle(Palette.accentBright)
                         }
                         .padding(16)
@@ -128,7 +128,7 @@ struct CacheSettingsView: View {
                         ForEach(["Cache HTTP delle immagini e delle notizie", "File temporanei e PDF esportati", "Ricerche BIN, CAP e città in memoria", "Miniature e dati rigenerabili"], id: \.self) { item in
                             HStack(spacing: 7) {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.pro(9, .bold))
                                     .foregroundStyle(Palette.positive)
                                 Text(item)
                                     .font(.pro(10))

@@ -112,46 +112,46 @@ struct AnnouncementBanner: View {
                         .frame(maxWidth: .infinity)
                         .overlay(
                             Image(systemName: "newspaper.fill")
-                                .font(.system(size: 38))
+                                .font(.pro(38, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         )
 
                     VStack(alignment: .leading, spacing: 7) {
                         HStack(spacing: 6) {
                             Image(systemName: "megaphone.fill")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                             Text("DAL TEAM")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                                 .tracking(1.1)
                             Spacer()
                             if let date = latest.date {
                                 Text(Fmt.dateGroup(date))
-                                    .font(.system(size: 10, weight: .medium))
+                                    .font(.pro(10, .medium))
                             }
                         }
                         .foregroundStyle(Palette.accentBright)
 
                         Text(latest.title)
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.pro(17, .bold))
                             .foregroundStyle(Palette.text)
                             .multilineTextAlignment(.leading)
                             .lineLimit(2)
 
                         Text(latest.body)
-                            .font(.system(size: 12))
+                            .font(.pro(12, .regular))
                             .foregroundStyle(Palette.textSecondary)
                             .multilineTextAlignment(.leading)
                             .lineLimit(3)
 
                         HStack(spacing: 6) {
                             Text("Leggi")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 9, weight: .bold))
+                                .font(.pro(9, .bold))
                             Spacer()
                             if announcements.count > 1 {
                                 Text("+\(announcements.count - 1)")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(.pro(10, .semibold))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                         }
@@ -192,7 +192,7 @@ struct AnnouncementsInboxView: View {
                                 withAnimation(Motion.quick) { store.markAllAnnouncementsRead() }
                                 Haptics.tap()
                             }
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.accentBright)
                         }
                     }
@@ -200,10 +200,10 @@ struct AnnouncementsInboxView: View {
                     if announcements.isEmpty {
                         VStack(spacing: 8) {
                             Image(systemName: "checkmark.circle")
-                                .font(.system(size: 24, weight: .semibold))
+                                .font(.pro(24, .semibold))
                                 .foregroundStyle(Palette.textTertiary)
                             Text("Nessun messaggio da leggere.")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         .frame(maxWidth: .infinity)
@@ -236,33 +236,33 @@ struct AnnouncementDetailCard: View {
                 .frame(maxWidth: .infinity)
                 .overlay(
                     Image(systemName: "newspaper.fill")
-                        .font(.system(size: 38))
+                        .font(.pro(38, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
             HStack(spacing: 6) {
                 Image(systemName: "megaphone.fill")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.pro(10, .bold))
                 Text("DAL TEAM")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.pro(10, .bold))
                     .tracking(1.1)
                 Spacer()
                 if let date = announcement.date {
                     Text(Fmt.dateGroup(date))
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.pro(10, .medium))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
             .foregroundStyle(Palette.accentBright)
 
             Text(announcement.title)
-                .font(.system(size: 18, weight: .bold))
+                .font(.pro(18, .bold))
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(announcement.body)
-                .font(.system(size: 13))
+                .font(.pro(13, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -272,7 +272,7 @@ struct AnnouncementDetailCard: View {
                     onMarkRead()
                 } label: {
                     Label("Segna come letta", systemImage: "checkmark.circle")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.pro(12, .semibold))
                         .foregroundStyle(Palette.accentBright)
                 }
                 .buttonStyle(ABTPressableStyle())
@@ -311,13 +311,13 @@ struct OwnerAnnouncementsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     field(title: "Titolo") {
                         TextField("Titolo della news", text: $title)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.pro(15, .semibold))
                             .foregroundStyle(Palette.text)
                     }
 
                     field(title: "Testo") {
                         TextEditor(text: $message)
-                            .font(.system(size: 14))
+                            .font(.pro(14, .regular))
                             .foregroundStyle(Palette.text)
                             .scrollContentBackground(.hidden)
                             .frame(minHeight: 120)
@@ -325,7 +325,7 @@ struct OwnerAnnouncementsView: View {
 
                     field(title: "Chiave owner del server") {
                         SecureField("chiave segreta", text: $ownerKey)
-                            .font(.system(size: 12, design: .monospaced))
+                            .font(.proMono(12, .regular))
                             .foregroundStyle(Palette.text)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -333,7 +333,7 @@ struct OwnerAnnouncementsView: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Durata del messaggio")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         HStack(spacing: 6) {
                             ForEach([(1, "24 ore"), (3, "3 giorni"), (7, "7 giorni"), (30, "30 giorni"), (0, "Sempre")], id: \.0) { option in
@@ -342,7 +342,7 @@ struct OwnerAnnouncementsView: View {
                                     Haptics.tap()
                                 } label: {
                                     Text(option.1)
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .font(.pro(10, .semibold))
                                         .foregroundStyle(durationDays == option.0 ? Palette.bg : Palette.text)
                                         .padding(.horizontal, 9)
                                         .padding(.vertical, 7)
@@ -352,7 +352,7 @@ struct OwnerAnnouncementsView: View {
                             }
                         }
                         Text("Dopo la scadenza il messaggio sparisce dal server e dagli utenti.")
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
 
@@ -378,26 +378,26 @@ struct OwnerAnnouncementsView: View {
                     Button("Salva solo su questo dispositivo") {
                         publishLocal()
                     }
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.accentBright)
                     .buttonStyle(ABTPressableStyle())
                     .disabled(isPublishing)
 
                     if !store.announcements.isEmpty {
                         Text("Già salvati")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                             .padding(.top, 6)
                         ForEach(store.announcements) { item in
                             HStack(alignment: .top, spacing: 10) {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(item.title)
-                                        .font(.system(size: 13, weight: .semibold))
+                                        .font(.pro(13, .semibold))
                                         .foregroundStyle(Palette.text)
                                         .lineLimit(2)
                                     if let date = item.date {
                                         Text(Fmt.dateGroup(date))
-                                            .font(.system(size: 10))
+                                            .font(.pro(10, .regular))
                                             .foregroundStyle(Palette.textTertiary)
                                     }
                                 }
@@ -427,7 +427,7 @@ struct OwnerAnnouncementsView: View {
     private func field<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
             content()
                 .padding(.horizontal, 14)

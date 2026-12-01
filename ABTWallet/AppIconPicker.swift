@@ -42,7 +42,7 @@ struct AppIconCard: View {
                 }
 
                 Text("Tocca un colore per cambiare l'icona sulla schermata Home. iOS può chiedere conferma con un avviso.")
-                    .font(.system(size: 10))
+                    .font(.pro(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
 
                 Rectangle()
@@ -53,27 +53,27 @@ struct AppIconCard: View {
                 PhotosPicker(selection: $photoItem, matching: .images) {
                     HStack(spacing: 12) {
                         Image(systemName: "photo.badge.plus")
-                            .font(.system(size: 15))
+                            .font(.pro(15, .regular))
                             .foregroundStyle(Palette.accentBright)
                             .frame(width: 24)
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Icona dalla foto")
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.pro(14, .medium))
                                 .foregroundStyle(Palette.text)
                             Text("Scegli un'immagine dalle foto")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.pro(11, .bold))
                             .foregroundStyle(Palette.textTertiary)
                     }
                 }
 
                 if let message = message {
                     Text(message)
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -112,7 +112,7 @@ struct AppIconCard: View {
                             )
                         )
                     Text("ABT")
-                        .font(.system(size: 14, weight: .heavy))
+                        .font(.pro(14, .heavy))
                         .foregroundStyle(.white)
                 }
                 .frame(width: 54, height: 54)
@@ -121,7 +121,7 @@ struct AppIconCard: View {
                         .stroke(selected ? Palette.accentBright : Palette.stroke, lineWidth: selected ? 2 : 1)
                 )
                 Text(option.label)
-                    .font(.system(size: 9, weight: .medium))
+                    .font(.pro(9, .medium))
                     .foregroundStyle(selected ? Palette.text : Palette.textTertiary)
             }
         }

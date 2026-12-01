@@ -200,7 +200,7 @@ struct LimitOrdersView: View {
                                 .keyboardType(.decimalPad)
                                 .foregroundStyle(Palette.text)
                         }
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.pro(14, .medium))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 11)
                         .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -257,16 +257,16 @@ struct LimitOrdersView: View {
                         ForEach(store.limitOrders) { order in
                             HStack(spacing: 10) {
                                 Image(systemName: order.above ? "arrow.up.right" : "arrow.down.right")
-                                    .font(.system(size: 12, weight: .bold))
+                                    .font(.pro(12, .bold))
                                     .foregroundStyle(order.enabled ? Palette.accentBright : Palette.textTertiary)
                                     .frame(width: 26, height: 26)
                                     .background(Palette.cardAlt, in: Circle())
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("\(Fmt.amount(order.amount, decimals: 4)) \(label(order.fromKey)) → \(label(order.toKey))")
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.pro(12, .semibold))
                                         .foregroundStyle(Palette.text)
                                     Text((order.above ? "Sopra " : "Sotto ") + Fmt.price(order.targetPriceUSD) + (order.enabled ? "" : " · eseguito o sospeso"))
-                                        .font(.system(size: 10))
+                                        .font(.pro(10, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                                 Spacer()
@@ -298,11 +298,11 @@ struct LimitOrdersView: View {
     private func pickerLabel(_ text: String) -> some View {
         HStack {
             Text(text)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.pro(14, .semibold))
                 .foregroundStyle(Palette.text)
             Spacer()
             Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 10, weight: .bold))
+                .font(.pro(10, .bold))
                 .foregroundStyle(Palette.textTertiary)
         }
         .padding(.horizontal, 12)
@@ -353,11 +353,11 @@ struct MultiConvertView: View {
                     } label: {
                         HStack {
                             Text(fromKey.isEmpty ? "Da quale asset" : "Da " + label(fromKey))
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Image(systemName: "chevron.up.chevron.down")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         .padding(.horizontal, 12)
@@ -368,11 +368,11 @@ struct MultiConvertView: View {
                     HStack(spacing: 8) {
                         TextField("", text: $amountText, prompt: Text("importo").foregroundStyle(Palette.textTertiary))
                             .keyboardType(.decimalPad)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.pro(15, .semibold))
                             .foregroundStyle(Palette.text)
                         if !fromKey.isEmpty {
                             Text("disp. " + Fmt.amount(store.availableBalance(for: fromKey), decimals: 4))
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }
@@ -381,7 +381,7 @@ struct MultiConvertView: View {
                     .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                     Text("Destinazioni")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.pro(12, .medium))
                         .foregroundStyle(Palette.textSecondary)
 
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) {
@@ -395,7 +395,7 @@ struct MultiConvertView: View {
                                 Haptics.tap()
                             } label: {
                                 Text(option.label)
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.pro(11, .bold))
                                     .foregroundStyle(targets.contains(option.id) ? .white : Palette.text)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 9)
@@ -421,11 +421,11 @@ struct MultiConvertView: View {
                     if !results.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Risultato")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             ForEach(results, id: \.self) { line in
                                 Text(line)
-                                    .font(.system(size: 11))
+                                    .font(.pro(11, .regular))
                                     .foregroundStyle(Palette.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -435,7 +435,7 @@ struct MultiConvertView: View {
                     }
 
                     Text("L'importo viene diviso in parti uguali tra le destinazioni scelte. Se una conversione non è possibile, le altre proseguono.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 20)
@@ -480,10 +480,10 @@ struct RoundUpView: View {
                     )) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Arrotonda ogni pagamento")
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.pro(14, .medium))
                                 .foregroundStyle(Palette.text)
                             Text("La differenza finisce nel salvadanaio")
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                     }
@@ -493,15 +493,15 @@ struct RoundUpView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("NEL SALVADANAIO")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.pro(9, .bold))
                             .tracking(1.2)
                             .foregroundStyle(Palette.textTertiary)
                         Text(Fmt.fiat(store.roundUpJarUSD))
-                            .font(.system(size: 30, weight: .bold))
+                            .font(.pro(30, .bold))
                             .foregroundStyle(Palette.text)
                             .monospacedDigit()
                         Text("Arrotondamento al multiplo di 5 nella valuta scelta")
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -516,7 +516,7 @@ struct RoundUpView: View {
                     .disabled(store.roundUpJarUSD <= 0)
 
                     Text("Esempio: un pagamento di 12,40 € arrotonda a 15 € e mette da parte 2,60 €. Il salvadanaio è interno all'app e non muove denaro reale.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 20)
@@ -538,11 +538,11 @@ struct SlippageView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text("Tolleranza massima")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.textSecondary)
                             Spacer()
                             Text(String(format: "%.2f%%", store.slippagePercent))
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.pro(13, .bold))
                                 .foregroundStyle(Palette.accentBright)
                         }
                         Slider(
@@ -561,7 +561,7 @@ struct SlippageView: View {
                     MetricCell(title: "Importo minimo garantito su 100", value: Fmt.currency(100 * (1 - store.slippagePercent / 100), code: Fmt.code, decimals: 2))
 
                     Text("La tolleranza viene mostrata prima di confermare una conversione: oltre questa differenza l'operazione va ripetuta con un prezzo aggiornato.")
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(14)
@@ -605,11 +605,11 @@ struct AutoRulesView: View {
                         } label: {
                             HStack {
                                 Text(coinID.isEmpty ? "Scegli asset" : store.symbol(for: coinID))
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.pro(14, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Spacer()
                                 Image(systemName: "chevron.up.chevron.down")
-                                    .font(.system(size: 10, weight: .bold))
+                                    .font(.pro(10, .bold))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             .padding(.horizontal, 12)
@@ -626,7 +626,7 @@ struct AutoRulesView: View {
                                 .keyboardType(.decimalPad)
                                 .foregroundStyle(Palette.text)
                         }
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.pro(13, .medium))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 11)
                         .background(Palette.cardAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -638,7 +638,7 @@ struct AutoRulesView: View {
                             Button(Fmt.code.uppercased()) { destination = "fiat:" + Fmt.code.lowercased() }
                         } label: {
                             Text("Verso " + store.conversionLabel(for: destination))
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 12)
@@ -684,14 +684,14 @@ struct AutoRulesView: View {
                         ForEach(store.conversionRules) { rule in
                             HStack(spacing: 10) {
                                 Image(systemName: "bolt.fill")
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.pro(12, .semibold))
                                     .foregroundStyle(rule.enabled ? Palette.accentBright : Palette.textTertiary)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(rule.symbol + " sopra " + Fmt.price(rule.triggerUSD))
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.pro(12, .semibold))
                                         .foregroundStyle(Palette.text)
                                     Text("Converti " + Fmt.fiat(rule.amountUSD) + " in " + store.conversionLabel(for: rule.toKey))
-                                        .font(.system(size: 10))
+                                        .font(.pro(10, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                                 Spacer()
@@ -727,7 +727,7 @@ struct WatchlistShareView: View {
     @EnvironmentObject private var store: AppStore
 
     private var text: String {
-        var lines = ["Watchlist ABT Wallet"]
+        var lines = ["Watchlist ABT Vault"]
         for coin in store.favoriteCoins {
             lines.append("\(coin.symbolUpper) · \(Fmt.price(coin.currentPrice)) · \(Fmt.percent(coin.priceChange24h ?? 0))")
         }
@@ -748,11 +748,11 @@ struct WatchlistShareView: View {
                             HStack(spacing: 10) {
                                 CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 28)
                                 Text(coin.symbolUpper)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Spacer()
                                 Text(Fmt.price(coin.currentPrice))
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.pro(12, .semibold))
                                     .foregroundStyle(Palette.textSecondary)
                                 ChangePill(percent: coin.priceChange24h ?? 0, compact: true)
                             }
@@ -762,7 +762,7 @@ struct WatchlistShareView: View {
 
                         ShareLink(item: text) {
                             Label("Condividi watchlist", systemImage: "square.and.arrow.up")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
@@ -790,25 +790,25 @@ struct EconomicCalendarView: View {
                         HStack(alignment: .top, spacing: 10) {
                             VStack(spacing: 2) {
                                 Text(Fmt.dateGroup(event.date))
-                                    .font(.system(size: 10, weight: .bold))
+                                    .font(.pro(10, .bold))
                                     .foregroundStyle(Palette.text)
                                 Text(Fmt.time(event.date))
-                                    .font(.system(size: 9))
+                                    .font(.pro(9, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             .frame(width: 74, alignment: .leading)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(event.title)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Text(event.detail)
-                                    .font(.system(size: 10))
+                                    .font(.pro(10, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer(minLength: 4)
                             Text(event.impactLabel)
-                                .font(.system(size: 9, weight: .bold))
+                                .font(.pro(9, .bold))
                                 .foregroundStyle(event.impactColor)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 3)
@@ -819,7 +819,7 @@ struct EconomicCalendarView: View {
                     }
 
                     Text("Calendario indicativo dei principali appuntamenti macro. Le date possono variare: verifica sempre le fonti ufficiali.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 20)
@@ -864,16 +864,16 @@ struct NewsSentimentView: View {
                                     .frame(width: 7, height: 7)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(row.item.title)
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.pro(12, .semibold))
                                         .foregroundStyle(Palette.text)
                                         .lineLimit(2)
                                     Text(row.item.source + " · " + row.item.relativeTime)
-                                        .font(.system(size: 9))
+                                        .font(.pro(9, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                                 Spacer(minLength: 4)
                                 Text(NewsSentiment.label(row.score))
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.pro(9, .bold))
                                     .foregroundStyle(NewsSentiment.color(row.score))
                             }
                             .padding(10)
@@ -913,7 +913,7 @@ struct WeeklySummaryView: View {
     }
 
     private var text: String {
-        var lines = ["Riepilogo settimanale ABT Wallet"]
+        var lines = ["Riepilogo settimanale ABT Vault"]
         lines.append("Valore portafoglio: " + Fmt.fiat(store.portfolioValue))
         if let change { lines.append("Variazione: " + Fmt.percent(change)) }
         lines.append("Pagamenti: " + Fmt.currency(weekPayments, code: Fmt.code, decimals: 2))
@@ -940,10 +940,10 @@ struct WeeklySummaryView: View {
                             CoinBadge(symbol: best.symbol, imageURL: best.image, size: 28)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Asset principale")
-                                    .font(.system(size: 10))
+                                    .font(.pro(10, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                                 Text(best.symbol + " · " + Fmt.fiat(store.value(of: best)))
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.text)
                             }
                             Spacer()
@@ -955,11 +955,11 @@ struct WeeklySummaryView: View {
                     if let fear = store.fearGreed {
                         HStack {
                             Text("Sentiment di mercato")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.textSecondary)
                             Spacer()
                             Text("\(fear.value) · " + fear.italianLabel)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(fear.color)
                         }
                         .padding(14)
@@ -968,7 +968,7 @@ struct WeeklySummaryView: View {
 
                     ShareLink(item: text) {
                         Label("Condividi riepilogo", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.pro(14, .semibold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
@@ -1028,11 +1028,11 @@ struct AdvancedAlertsView: View {
                         } label: {
                             HStack {
                                 Text(coinID.isEmpty ? "Scegli asset" : store.symbol(for: coinID))
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.pro(14, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Spacer()
                                 Image(systemName: "chevron.up.chevron.down")
-                                    .font(.system(size: 10, weight: .bold))
+                                    .font(.pro(10, .bold))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             .padding(.horizontal, 12)
@@ -1043,11 +1043,11 @@ struct AdvancedAlertsView: View {
 
                     HStack(spacing: 8) {
                         Text(kind == "gas" ? "gwei" : Fmt.symbol(for: Fmt.code))
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.pro(14, .semibold))
                             .foregroundStyle(Palette.textSecondary)
                         TextField("", text: $thresholdText, prompt: Text("soglia").foregroundStyle(Palette.textTertiary))
                             .keyboardType(.decimalPad)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.pro(15, .semibold))
                             .foregroundStyle(Palette.text)
                     }
                     .padding(.horizontal, 12)
@@ -1077,27 +1077,27 @@ struct AdvancedAlertsView: View {
                         ForEach(store.advancedAlerts) { alert in
                             HStack(spacing: 10) {
                                 Image(systemName: alert.icon)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.pro(12, .semibold))
                                     .foregroundStyle(triggered(alert) ? Palette.negative : Palette.accentBright)
                                     .frame(width: 26, height: 26)
                                     .background(Palette.cardAlt, in: Circle())
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(alert.kindLabel + " · " + alert.symbol)
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.pro(12, .semibold))
                                         .foregroundStyle(Palette.text)
                                     Text((alert.above ? "Sopra " : "Sotto ") + Fmt.compact(alert.threshold))
-                                        .font(.system(size: 10))
+                                        .font(.pro(10, .regular))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                                 Spacer()
                                 Text(triggered(alert) ? "Raggiunto" : "In attesa")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.pro(9, .bold))
                                     .foregroundStyle(triggered(alert) ? Palette.negative : Palette.textTertiary)
                                 Button {
                                     store.removeAdvancedAlert(alert.id)
                                 } label: {
                                     Image(systemName: "trash")
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .font(.pro(10, .semibold))
                                         .foregroundStyle(Palette.textTertiary)
                                 }
                             }
@@ -1143,17 +1143,17 @@ struct PreMarketView: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Movimenti più ampi (24h)")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.text)
                         ForEach(movers) { coin in
                             HStack(spacing: 8) {
                                 CoinBadge(symbol: coin.symbol, imageURL: coin.image, size: 22)
                                 Text(coin.symbolUpper)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.pro(12, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Spacer()
                                 Text(Fmt.price(coin.currentPrice))
-                                    .font(.system(size: 11))
+                                    .font(.pro(11, .regular))
                                     .foregroundStyle(Palette.textSecondary)
                                 ChangePill(percent: coin.priceChange24h ?? 0, compact: true)
                             }
@@ -1163,7 +1163,7 @@ struct PreMarketView: View {
                     .abtCard()
 
                     Text("Le crypto sono scambiabili 24 ore su 24: questo riepilogo aggrega i dati live per aiutarti a preparare la giornata. Non è un consiglio finanziario.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(.horizontal, 20)
@@ -1207,7 +1207,7 @@ struct HoldingsNewsView: View {
                         }
                     )) {
                         Text("Filtro attivo sui possedimenti")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.pro(13, .medium))
                             .foregroundStyle(Palette.text)
                     }
                     .tint(Palette.accent)
@@ -1218,11 +1218,11 @@ struct HoldingsNewsView: View {
                         ForEach(items.prefix(30)) { item in
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(item.title)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.text)
                                     .lineLimit(3)
                                 Text(item.source + " · " + item.relativeTime)
-                                    .font(.system(size: 10))
+                                    .font(.pro(10, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)

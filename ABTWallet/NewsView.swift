@@ -68,15 +68,15 @@ struct NewsTab: View {
                             .fill(Palette.positive)
                             .frame(width: 6, height: 6)
                         Text("LIVE")
-                            .font(.system(size: 9, weight: .heavy))
+                            .font(.pro(9, .heavy))
                             .tracking(1.2)
                             .foregroundStyle(Palette.positive)
                         Text("· aggiornate ogni 60 s")
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     Text("News")
-                        .font(.system(size: 28, weight: .bold))
+                        .font(.pro(28, .bold))
                         .foregroundStyle(Palette.text)
                 }
                 Spacer()
@@ -85,7 +85,7 @@ struct NewsTab: View {
                     Haptics.tap()
                 } label: {
                     Image(systemName: store.newsNotificationsEnabled ? "bell.fill" : "bell.slash")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(store.newsNotificationsEnabled ? Palette.accentBright : Palette.textSecondary)
                         .frame(width: 38, height: 38)
                         .background(Palette.cardAlt, in: Circle())
@@ -97,7 +97,7 @@ struct NewsTab: View {
                     Haptics.tap()
                 } label: {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.pro(14, .semibold))
                         .foregroundStyle(Palette.text)
                         .frame(width: 38, height: 38)
                         .background(Palette.cardAlt, in: Circle())
@@ -108,12 +108,12 @@ struct NewsTab: View {
 
             HStack(spacing: 6) {
                 Text(store.newsNotificationsEnabled ? "Notifiche news attive" : "Notifiche news disattivate")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.pro(10, .medium))
                     .foregroundStyle(store.newsNotificationsEnabled ? Palette.accentBright : Palette.textTertiary)
                 Spacer()
                 if let date = store.newsLastUpdate {
                     Text(Fmt.refreshLabel(date))
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -134,19 +134,19 @@ struct NewsTab: View {
         } else if store.newsItems.isEmpty {
             VStack(spacing: 10) {
                 Image(systemName: "newspaper")
-                    .font(.system(size: 30, weight: .light))
+                    .font(.pro(30, .light))
                     .foregroundStyle(Palette.textTertiary)
                 Text("Nessuna news disponibile")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.text)
                 Text("Controlla la connessione e riprova: le fonti vengono lette direttamente dai loro feed RSS.")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
                     .multilineTextAlignment(.center)
                 Button("Riprova") {
                     Task { await store.refreshNews(force: true, notify: false) }
                 }
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.accentBright)
                 .padding(.top, 4)
             }
@@ -156,10 +156,10 @@ struct NewsTab: View {
         } else if visibleNews.isEmpty {
             VStack(spacing: 8) {
                 Image(systemName: savedOnly ? "bookmark" : "magnifyingglass")
-                    .font(.system(size: 24, weight: .light))
+                    .font(.pro(24, .light))
                     .foregroundStyle(Palette.textTertiary)
                 Text(savedOnly ? "Nessun articolo salvato" : "Nessun risultato per “\(query)”")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Palette.textSecondary)
             }
             .frame(maxWidth: .infinity)
@@ -182,7 +182,7 @@ struct NewsTab: View {
                             Haptics.tap()
                         } label: {
                             Image(systemName: store.isNewsSaved(item.id) ? "bookmark.fill" : "bookmark")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(store.isNewsSaved(item.id) ? Palette.accentBright : Palette.textTertiary)
                                 .frame(width: 32, height: 40)
                         }
@@ -197,7 +197,7 @@ struct NewsTab: View {
     private func filterChip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.pro(11, .semibold))
                 .foregroundStyle(active ? Palette.bg : Palette.textSecondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
@@ -208,7 +208,7 @@ struct NewsTab: View {
 
     private var footer: some View {
         Text("Fonti: CoinDesk, Cointelegraph, Decrypt, Bitcoin Magazine. Le notifiche sono locali: arrivano quando l'app aggiorna i feed, anche in background quando iOS concede tempo (di norma non più di ogni 15 minuti). Per un push istantaneo h24 serve un server.")
-            .font(.system(size: 10))
+            .font(.pro(10, .regular))
             .foregroundStyle(Palette.textTertiary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 26)
@@ -225,30 +225,30 @@ private struct NewsRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     Text(item.source.uppercased())
-                        .font(.system(size: 9, weight: .heavy))
+                        .font(.pro(9, .heavy))
                         .tracking(0.5)
                         .foregroundStyle(Palette.accentBright)
                         .lineLimit(1)
                     Text("·")
-                        .font(.system(size: 9))
+                        .font(.pro(9, .regular))
                         .foregroundStyle(Palette.textTertiary)
                     Text(item.relativeTime)
-                        .font(.system(size: 9, weight: .medium))
+                        .font(.pro(9, .medium))
                         .foregroundStyle(Palette.textTertiary)
                     Spacer(minLength: 2)
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.pro(8, .bold))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 Text(item.title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Palette.text)
                     .multilineTextAlignment(.leading)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                 if !item.summary.isEmpty {
                     Text(item.summary)
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textSecondary)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
@@ -271,13 +271,13 @@ private struct NewsRow: View {
                             .scaledToFill()
                     } else {
                         Image(systemName: "newspaper")
-                            .font(.system(size: 18, weight: .light))
+                            .font(.pro(18, .light))
                             .foregroundStyle(Palette.textTertiary)
                     }
                 }
             } else {
                 Image(systemName: "newspaper")
-                    .font(.system(size: 18, weight: .light))
+                    .font(.pro(18, .light))
                     .foregroundStyle(Palette.textTertiary)
             }
         }

@@ -11,9 +11,21 @@ import Vision
 // MARK: Tipografia
 
 extension Font {
-    /// Sans di prodotto (IBM Plex Sans, variable font inclusa nel bundle).
+    /// Sans di prodotto: Inter, la stessa famiglia usata da Phantom come
+    /// fallback ufficiale. Ogni peso punta al file statico giusto, così i
+    /// caratteri restano identici su tutte le versioni di iOS.
     static func pro(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        return .custom("IBMPlexSans", size: size).weight(weight)
+        let name: String
+        if weight == .bold || weight == .heavy || weight == .black {
+            name = "Inter-Bold"
+        } else if weight == .semibold {
+            name = "Inter-SemiBold"
+        } else if weight == .medium {
+            name = "Inter-Medium"
+        } else {
+            name = "Inter-Regular"
+        }
+        return .custom(name, size: size)
     }
 
     /// Numeri e codici: JetBrains Mono per allineare importi e BIN.
@@ -391,8 +403,8 @@ enum ProPDF {
         let margin: CGFloat = 42
         let format = UIGraphicsPDFRendererFormat()
         format.documentInfo = [
-            kCGPDFContextTitle as String: "ABT Wallet - Estratto conto",
-            kCGPDFContextAuthor as String: "ABT Wallet"
+            kCGPDFContextTitle as String: "ABT Vault - Estratto conto",
+            kCGPDFContextAuthor as String: "ABT Vault"
         ]
         let renderer = UIGraphicsPDFRenderer(
             bounds: CGRect(x: 0, y: 0, width: pageWidth, height: pageHeight),
@@ -479,7 +491,7 @@ enum ProPDF {
                 }
             }
 
-            line("Documento generato localmente da ABT Wallet: nessun dato lascia il dispositivo.",
+            line("Documento generato localmente da ABT Vault: nessun dato lascia il dispositivo.",
                  size: 8, weight: .regular, color: UIColor(white: 0.55, alpha: 1))
         }
 

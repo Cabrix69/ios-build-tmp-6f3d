@@ -20,7 +20,7 @@ struct LabAccountsView: View {
                 LabField(title: "Nome", text: $name, placeholder: "Conto principale, contanti…")
                 HStack {
                     Text("Valuta")
-                        .font(.system(size: 12))
+                        .font(.pro(12, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Picker("Valuta", selection: $currency) {
@@ -63,15 +63,15 @@ struct LabAccountsView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(pair.element.name)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.pro(13, .semibold))
                                     .foregroundStyle(Palette.text)
                                 Text(pair.element.currency + (pair.element.archived ? " · archiviato" : ""))
-                                    .font(.system(size: 9))
+                                    .font(.pro(9, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             Spacer()
                             Text(Fmt.currency(pair.element.balance, code: pair.element.currency, decimals: 2))
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.pro(12, .semibold))
                                 .foregroundStyle(Palette.accentBright)
                             LabRemoveButton { accounts.removeAll { $0.id == pair.element.id } }
                         }
@@ -204,11 +204,11 @@ struct LabConsolidatedBalanceView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(account.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(Fmt.currency(value * LabAccountFX.rate(base, in: rates), code: base, decimals: 2))
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                         }
                         LabBar(ratio: LabMath.ratio(value, totalUSD), height: 4)
@@ -253,7 +253,7 @@ struct LabManualFXView: View {
                 ForEach(Array(rates.enumerated()), id: \.element.id) { pair in
                     HStack {
                         Text(pair.element.code)
-                            .font(.system(size: 12, weight: .bold, design: .monospaced))
+                            .font(.proMono(12, .bold))
                             .foregroundStyle(Palette.text)
                             .frame(width: 44, alignment: .leading)
                         LabNumberField(title: "Unità per USD", value: Binding(
@@ -264,7 +264,7 @@ struct LabManualFXView: View {
                             }
                         ))
                         Text(pair.element.code == "USD" ? "base" : String(format: "1/%.4f", pair.element.unitsPerUSD))
-                            .font(.system(size: 9))
+                            .font(.pro(9, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     .padding(.vertical, 4)
@@ -309,14 +309,14 @@ struct LabCurrencyExposureView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(pair.element.code)
-                                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                .font(.proMono(12, .bold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(Fmt.currency(pair.element.usd, code: "USD", decimals: 2))
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.pro(11, .semibold))
                                 .foregroundStyle(Palette.textSecondary)
                             Text(LabMath.percent(LabMath.ratio(pair.element.usd, total) * 100))
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                                 .foregroundStyle(Palette.accentBright)
                                 .frame(width: 48, alignment: .trailing)
                         }
@@ -358,11 +358,11 @@ struct LabAccountLimitsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(pair.element.name)
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(LabMath.percent(LabMath.ratio(pair.element.spent, pair.element.monthlyLimit) * 100))
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.pro(10, .bold))
                                 .foregroundStyle(pair.element.spent > pair.element.monthlyLimit && pair.element.monthlyLimit > 0 ? Palette.negative : Palette.accentBright)
                         }
                         HStack {
@@ -470,10 +470,10 @@ struct LabAccountArchiveView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.element.name)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.pro(12, .medium))
                                 .foregroundStyle(pair.element.archived ? Palette.textTertiary : Palette.text)
                             Text(Fmt.currency(pair.element.balance, code: pair.element.currency, decimals: 2))
-                                .font(.system(size: 9))
+                                .font(.pro(9, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                         }
                         Spacer()
@@ -483,7 +483,7 @@ struct LabAccountArchiveView: View {
                             Haptics.tap()
                         } label: {
                             Text(pair.element.archived ? "Ripristina" : "Archivia")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.pro(10, .semibold))
                                 .foregroundStyle(pair.element.archived ? Palette.accentBright : Palette.textSecondary)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
@@ -517,11 +517,11 @@ struct LabAccountCardsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(pair.element.name)
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             Spacer()
                             Text(pair.element.cardLast4.isEmpty ? "Nessuna carta" : "•••• " + pair.element.cardLast4)
-                                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                .font(.proMono(10, .medium))
                                 .foregroundStyle(pair.element.cardLast4.isEmpty ? Palette.textTertiary : Palette.accentBright)
                         }
                         LabField(title: "Ultime 4 cifre", text: Binding(
@@ -593,7 +593,7 @@ struct LabMultiCurrencyReportView: View {
             }
 
             Text(report)
-                .font(.system(size: 10, design: .monospaced))
+                .font(.proMono(10, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)

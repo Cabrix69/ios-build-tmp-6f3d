@@ -182,7 +182,7 @@ struct PriceChart: View {
                 .offset(x: p.x - 5, y: p.y - 5)
             if let label = scrubLabel {
                 Text(label(values[index]))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -202,10 +202,10 @@ struct SearchField: View {
     var body: some View {
         HStack(spacing: 9) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.pro(14, .semibold))
                 .foregroundStyle(Palette.textSecondary)
             TextField("", text: $text, prompt: Text(L10n.t(placeholder)).foregroundStyle(Palette.textSecondary))
-                .font(.system(size: 14))
+                .font(.pro(14, .regular))
                 .foregroundStyle(Palette.text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -214,7 +214,7 @@ struct SearchField: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14))
+                        .font(.pro(14, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
                 .buttonStyle(ABTPressableStyle())
@@ -238,15 +238,15 @@ struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 32, weight: .light))
+                .font(.pro(32, .light))
                 .foregroundStyle(Palette.accentBright)
                 .frame(width: 68, height: 68)
                 .background(Palette.accentDim.opacity(0.55), in: Circle())
             Text(L10n.t(title))
-                .font(.system(size: 17, weight: .semibold))
+                .font(.pro(17, .semibold))
                 .foregroundStyle(Palette.text)
             Text(L10n.t(message))
-                .font(.system(size: 13))
+                .font(.pro(13, .regular))
                 .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 300)
@@ -272,10 +272,10 @@ struct MetricCell: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.system(size: 11))
+                .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textTertiary)
             Text(value)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.pro(14, .semibold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
                 .lineLimit(1)

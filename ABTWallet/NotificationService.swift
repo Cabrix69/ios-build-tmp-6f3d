@@ -40,7 +40,7 @@ final class NotificationService: NSObject {
         guard enabled else { return }
         requestPermission()
         let content = UNMutableNotificationContent()
-        content.title = "Riepilogo ABT Wallet"
+        content.title = "Riepilogo ABT Vault"
         content.body = "Apri l'app per vedere l'andamento del portafoglio."
         content.sound = .default
         var components = DateComponents()

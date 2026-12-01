@@ -30,7 +30,7 @@ struct WatchListView: View {
                             HStack(spacing: 8) {
                                 ProgressView().controlSize(.small).tint(Palette.accentBright)
                                 Text("Aggiornamento…")
-                                    .font(.system(size: 11))
+                                    .font(.pro(11, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                             .padding(.vertical, 6)
@@ -81,16 +81,16 @@ struct WatchListView: View {
     private func addressRow(_ watch: WatchAddress) -> some View {
         HStack(spacing: 12) {
             Image(systemName: chainIcon(watch.chain))
-                .font(.system(size: 16, weight: .semibold))
+                .font(.pro(16, .semibold))
                 .foregroundStyle(Palette.accentBright)
                 .frame(width: 38, height: 38)
                 .background(Palette.accentDim, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(watch.label.isEmpty ? watch.chain.label : watch.label)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(Fmt.shortAddress(watch.address, keep: 8))
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(.proMono(10, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
             Spacer()
@@ -99,7 +99,7 @@ struct WatchListView: View {
                 Haptics.tap()
             } label: {
                 Image(systemName: "qrcode")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.accentBright)
             }
             .buttonStyle(ABTPressableStyle())
@@ -108,7 +108,7 @@ struct WatchListView: View {
                 Haptics.tap()
             } label: {
                 Image(systemName: "doc.on.doc")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Palette.textSecondary)
             }
             .buttonStyle(ABTPressableStyle())
@@ -116,7 +116,7 @@ struct WatchListView: View {
                 pendingDelete = watch
             } label: {
                 Image(systemName: "trash")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .semibold))
                     .foregroundStyle(Palette.negative)
             }
             .buttonStyle(ABTPressableStyle())
@@ -128,7 +128,7 @@ struct WatchListView: View {
     private var holdingsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("SALDI LETTI")
-                .font(.system(size: 11, weight: .bold))
+                .font(.pro(11, .bold))
                 .tracking(1.1)
                 .foregroundStyle(Palette.textTertiary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -136,7 +136,7 @@ struct WatchListView: View {
 
             if store.watchHoldings.isEmpty {
                 Text("Nessun saldo trovato negli indirizzi collegati.")
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.vertical, 6)
             } else {
@@ -145,21 +145,21 @@ struct WatchListView: View {
                         CoinBadge(symbol: holding.symbol, imageURL: "", size: 34)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(holding.symbol)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.pro(14, .semibold))
                                 .foregroundStyle(Palette.text)
                             Text(Fmt.amount(holding.amount) + " · " + holding.sourceChain.label)
-                                .font(.system(size: 10))
+                                .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
                                 .lineLimit(1)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(holding.value.map { Fmt.fiat($0) } ?? "prezzo n/d")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.pro(13, .semibold))
                                 .foregroundStyle(Palette.text)
                             if let price = holding.price {
                                 Text(Fmt.price(price))
-                                    .font(.system(size: 10))
+                                    .font(.pro(10, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                         }
@@ -209,10 +209,10 @@ struct AddWatchView: View {
 
                     VStack(alignment: .leading, spacing: 7) {
                         Text("Indirizzo pubblico")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         TextField("", text: $address, prompt: Text(chain.placeholder).foregroundStyle(Palette.textTertiary))
-                            .font(.system(size: 13, design: .monospaced))
+                            .font(.proMono(13, .regular))
                             .foregroundStyle(Palette.text)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -221,16 +221,16 @@ struct AddWatchView: View {
                             .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
                         Text("Incolla l'indirizzo da un explorer. Su Ethereum puoi usare anche un nome ENS (es. vitalik.eth). Nessuna chiave privata viene richiesta.")
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
 
                     VStack(alignment: .leading, spacing: 7) {
                         Text("Etichetta (opzionale)")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.textSecondary)
                         TextField("", text: $label, prompt: Text("es. Wallet principale").foregroundStyle(Palette.textTertiary))
-                            .font(.system(size: 14))
+                            .font(.pro(14, .regular))
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 13)
@@ -255,7 +255,7 @@ struct AddWatchView: View {
                     .opacity(isSaving || address.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
 
                     Text("Il saldo è letto da Blockstream (Bitcoin), Blockscout (Ethereum), RPC pubblici per Polygon, Arbitrum, Base, Optimism e Solana.")
-                        .font(.system(size: 10))
+                        .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)

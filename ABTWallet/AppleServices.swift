@@ -18,7 +18,7 @@ enum AppleCalendarService {
     static func addEvent(title: String, notes: String, date: Date) async -> String {
         do {
             let granted = try await store.requestFullAccessToEvents()
-            guard granted else { return "Accesso al calendario negato. Attivalo in Impostazioni → ABT Wallet." }
+            guard granted else { return "Accesso al calendario negato. Attivalo in Impostazioni → ABT Vault." }
             guard let calendar = store.defaultCalendarForNewEvents else {
                 return "Nessun calendario scrivibile disponibile."
             }
@@ -39,7 +39,7 @@ enum AppleCalendarService {
     static func addReminder(title: String, notes: String, date: Date) async -> String {
         do {
             let granted = try await store.requestFullAccessToReminders()
-            guard granted else { return "Accesso ai promemoria negato. Attivalo in Impostazioni → ABT Wallet." }
+            guard granted else { return "Accesso ai promemoria negato. Attivalo in Impostazioni → ABT Vault." }
             guard let calendar = store.defaultCalendarForNewReminders() else {
                 return "Nessun elenco promemoria disponibile."
             }
@@ -321,7 +321,7 @@ enum AppleSystemShare {
               let data = try? Data(contentsOf: url) else { return false }
         let controller = UIPrintInteractionController.shared
         let info = UIPrintInfo(dictionary: nil)
-        info.jobName = "ABT Wallet · Estratto conto"
+        info.jobName = "ABT Vault · Estratto conto"
         info.outputType = .general
         controller.printInfo = info
         controller.printingItem = data
@@ -362,7 +362,7 @@ struct ABTExportDocument: FileDocument {
 
 struct ABTBalanceIntent: AppIntent {
     static var title: LocalizedStringResource = "Saldo ABT"
-    static var description = IntentDescription("Legge il saldo del portafoglio ABT Wallet.")
+    static var description = IntentDescription("Legge il saldo del portafoglio ABT Vault.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -373,7 +373,7 @@ struct ABTBalanceIntent: AppIntent {
 
 struct ABTPaymentIntent: AppIntent {
     static var title: LocalizedStringResource = "Registra pagamento ABT"
-    static var description = IntentDescription("Registra una spesa nel portafoglio ABT Wallet.")
+    static var description = IntentDescription("Registra una spesa nel portafoglio ABT Vault.")
     static var openAppWhenRun: Bool = true
 
     @Parameter(title: "Importo")

@@ -168,7 +168,7 @@ struct AnalyticsView: View {
 
     private func renderShareCard() {
         let view = PortfolioShareCard(
-            username: store.profile.username.isEmpty ? "ABT Wallet" : "@" + store.profile.username,
+            username: store.profile.username.isEmpty ? "ABT Vault" : "@" + store.profile.username,
             total: Fmt.fiat(store.portfolioValue),
             change: (store.profit >= 0 ? "+" : "") + Fmt.fiat(store.profit) + " · " + Fmt.percent(store.profitPercent),
             positive: store.profit >= 0,
@@ -191,14 +191,14 @@ struct AnalyticsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Obiettivo di portafoglio")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.pro(15, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()
                 Button(store.goalUSD > 0 ? "Modifica" : "Imposta") {
                     goalText = store.goalUSD > 0 ? String(format: "%.0f", store.goalUSD * store.displayRate) : ""
                     showGoalEditor = true
                 }
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.accentBright)
             }
             if store.goalUSD > 0 {
@@ -206,16 +206,16 @@ struct AnalyticsView: View {
                     .tint(Palette.accent)
                 HStack {
                     Text(Fmt.fiat(store.portfolioValue) + " di " + Fmt.fiat(store.goalUSD))
-                        .font(.system(size: 11))
+                        .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Text(String(format: "%.0f%%", min(100, store.portfolioValue / store.goalUSD * 100)))
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.pro(11, .semibold))
                         .foregroundStyle(Palette.text)
                 }
             } else {
                 Text("Imposta un obiettivo per vedere quanto manca.")
-                    .font(.system(size: 11))
+                    .font(.pro(11, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
         }
@@ -238,10 +238,10 @@ struct AnalyticsView: View {
     private var emptyAllocation: some View {
         VStack(spacing: 8) {
             Image(systemName: "chart.pie")
-                .font(.system(size: 26, weight: .semibold))
+                .font(.pro(26, .semibold))
                 .foregroundStyle(Palette.textTertiary)
             Text("Aggiungi posizioni per vedere l'allocazione.")
-                .font(.system(size: 12))
+                .font(.pro(12, .regular))
                 .foregroundStyle(Palette.textSecondary)
         }
         .frame(maxWidth: .infinity)
@@ -252,7 +252,7 @@ struct AnalyticsView: View {
     private var allocationCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Allocazione per coin")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.pro(15, .semibold))
                 .foregroundStyle(Palette.text)
             Chart(Array(allocation.prefix(8))) { slice in
                 SectorMark(
@@ -268,10 +268,10 @@ struct AnalyticsView: View {
             .chartBackground { _ in
                 VStack(spacing: 2) {
                     Text(store.hideBalances ? "••••" : Fmt.fiat(totalAllocated))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.pro(13, .semibold))
                         .foregroundStyle(Palette.text)
                     Text("totale")
-                        .font(.system(size: 9))
+                        .font(.pro(9, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
             }
@@ -282,11 +282,11 @@ struct AnalyticsView: View {
                         .fill(Palette.accent.opacity(0.85))
                         .frame(width: 7, height: 7)
                     Text(slice.id)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.pro(11, .medium))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Text(totalAllocated > 0 ? String(format: "%.1f%%", slice.value / totalAllocated * 100) : "—")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.pro(11, .semibold))
                         .foregroundStyle(Palette.text)
                         .monospacedDigit()
                 }
@@ -300,22 +300,22 @@ struct AnalyticsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Storico del portafoglio")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.pro(15, .semibold))
                     .foregroundStyle(Palette.text)
                 Spacer()
                 Toggle("BTC", isOn: $compareBTC)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.pro(11, .semibold))
                     .foregroundStyle(Palette.textSecondary)
                     .labelsHidden()
                     .tint(Palette.accent)
                 Text("BTC")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.pro(10, .semibold))
                     .foregroundStyle(Palette.textTertiary)
             }
 
             if historyPoints.isEmpty {
                 Text("Lo storico inizia quando registri la prima posizione: viene salvato un valore al giorno.")
-                    .font(.system(size: 12))
+                    .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.vertical, 18)
             } else {
@@ -334,7 +334,7 @@ struct AnalyticsView: View {
                         AxisValueLabel {
                             if let number = value.as(Double.self) {
                                 Text(String(format: "%+.0f%%", number))
-                                    .font(.system(size: 9))
+                                    .font(.pro(9, .regular))
                                     .foregroundStyle(Palette.textTertiary)
                             }
                         }
@@ -351,7 +351,7 @@ struct AnalyticsView: View {
 
             if !btcSeries.isEmpty {
                 Text("Bitcoin: ultimi 30 giorni, variazione percentuale.")
-                    .font(.system(size: 9))
+                    .font(.pro(9, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }
         }
@@ -362,7 +362,7 @@ struct AnalyticsView: View {
     private var metricsCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Metriche")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.pro(15, .semibold))
                 .foregroundStyle(Palette.text)
 
             metric("Miglior investimento", value: positionLabel(best))
@@ -386,26 +386,26 @@ struct AnalyticsView: View {
     private var realizedCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Plusvalenze realizzate")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.pro(15, .semibold))
                 .foregroundStyle(Palette.text)
             ForEach(store.realizedGains.prefix(8)) { gain in
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(gain.symbol + " · " + gain.method)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.pro(12, .medium))
                             .foregroundStyle(Palette.text)
                         Text(Fmt.amount(gain.amount) + " · " + Fmt.dateGroup(gain.date))
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
                         Text((gain.gainUSD >= 0 ? "+" : "") + Fmt.fiat(gain.gainUSD))
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.pro(12, .semibold))
                             .foregroundStyle(gain.gainUSD >= 0 ? Palette.positive : Palette.negative)
                             .monospacedDigit()
                         Text(Fmt.percent(gain.gainPercent))
-                            .font(.system(size: 10))
+                            .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
                 }
@@ -427,11 +427,11 @@ struct AnalyticsView: View {
     private func metric(_ title: String, value: String) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 12))
+                .font(.pro(12, .regular))
                 .foregroundStyle(Palette.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.pro(12, .semibold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
         }
@@ -459,29 +459,29 @@ struct PortfolioShareCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("ABT Wallet")
-                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                Text("ABT Vault")
+                    .font(.pro(16, .heavy))
                 Spacer()
                 Text("PORTFOLIO")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.pro(9, .bold))
                     .tracking(2)
             }
             Spacer(minLength: 12)
             Text(total)
-                .font(.system(size: 34, weight: .bold))
+                .font(.pro(34, .bold))
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
             Text(change)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.pro(13, .semibold))
                 .foregroundStyle(positive ? Color(hex: 0x35D07F) : Color(hex: 0xFF5E7A))
             Spacer(minLength: 12)
             HStack {
                 Text(username)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.pro(11, .medium))
                 Spacer()
                 Text(date)
-                    .font(.system(size: 9))
+                    .font(.pro(9, .regular))
             }
             .foregroundStyle(.white.opacity(0.75))
         }
