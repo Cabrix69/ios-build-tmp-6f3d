@@ -68,10 +68,10 @@ struct SmokeRouteView: View {
                     // Prova visiva: cornice, sfondo, nome e titolo devono
                     // vedersi nella card del profilo, non solo nello Studio.
                     ProfileStyleStore.shared.apply(ProfileStyle(
-                        frame: AvatarFrame.crown.rawValue,
-                        backdrop: ProfileBackdrop.aurora.rawValue,
-                        nameStyle: NameStyle.gradient.rawValue,
-                        title: ProfileTitle.veteran.rawValue
+                        frame: AvatarFrame.spin.rawValue,
+                        backdrop: ProfileBackdrop.auroraLive.rawValue,
+                        nameStyle: NameStyle.shimmer.rawValue,
+                        title: ProfileTitle.legend.rawValue
                     ))
                 }
         case .server:

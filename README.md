@@ -12,12 +12,16 @@ personalizzabili da Impostazioni → Aspetto.
 
 ## Personalizzazione
 
-Lo **Studio del profilo** raccoglie cornici per l'avatar, sfondi, stili del nome
-(anche animati: cromo, ologramma, fuoco, scintilla) e titoli, compreso un titolo
-liberamente scrivibile. I cosmetici si sbloccano con i traguardi del profilo;
-l'account owner li ha tutti disponibili. Lo stile scelto compare nella home,
-nella card profilo e nel profilo pubblico, e viaggia con il backup dell'account
-sul server. In Impostazioni → Aspetto si scelgono accento, tema e sfondo.
+Lo **Studio del profilo** raccoglie cornici per l'avatar (anche animate: pulsante,
+rotante, cometa, scintille, nebulosa, cyber), sfondi animati (aurora, lava, neon,
+galassia, ologramma e oro vivi), stili del nome (cromo, ologramma, fuoco, scintilla)
+e titoli con badge colorati e animati per rarità: comune, raro, epico, leggendario
+e mitico. I badge di ruolo (OWNER, FONDATORE, ADMIN, CEO, MODERATORE, STAFF,
+PARTNER) possono essere sbloccati solo dall'account owner. Gli altri cosmetici si
+sbloccano con i traguardi del profilo; l'account owner li ha tutti disponibili.
+Lo stile scelto compare nella home, nella card profilo e nel profilo pubblico, e
+viaggia con il backup dell'account sul server. In Impostazioni → Aspetto si
+scelgono accento, tema e sfondo.
 
 ## ABT Lab
 

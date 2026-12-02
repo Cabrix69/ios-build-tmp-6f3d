@@ -85,11 +85,46 @@ enum CosmeticUnlock: String, CaseIterable, Identifiable {
     }
 }
 
+/// Rarita dei cosmetici: decide il colore del badge e se si anima.
+enum CosmeticRarity: String {
+    case common, rare, epic, legendary, mythic, owner
+
+    var label: String {
+        switch self {
+        case .common: return L10n.t("Comune", "Common")
+        case .rare: return L10n.t("Raro", "Rare")
+        case .epic: return L10n.t("Epico", "Epic")
+        case .legendary: return L10n.t("Leggendario", "Legendary")
+        case .mythic: return L10n.t("Mitico", "Mythic")
+        case .owner: return "OWNER"
+        }
+    }
+
+    var colors: [Color] {
+        switch self {
+        case .common: return [Color(hex: 0xC7C7CC), Color(hex: 0x8E8E99)]
+        case .rare: return [Color(hex: 0x5AC8FA), Color(hex: 0x0A84FF)]
+        case .epic: return [Color(hex: 0xBF5AF2), Color(hex: 0xFF6FD8)]
+        case .legendary: return [Color(hex: 0xFFE08A), Color(hex: 0xFFB300), Color(hex: 0xFF9F0A)]
+        case .mythic: return [Color(hex: 0xFF3B30), Color(hex: 0xBF5AF2), Color(hex: 0x5E5CE6)]
+        case .owner: return [Color(hex: 0xFFE08A), Color(hex: 0xFFB300), Color(hex: 0xFF6B00)]
+        }
+    }
+
+    var animated: Bool {
+        switch self {
+        case .legendary, .mythic, .owner: return true
+        case .common, .rare, .epic: return false
+        }
+    }
+}
+
 // MARK: - Cornici dell'avatar
 
 enum AvatarFrame: String, CaseIterable, Identifiable {
     case clean, ring, neon, gold, orbit, glass, flame, pixel, crown
     case halo, aurora, chrome, sapphire, ember, matrix, royal, comic
+    case pulse, spin, comet, sparkle, nebula, cyber
 
     var id: String { rawValue }
 
@@ -112,6 +147,12 @@ enum AvatarFrame: String, CaseIterable, Identifiable {
         case .matrix: return "Matrix"
         case .royal: return L10n.t("Reale", "Royal")
         case .comic: return L10n.t("Fumetto", "Comic")
+        case .pulse: return L10n.t("Pulsante", "Pulse")
+        case .spin: return L10n.t("Rotante", "Spinning")
+        case .comet: return L10n.t("Cometa", "Comet")
+        case .sparkle: return L10n.t("Scintille", "Sparkle")
+        case .nebula: return L10n.t("Nebulosa", "Nebula")
+        case .cyber: return "Cyber"
         }
     }
 
@@ -134,6 +175,21 @@ enum AvatarFrame: String, CaseIterable, Identifiable {
         case .matrix: return .trades10
         case .royal: return .owner
         case .comic: return .friends3
+        case .pulse: return .trades1
+        case .spin: return .trades10
+        case .comet: return .watch3
+        case .sparkle: return .friends3
+        case .nebula: return .vault
+        case .cyber: return .trades10
+        }
+    }
+
+    /// Solo le cornici ad alta rarita si muovono; le griglie di anteprima
+    /// possono disattivarle con `animated: false`.
+    var isAnimated: Bool {
+        switch self {
+        case .pulse, .spin, .comet, .sparkle, .nebula, .cyber: return true
+        default: return false
         }
     }
 }
@@ -153,6 +209,7 @@ private let cosmeticRainbow = LinearGradient(
 struct AvatarFrameRing: View {
     let frame: AvatarFrame
     let size: CGFloat
+    var animated: Bool = true
 
     var body: some View {
         ZStack {
@@ -252,10 +309,98 @@ struct AvatarFrameRing: View {
             case .comic:
                 Circle().strokeBorder(Color.black, lineWidth: 4)
                 Circle().strokeBorder(Color.white, lineWidth: 2).padding(1.5)
+            case .pulse, .spin, .comet, .sparkle, .nebula, .cyber:
+                AnimatedFrameRing(frame: frame, size: size, animated: animated)
             }
         }
         .frame(width: size, height: size)
         .allowsHitTesting(false)
+    }
+}
+
+/// Cornici animate: anello che pulsa, gira, comete, scintille, nebulosa e
+/// scanner cyber. Usano un TimelineView a 24 fps solo quando visibili.
+private struct AnimatedFrameRing: View {
+    let frame: AvatarFrame
+    let size: CGFloat
+    var animated: Bool = true
+
+    var body: some View {
+        if animated {
+            TimelineView(.animation(minimumInterval: 1.0 / 24.0)) { context in
+                ring(time: context.date.timeIntervalSinceReferenceDate)
+            }
+        } else {
+            ring(time: 0)
+        }
+    }
+
+    @ViewBuilder
+    private func ring(time: TimeInterval) -> some View {
+        let breath = (sin(time * 1.6) + 1) / 2
+        switch frame {
+        case .pulse:
+            Circle()
+                .strokeBorder(Palette.accentBright, lineWidth: 3)
+                .shadow(color: Palette.accentBright.opacity(0.35 + 0.55 * breath), radius: 3 + 8 * breath)
+        case .spin:
+            Circle()
+                .strokeBorder(
+                    AngularGradient(
+                        colors: [Palette.accentBright, Color(hex: 0xFF6FD8), Color(hex: 0x5E5CE6), Palette.accentBright],
+                        center: .center
+                    ),
+                    lineWidth: 3.5
+                )
+                .rotationEffect(.degrees(time * 90))
+        case .comet:
+            ZStack {
+                Circle().strokeBorder(Color.white.opacity(0.15), lineWidth: 2)
+                Circle()
+                    .fill(Palette.accentBright)
+                    .frame(width: max(4, size * 0.12), height: max(4, size * 0.12))
+                    .offset(y: -size / 2)
+                    .rotationEffect(.degrees(time * 160))
+                    .shadow(color: Palette.accentBright, radius: 4)
+            }
+        case .sparkle:
+            ZStack {
+                Circle().strokeBorder(Color(hex: 0xFFD166).opacity(0.4), lineWidth: 2)
+                ForEach(0..<4, id: \.self) { index in
+                    Image(systemName: "sparkle")
+                        .font(.system(size: max(5, size * 0.13), weight: .bold))
+                        .foregroundStyle(Color(hex: 0xFFD166))
+                        .opacity(0.25 + 0.75 * ((sin(time * 2.4 + Double(index) * 1.4) + 1) / 2))
+                        .offset(
+                            x: cos(Double(index) * .pi / 2) * size * 0.5,
+                            y: sin(Double(index) * .pi / 2) * size * 0.5
+                        )
+                }
+            }
+        case .nebula:
+            Circle()
+                .strokeBorder(
+                    AngularGradient(
+                        colors: [Color(hex: 0xBF5AF2), Color(hex: 0x0A84FF), Color(hex: 0xFF6FD8), Color(hex: 0xBF5AF2)],
+                        center: .center
+                    ),
+                    lineWidth: 4
+                )
+                .rotationEffect(.degrees(-time * 45))
+                .blur(radius: 1.5)
+                .shadow(color: Color(hex: 0xBF5AF2).opacity(0.5), radius: 6)
+        case .cyber:
+            ZStack {
+                Circle().strokeBorder(Color(hex: 0x35FF7A).opacity(0.3), lineWidth: 2)
+                Circle()
+                    .trim(from: 0, to: 0.25)
+                    .stroke(Color(hex: 0x35FF7A), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(time * 140))
+                    .shadow(color: Color(hex: 0x35FF7A).opacity(0.7), radius: 4)
+            }
+        default:
+            EmptyView()
+        }
     }
 }
 
@@ -264,10 +409,11 @@ struct CosmeticAvatar: View {
     var initials: String
     var size: CGFloat
     var frame: AvatarFrame
+    var animated: Bool = true
 
     var body: some View {
         AvatarView(image: image, initials: initials, size: size)
-            .overlay { AvatarFrameRing(frame: frame, size: size) }
+            .overlay { AvatarFrameRing(frame: frame, size: size, animated: animated) }
     }
 }
 
@@ -276,6 +422,7 @@ struct CosmeticAvatar: View {
 enum ProfileBackdrop: String, CaseIterable, Identifiable {
     case classic, midnight, aurora, sunset, forest, mist, gold, carbon
     case ocean, cherry, neon, royal, hologram, graphite, sand, galaxy, lava, chrome
+    case auroraLive, lavaLive, neonLive, galaxyLive, holoLive, goldLive
 
     var id: String { rawValue }
 
@@ -299,6 +446,12 @@ enum ProfileBackdrop: String, CaseIterable, Identifiable {
         case .galaxy: return L10n.t("Galassia", "Galaxy")
         case .lava: return "Lava"
         case .chrome: return L10n.t("Cromo", "Chrome")
+        case .auroraLive: return L10n.t("Aurora viva", "Living aurora")
+        case .lavaLive: return L10n.t("Lava viva", "Living lava")
+        case .neonLive: return L10n.t("Neon vivo", "Living neon")
+        case .galaxyLive: return L10n.t("Galassia viva", "Living galaxy")
+        case .holoLive: return L10n.t("Ologramma vivo", "Living hologram")
+        case .goldLive: return L10n.t("Oro vivo", "Living gold")
         }
     }
 
@@ -322,6 +475,12 @@ enum ProfileBackdrop: String, CaseIterable, Identifiable {
         case .galaxy: return .trades10
         case .lava: return .trades1
         case .chrome: return .owner
+        case .auroraLive: return .conversions3
+        case .lavaLive: return .trades1
+        case .neonLive: return .conversions3
+        case .galaxyLive: return .trades10
+        case .holoLive: return .vault
+        case .goldLive: return .thousand
         }
     }
 
@@ -345,11 +504,24 @@ enum ProfileBackdrop: String, CaseIterable, Identifiable {
         case .galaxy: return [Color(hex: 0x05010F), Color(hex: 0x3A0CA3), Color(hex: 0xF72585), Color(hex: 0x4CC9F0)]
         case .lava: return [Color(hex: 0x140000), Color(hex: 0xB00020), Color(hex: 0xFF6B00)]
         case .chrome: return [Color(hex: 0x101014), Color(hex: 0xF2F2F7), Color(hex: 0x8E8E99)]
+        case .auroraLive: return [Color(hex: 0x062B3A), Color(hex: 0x35D07F), Color(hex: 0x0A84FF), Color(hex: 0x35D07F)]
+        case .lavaLive: return [Color(hex: 0x140000), Color(hex: 0xB00020), Color(hex: 0xFF6B00), Color(hex: 0xB00020)]
+        case .neonLive: return [Color(hex: 0x0A0014), Color(hex: 0xBF5AF2), Color(hex: 0x35FF7A), Color(hex: 0xBF5AF2)]
+        case .galaxyLive: return [Color(hex: 0x05010F), Color(hex: 0x3A0CA3), Color(hex: 0xF72585), Color(hex: 0x4CC9F0), Color(hex: 0x3A0CA3)]
+        case .holoLive: return [Color(hex: 0xFF6FD8), Color(hex: 0x8FD8FF), Color(hex: 0xC6FF5E), Color(hex: 0xFFD166), Color(hex: 0xFF6FD8)]
+        case .goldLive: return [Color(hex: 0x2A1D05), Color(hex: 0xFFB300), Color(hex: 0xFFE08A), Color(hex: 0xFFB300)]
         }
     }
 
     var gradient: LinearGradient {
         LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    var animated: Bool {
+        switch self {
+        case .auroraLive, .lavaLive, .neonLive, .galaxyLive, .holoLive, .goldLive: return true
+        default: return false
+        }
     }
 }
 
@@ -364,9 +536,27 @@ struct ProfileBackdropFill<S: Shape>: View {
     var scrim: Double = 0.3
 
     var body: some View {
-        ZStack {
+        if backdrop.animated {
+            TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { context in
+                fill(time: context.date.timeIntervalSinceReferenceDate)
+            }
+        } else {
+            fill(time: 0)
+        }
+    }
+
+    private func fill(time: TimeInterval) -> some View {
+        let phase = backdrop.animated ? (sin(time * 0.35) + 1) / 2 : 0.5
+        return ZStack {
             shape.fill(Palette.card)
-            shape.fill(backdrop.gradient)
+            shape.fill(
+                LinearGradient(
+                    colors: backdrop.colors,
+                    startPoint: UnitPoint(x: phase - 0.5, y: 0),
+                    endPoint: UnitPoint(x: phase + 0.5, y: 1)
+                )
+            )
+            .hueRotation(.degrees(backdrop.animated ? sin(time * 0.25) * 20 : 0))
             shape.fill(Palette.card.opacity(scrim))
         }
     }
@@ -558,8 +748,10 @@ private struct AnimatedName: View {
 // MARK: - Titoli del profilo
 
 enum ProfileTitle: String, CaseIterable, Identifiable {
-    case none, investor, collector, thousand, multiMarket, trader, analyst, veteran, owner
-    case founder, whale, legend, diamond, architect, nightowl, alpha, oracle, custom
+    case none, investor, collector, thousand, multiMarket, trader, analyst, veteran
+    case owner, founder, admin, ceo, moderator, staff, partner
+    case whale, legend, diamond, architect, nightowl, alpha, oracle
+    case og, holder, bull, satoshi, verified, custom
 
     var id: String { rawValue }
 
@@ -575,6 +767,11 @@ enum ProfileTitle: String, CaseIterable, Identifiable {
         case .veteran: return L10n.t("VETERANO", "VETERAN")
         case .owner: return "OWNER"
         case .founder: return L10n.t("FONDATORE", "FOUNDER")
+        case .admin: return "ADMIN"
+        case .ceo: return "CEO"
+        case .moderator: return L10n.t("MODERATORE", "MODERATOR")
+        case .staff: return "STAFF"
+        case .partner: return "PARTNER"
         case .whale: return L10n.t("BALENA", "WHALE")
         case .legend: return L10n.t("LEGGENDA", "LEGEND")
         case .diamond: return L10n.t("DIAMANTE", "DIAMOND")
@@ -582,6 +779,11 @@ enum ProfileTitle: String, CaseIterable, Identifiable {
         case .nightowl: return L10n.t("NOTTAMBULO", "NIGHT OWL")
         case .alpha: return "ALPHA"
         case .oracle: return L10n.t("ORACOLO", "ORACLE")
+        case .og: return "OG"
+        case .holder: return "HOLDER"
+        case .bull: return "BULL"
+        case .satoshi: return "SATOSHI"
+        case .verified: return L10n.t("VERIFICATO", "VERIFIED")
         case .custom: return L10n.t("PERSONALIZZATO", "CUSTOM")
         }
     }
@@ -598,6 +800,11 @@ enum ProfileTitle: String, CaseIterable, Identifiable {
         case .veteran: return "shield.lefthalf.filled"
         case .owner: return "crown.fill"
         case .founder: return "building.columns.fill"
+        case .admin: return "person.badge.key.fill"
+        case .ceo: return "briefcase.fill"
+        case .moderator: return "shield.checkered"
+        case .staff: return "person.3.fill"
+        case .partner: return "handshake.fill"
         case .whale: return "water.waves"
         case .legend: return "star.fill"
         case .diamond: return "diamond.fill"
@@ -605,6 +812,11 @@ enum ProfileTitle: String, CaseIterable, Identifiable {
         case .nightowl: return "moon.stars.fill"
         case .alpha: return "bolt.circle.fill"
         case .oracle: return "eye.fill"
+        case .og: return "clock.arrow.circlepath"
+        case .holder: return "archivebox.fill"
+        case .bull: return "arrow.up.right.circle.fill"
+        case .satoshi: return "bitcoinsign.circle.fill"
+        case .verified: return "checkmark.seal.fill"
         case .custom: return "textformat"
         }
     }
@@ -621,6 +833,11 @@ enum ProfileTitle: String, CaseIterable, Identifiable {
         case .veteran: return .trades10
         case .owner: return .owner
         case .founder: return .owner
+        case .admin: return .owner
+        case .ceo: return .owner
+        case .moderator: return .owner
+        case .staff: return .owner
+        case .partner: return .owner
         case .whale: return .thousand
         case .legend: return .trades10
         case .diamond: return .vault
@@ -628,9 +845,29 @@ enum ProfileTitle: String, CaseIterable, Identifiable {
         case .nightowl: return .history7
         case .alpha: return .watch3
         case .oracle: return .friends3
+        case .og: return .history7
+        case .holder: return .assets5
+        case .bull: return .trades1
+        case .satoshi: return .trades10
+        case .verified: return .backup
         case .custom: return .starter
         }
     }
+
+    /// I role badge (owner, fondatore, admin, CEO, staff...) sono riservati
+    /// all'account owner; gli altri seguono la rarita del badge.
+    var rarity: CosmeticRarity {
+        switch self {
+        case .none, .trader, .holder, .custom: return .common
+        case .investor, .collector, .thousand, .analyst, .architect, .nightowl, .bull: return .rare
+        case .multiMarket, .veteran, .diamond, .alpha, .verified: return .epic
+        case .whale, .legend, .oracle: return .legendary
+        case .og, .satoshi: return .mythic
+        case .owner, .founder, .admin, .ceo, .moderator, .staff, .partner: return .owner
+        }
+    }
+
+    var isRoleBadge: Bool { unlock == .owner }
 }
 
 struct ProfileTitleBadge: View {
@@ -644,22 +881,44 @@ struct ProfileTitleBadge: View {
         return title.text
     }
 
+    private var rarity: CosmeticRarity { title.rarity }
+
     var body: some View {
         if title != .none {
-            HStack(spacing: 4) {
-                Image(systemName: title.icon)
-                    .font(.system(size: size - 1, weight: .bold))
-                Text(label)
-                    .font(.system(size: size, weight: .heavy))
-                    .tracking(0.8)
-                    .lineLimit(1)
+            if rarity.animated {
+                TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { context in
+                    badge(time: context.date.timeIntervalSinceReferenceDate)
+                }
+            } else {
+                badge(time: 0)
             }
-            .foregroundStyle(Color(hex: 0xFFD166))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(Color(hex: 0xFFD166).opacity(0.12), in: Capsule())
-            .overlay(Capsule().stroke(Color(hex: 0xFFD166).opacity(0.55), lineWidth: 1))
         }
+    }
+
+    /// Badge colorato per rarita; leggendario, mitico e owner hanno il
+    /// gradiente che scorre e un alone.
+    private func badge(time: TimeInterval) -> some View {
+        let colors = rarity.colors
+        let phase = rarity.animated ? (sin(time * 1.1) + 1) / 2 : 0.5
+        let gradient = LinearGradient(
+            colors: colors,
+            startPoint: UnitPoint(x: phase - 0.6, y: 0),
+            endPoint: UnitPoint(x: phase + 0.6, y: 1)
+        )
+        return HStack(spacing: 4) {
+            Image(systemName: title.icon)
+                .font(.system(size: size - 1, weight: .bold))
+            Text(label)
+                .font(.system(size: size, weight: .heavy))
+                .tracking(0.8)
+                .lineLimit(1)
+        }
+        .foregroundStyle(gradient)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background((colors.first ?? .clear).opacity(0.12), in: Capsule())
+        .overlay(Capsule().stroke(gradient, lineWidth: 1))
+        .shadow(color: rarity.animated ? (colors.first ?? .clear).opacity(0.45) : .clear, radius: 6)
     }
 }
 
@@ -821,7 +1080,13 @@ struct ProfileStudioView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(styleStore.backdrop.gradient)
+        .background {
+            ProfileBackdropFill(
+                backdrop: styleStore.backdrop,
+                shape: RoundedRectangle(cornerRadius: 20, style: .continuous),
+                scrim: 0
+            )
+        }
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -834,7 +1099,7 @@ struct ProfileStudioView: View {
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(AvatarFrame.allCases) { item in
                     tile(title: item.title, unlocked: item.unlock.isUnlocked(store: store, trading: trading), selected: styleStore.frame == item, unlock: item.unlock) {
-                        CosmeticAvatar(image: store.avatar, initials: store.initials, size: 40, frame: item)
+                        CosmeticAvatar(image: store.avatar, initials: store.initials, size: 40, frame: item, animated: false)
                     } action: {
                         select(item)
                     }
