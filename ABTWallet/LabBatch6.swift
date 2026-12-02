@@ -89,7 +89,7 @@ struct LabPublicProfileView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(18)
-            .abtCard()
+            .profileBackdropCard(profileStyle.backdrop)
 
             LabBox(title: "Dettagli", icon: "person.text.rectangle.fill") {
                 LabField(title: "Bio", text: $bio, placeholder: "Due righe su di te")

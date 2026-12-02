@@ -274,16 +274,6 @@ struct SettingsView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12)
-            .background {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Palette.cardAlt)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(profileStyle.backdrop.gradient)
-                            .opacity(0.32)
-                    )
-            }
             Button {
                 showEditProfile = true
             } label: {
@@ -297,7 +287,7 @@ struct SettingsView: View {
             .buttonStyle(ABTPressableStyle())
         }
         .padding(16)
-        .abtCard()
+        .profileBackdropCard(profileStyle.backdrop)
     }
 
     private var securityCard: some View {
@@ -1051,7 +1041,7 @@ struct EditProfileView: View {
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
                     }
 
-                    if tag.isEmpty == false {
+                    if store.profile.isOwner {
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(spacing: 6) {
                                 Text("Tag del profilo")
@@ -1088,6 +1078,18 @@ struct EditProfileView: View {
                             Text("Il tag è visibile a tutti gli utenti del tuo profilo.")
                                 .font(.pro(10, .regular))
                                 .foregroundStyle(Palette.textTertiary)
+                            Toggle(isOn: Binding(
+                                get: { store.showsOwnerTag },
+                                set: { value in
+                                    store.setOwnerTagVisible(value)
+                                    Haptics.tap()
+                                }
+                            )) {
+                                Text("Mostra il tag sul profilo")
+                                    .font(.pro(12, .medium))
+                                    .foregroundStyle(Palette.text)
+                            }
+                            .tint(Palette.accent)
                         }
                     }
 

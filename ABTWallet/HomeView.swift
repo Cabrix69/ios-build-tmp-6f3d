@@ -186,9 +186,7 @@ struct MainTabView: View {
                 .padding(.trailing, 10)
                 .padding(.vertical, 5)
                 .background {
-                    Capsule()
-                        .fill(Palette.card)
-                        .overlay(Capsule().fill(profileStyle.backdrop.gradient).opacity(0.22))
+                    ProfileBackdropFill(backdrop: profileStyle.backdrop, shape: Capsule(), scrim: 0.42)
                 }
                 .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
             }

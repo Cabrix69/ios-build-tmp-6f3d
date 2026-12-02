@@ -8,7 +8,7 @@ enum SpotlightService {
 
     static func index(_ payment: PaymentRecord) {
         let attributes = CSSearchableItemAttributeSet(contentType: .text)
-        attributes.title = "\(payment.symbol) · \(Fmt.currency(payment.amount, code: payment.currency, decimals: 3))"
+        attributes.title = "\(payment.symbol) · \(Fmt.currency(payment.amount, code: payment.currency))"
         attributes.contentDescription = description(for: payment)
         attributes.keywords = ["pagamento", "ABT Vault", payment.symbol, payment.category ?? ""]
         attributes.contentCreationDate = payment.date
@@ -24,7 +24,7 @@ enum SpotlightService {
         guard !payments.isEmpty else { return }
         let items = payments.prefix(100).map { payment -> CSSearchableItem in
             let attributes = CSSearchableItemAttributeSet(contentType: .text)
-            attributes.title = "\(payment.symbol) · \(Fmt.currency(payment.amount, code: payment.currency, decimals: 3))"
+            attributes.title = "\(payment.symbol) · \(Fmt.currency(payment.amount, code: payment.currency))"
             attributes.contentDescription = description(for: payment)
             attributes.keywords = ["pagamento", "ABT Vault", payment.symbol, payment.category ?? ""]
             attributes.contentCreationDate = payment.date

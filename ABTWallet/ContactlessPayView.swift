@@ -120,11 +120,11 @@ struct ContactlessPayView: View {
 
     private var amountText: String {
         guard let enteredAmount else { return "" }
-        return Fmt.currency(enteredAmount, code: paymentCurrency, decimals: 3)
+        return Fmt.currency(enteredAmount, code: paymentCurrency)
     }
 
     private var availableText: String {
-        return Fmt.currency(availableValue, code: paymentCurrency, decimals: 3)
+        return Fmt.currency(availableValue, code: paymentCurrency)
     }
 
     private func spentUSD(_ amount: Double) -> Double {
@@ -432,7 +432,7 @@ struct ContactlessPayView: View {
             }
 
             if amountMode == .asset {
-                Text("≈ " + Fmt.currency(enteredValue, code: paymentCurrency, decimals: 3))
+                Text("≈ " + Fmt.currency(enteredValue, code: paymentCurrency))
                     .font(.pro(12, .semibold))
                     .foregroundStyle(.white.opacity(0.75))
                     .monospacedDigit()

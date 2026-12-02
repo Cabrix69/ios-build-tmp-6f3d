@@ -87,7 +87,7 @@ struct TransactionDetailView: View {
         VStack(spacing: 10) {
             CoinBadge(symbol: payment.symbol, imageURL: payment.image, size: 58)
 
-            Text(Fmt.currency(payment.amount, code: payment.currency, decimals: 3))
+            Text(Fmt.currency(payment.amount, code: payment.currency))
                 .font(.pro(34, .bold))
                 .foregroundStyle(Palette.text)
                 .monospacedDigit()
@@ -120,7 +120,7 @@ struct TransactionDetailView: View {
             divider
             detailRow("Blocco", "#\(blockNumber)", icon: "square.stack.3d.up")
             divider
-            detailRow("Fee di rete", Fmt.currency(fee, code: payment.currency, decimals: 3), icon: "fuelpump")
+            detailRow("Fee di rete", Fmt.currency(fee, code: payment.currency), icon: "fuelpump")
             divider
             detailRow("Carta", "\(payment.symbol) · •••• \(payment.last4)", icon: "creditcard")
             divider

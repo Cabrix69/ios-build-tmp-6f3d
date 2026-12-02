@@ -391,6 +391,8 @@ final class AppStore: ObservableObject {
     // Profilo e contenuti
     @Published var profile: Profile = .empty
     @Published var ownerTag = "OWNER"
+    /// Il tag owner è spento di default: si accende solo da "Modifica profilo".
+    @Published var showsOwnerTag = UserDefaults.standard.bool(forKey: "abt.ownerTag.visible")
     @Published var positions: [Position] = []
     @Published var cashEntries: [CashEntry] = []
     @Published var history: [ValueSnapshot] = []
@@ -706,9 +708,14 @@ final class AppStore: ObservableObject {
 
     /// Tag personalizzato visibile a tutti, riservato all'account del proprietario.
     var displayOwnerTag: String? {
-        guard profile.isOwner else { return nil }
+        guard profile.isOwner, showsOwnerTag else { return nil }
         let trimmed = ownerTag.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "OWNER" : trimmed.uppercased()
+        return trimmed.isEmpty ? nil : trimmed.uppercased()
+    }
+
+    func setOwnerTagVisible(_ visible: Bool) {
+        showsOwnerTag = visible
+        UserDefaults.standard.set(visible, forKey: "abt.ownerTag.visible")
     }
 
     func updateOwnerTag(_ tag: String) {

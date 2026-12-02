@@ -11,6 +11,7 @@ enum SmokeRoute: String, CaseIterable {
     case ai
     case mcp
     case settings
+    case profileCard = "profile-card"
     case server
     case trade
     case tradeChart = "trade-chart"
@@ -61,6 +62,18 @@ struct SmokeRouteView: View {
             NavigationStack { MCPConnectorView() }
         case .settings:
             SettingsView()
+        case .profileCard:
+            SettingsView()
+                .onAppear {
+                    // Prova visiva: cornice, sfondo, nome e titolo devono
+                    // vedersi nella card del profilo, non solo nello Studio.
+                    ProfileStyleStore.shared.apply(ProfileStyle(
+                        frame: AvatarFrame.crown.rawValue,
+                        backdrop: ProfileBackdrop.aurora.rawValue,
+                        nameStyle: NameStyle.gradient.rawValue,
+                        title: ProfileTitle.veteran.rawValue
+                    ))
+                }
         case .server:
             NavigationStack {
                 ServerStatusView()

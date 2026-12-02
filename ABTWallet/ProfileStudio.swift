@@ -353,6 +353,40 @@ enum ProfileBackdrop: String, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - Sfondo del profilo applicato in app
+
+/// Rende lo sfondo scelto nello Studio davvero visibile sulle card del
+/// profilo: gradiente pieno e un velo del colore della card per non perdere
+/// contrasto su testi e icone.
+struct ProfileBackdropFill<S: Shape>: View {
+    let backdrop: ProfileBackdrop
+    let shape: S
+    var scrim: Double = 0.3
+
+    var body: some View {
+        ZStack {
+            shape.fill(Palette.card)
+            shape.fill(backdrop.gradient)
+            shape.fill(Palette.card.opacity(scrim))
+        }
+    }
+}
+
+extension View {
+    func profileBackdropCard(_ backdrop: ProfileBackdrop, radius: CGFloat = 24) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return self
+            .background { ProfileBackdropFill(backdrop: backdrop, shape: shape) }
+            .overlay(shape.strokeBorder(Palette.stroke, lineWidth: 1))
+            .shadow(
+                color: Color.black.opacity(ThemeConfig.isLight ? 0.05 : 0.26),
+                radius: 18,
+                x: 0,
+                y: 10
+            )
+    }
+}
+
 // MARK: - Stili del nome
 
 enum NameStyle: String, CaseIterable, Identifiable {

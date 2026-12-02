@@ -136,7 +136,6 @@ struct TradingDeskView: View {
     @State private var region: TradeRegion? = nil
     @State private var query = ""
     @State private var tick = 0
-    @State private var showDeposit = false
 
     private var universe: [TradeInstrument] {
         var list = TradeUniverse.all
@@ -236,10 +235,6 @@ struct TradingDeskView: View {
             .padding(.bottom, 30)
         }
         .background(Palette.screenGradient.ignoresSafeArea())
-        .sheet(isPresented: $showDeposit) {
-            TradeDepositSheet()
-                .environmentObject(AppStore.shared)
-        }
         .task {
             trading.refreshOpenOrders()
             while !Task.isCancelled {
@@ -283,7 +278,7 @@ struct TradingDeskView: View {
             }
             if trading.needsFunding {
                 Button {
-                    showDeposit = true
+                    TradeDepositPresenter.shared.isPresented = true
                     Haptics.tap()
                 } label: {
                     Label(L10n.t("Aggiungi liquidità con la carta", "Add cash with your card"), systemImage: "creditcard.fill")
@@ -1112,7 +1107,6 @@ struct TradeInstrumentView: View {
 
 struct TradePortfolioView: View {
     @ObservedObject private var trading = TradingStore.shared
-    @State private var showDeposit = false
 
     var body: some View {
         ScrollView {
@@ -1135,7 +1129,7 @@ struct TradePortfolioView: View {
                 .abtCard()
 
                 Button {
-                    showDeposit = true
+                    TradeDepositPresenter.shared.isPresented = true
                     Haptics.tap()
                 } label: {
                     Label(L10n.t("Aggiungi liquidità", "Add cash"), systemImage: "creditcard.fill")
@@ -1187,10 +1181,6 @@ struct TradePortfolioView: View {
             .padding(.bottom, 30)
         }
         .background(Palette.screenGradient.ignoresSafeArea())
-        .sheet(isPresented: $showDeposit) {
-            TradeDepositSheet()
-                .environmentObject(AppStore.shared)
-        }
         .navigationTitle(L10n.t("Portafoglio trading", "Trading portfolio"))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -1579,6 +1569,15 @@ struct TradeExchangesView: View {
 
 /// Liquidità virtuale del conto trading. La carta viene sempre richiesta prima
 /// dell'accredito, anche quando i dati sono già salvati sul dispositivo.
+/// Un solo punto di presentazione per "Aggiungi liquidità": la sheet locale
+/// dentro NavigationStack non si apriva sempre, quindi la presenta RootView.
+@MainActor
+final class TradeDepositPresenter: ObservableObject {
+    static let shared = TradeDepositPresenter()
+    @Published var isPresented = false
+    private init() {}
+}
+
 struct TradeDepositSheet: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
