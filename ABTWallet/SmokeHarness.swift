@@ -17,6 +17,7 @@ enum SmokeRoute: String, CaseIterable {
     case tradeChart = "trade-chart"
     case tradeTicket = "trade-ticket"
     case tradeDeposit = "trade-deposit"
+    case tradeDepositRoot = "trade-deposit-root"
     case profileStudio = "profile-studio"
     case labFunction = "lab-function"
     case labMatrix = "lab-matrix"
@@ -71,7 +72,9 @@ struct SmokeRouteView: View {
                         frame: AvatarFrame.spin.rawValue,
                         backdrop: ProfileBackdrop.auroraLive.rawValue,
                         nameStyle: NameStyle.shimmer.rawValue,
-                        title: ProfileTitle.legend.rawValue
+                        title: ProfileTitle.custom.rawValue,
+                        customTitle: "ABT",
+                        customIcon: "crown.fill"
                     ))
                 }
         case .server:
@@ -94,6 +97,16 @@ struct SmokeRouteView: View {
                 TradeDepositSheet()
             }
             .environmentObject(AppStore.shared)
+        case .tradeDepositRoot:
+            MainTabView()
+                .onAppear {
+                    // Verifica il percorso reale: pulsante → presenter → sheet
+                    // agganciata a MainTabView, come in produzione.
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 600_000_000)
+                        TradeDepositPresenter.shared.isPresented = true
+                    }
+                }
         case .profileStudio:
             NavigationStack {
                 ProfileStudioView()

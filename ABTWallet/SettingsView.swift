@@ -255,11 +255,9 @@ struct SettingsView: View {
                             ProfileTitleBadge(
                                 title: profileStyle.title,
                                 size: 7,
-                                customText: profileStyle.customTitle
+                                customText: profileStyle.customTitle,
+                                customIcon: profileStyle.customIcon
                             )
-                        }
-                        if let tag = store.displayOwnerTag {
-                            OwnerTagBadge(text: tag, color: Color(hex: store.ownerTagColorHex))
                         }
                     }
                     if !store.profile.email.isEmpty {

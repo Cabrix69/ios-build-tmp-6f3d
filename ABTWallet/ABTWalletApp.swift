@@ -29,7 +29,6 @@ struct RootView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var profileStyle = ProfileStyleStore.shared
-    @ObservedObject private var deposit = TradeDepositPresenter.shared
 
     @State private var backgroundedAt: Date?
     @State private var shield = false
@@ -61,10 +60,6 @@ struct RootView: View {
             }
         }
         .preferredColorScheme(ThemeConfig.isLight ? .light : .dark)
-        .sheet(isPresented: $deposit.isPresented) {
-            TradeDepositSheet()
-                .environmentObject(store)
-        }
         .onAppear {
             SubscriptionStore.shared.syncOwner(store.profile)
             Task {

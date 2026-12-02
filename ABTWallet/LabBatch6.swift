@@ -63,7 +63,8 @@ struct LabPublicProfileView: View {
                         ProfileTitleBadge(
                             title: profileStyle.title,
                             size: 7.5,
-                            customText: profileStyle.customTitle
+                            customText: profileStyle.customTitle,
+                            customIcon: profileStyle.customIcon
                         )
                     }
                     if showBadge, let tag = store.displayOwnerTag {

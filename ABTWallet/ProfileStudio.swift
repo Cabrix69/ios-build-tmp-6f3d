@@ -874,6 +874,7 @@ struct ProfileTitleBadge: View {
     let title: ProfileTitle
     var size: CGFloat = 9
     var customText: String? = nil
+    var customIcon: String? = nil
 
     private var label: String {
         let custom = (customText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -882,6 +883,14 @@ struct ProfileTitleBadge: View {
     }
 
     private var rarity: CosmeticRarity { title.rarity }
+
+    private var icon: String {
+        if title == .custom {
+            let chosen = (customIcon ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return chosen.isEmpty ? "textformat" : chosen
+        }
+        return title.icon
+    }
 
     var body: some View {
         if title != .none {
@@ -906,7 +915,7 @@ struct ProfileTitleBadge: View {
             endPoint: UnitPoint(x: phase + 0.6, y: 1)
         )
         return HStack(spacing: 4) {
-            Image(systemName: title.icon)
+            Image(systemName: icon)
                 .font(.system(size: size - 1, weight: .bold))
             Text(label)
                 .font(.system(size: size, weight: .heavy))
@@ -932,6 +941,8 @@ struct ProfileStyle: Codable, Equatable {
     /// Testo libero usato con il titolo PERSONALIZZATO. Opzionale per
     /// continuare a leggere i profili salvati con le versioni precedenti.
     var customTitle: String? = nil
+    /// Icona SF Symbols scelta per il badge PERSONALIZZATO.
+    var customIcon: String? = nil
 }
 
 @MainActor
@@ -950,6 +961,18 @@ final class ProfileStyleStore: ObservableObject {
     var title: ProfileTitle { ProfileTitle(rawValue: style.title) ?? .none }
 
     var customTitle: String { style.customTitle ?? "" }
+    var customIcon: String { style.customIcon ?? "" }
+
+    static let badgeIcons: [String] = [
+        "textformat", "star.fill", "crown.fill", "bolt.fill", "flame.fill", "diamond.fill",
+        "sparkles", "heart.fill", "shield.fill", "moon.stars.fill", "bitcoinsign.circle.fill",
+        "chart.line.uptrend.xyaxis"
+    ]
+
+    func setCustomIcon(_ value: String) {
+        style.customIcon = value
+        persist()
+    }
 
     func setFrame(_ value: AvatarFrame) {
         style.frame = value.rawValue
@@ -999,6 +1022,7 @@ struct ProfileStudioView: View {
 
     private var isOwner: Bool { store.profile.isOwner }
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+    private let iconColumns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 6)
 
     private var unlockedFrames: Int { AvatarFrame.allCases.filter { $0.unlock.isUnlocked(store: store, trading: trading) }.count }
     private var unlockedBackdrops: Int { ProfileBackdrop.allCases.filter { $0.unlock.isUnlocked(store: store, trading: trading) }.count }
@@ -1055,7 +1079,7 @@ struct ProfileStudioView: View {
                         style: styleStore.nameStyle,
                         size: 20
                     )
-                    ProfileTitleBadge(title: styleStore.title, size: 9, customText: styleStore.customTitle)
+                    ProfileTitleBadge(title: styleStore.title, size: 9, customText: styleStore.customTitle, customIcon: styleStore.customIcon)
                     if !store.profile.email.isEmpty {
                         Text(store.profile.email)
                             .font(.pro(9.5, .regular))
@@ -1150,7 +1174,7 @@ struct ProfileStudioView: View {
                                 .foregroundStyle(Palette.textTertiary)
                                 .frame(height: 40)
                         } else {
-                            ProfileTitleBadge(title: item, size: 7.5, customText: styleStore.customTitle)
+                            ProfileTitleBadge(title: item, size: 7.5, customText: styleStore.customTitle, customIcon: styleStore.customIcon)
                                 .frame(height: 40)
                         }
                     } action: {
@@ -1181,6 +1205,37 @@ struct ProfileStudioView: View {
                     styleStore.setCustomTitle(value)
                 }
                 Text(L10n.t("Si applica quando selezioni il titolo PERSONALIZZATO.", "Applies when the CUSTOM title is selected."))
+                    .font(.pro(8.5, .regular))
+                    .foregroundStyle(Palette.textTertiary)
+
+                Text(L10n.t("Icona del badge", "Badge icon"))
+                    .font(.pro(10, .semibold))
+                    .foregroundStyle(Palette.textSecondary)
+                    .padding(.top, 4)
+                LazyVGrid(columns: iconColumns, spacing: 8) {
+                    ForEach(ProfileStyleStore.badgeIcons, id: \.self) { icon in
+                        Button {
+                            styleStore.setCustomIcon(icon)
+                            Haptics.tap()
+                        } label: {
+                            Image(systemName: icon)
+                                .font(.pro(14, .semibold))
+                                .foregroundStyle(styleStore.customIcon == icon ? Palette.accentBright : Palette.textSecondary)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 34)
+                                .background(Palette.card, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .stroke(
+                                            styleStore.customIcon == icon ? Palette.accentBright : Palette.stroke.opacity(0.55),
+                                            lineWidth: styleStore.customIcon == icon ? 1.6 : 1
+                                        )
+                                )
+                        }
+                        .buttonStyle(ABTPressableStyle())
+                    }
+                }
+                Text(L10n.t("L'icona si applica al badge PERSONALIZZATO.", "The icon applies to the CUSTOM badge."))
                     .font(.pro(8.5, .regular))
                     .foregroundStyle(Palette.textTertiary)
             }

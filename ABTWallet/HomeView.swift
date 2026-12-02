@@ -9,6 +9,7 @@ struct CoinRoute: Hashable {
 struct MainTabView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var profileStyle = ProfileStyleStore.shared
+    @ObservedObject private var deposit = TradeDepositPresenter.shared
 
     /// Ricordata anche dopo la chiusura dell'app, così si riapre l'ultima scheda.
     @SceneStorage("abt.main.tab") private var tab = 0
@@ -117,6 +118,9 @@ struct MainTabView: View {
         .sheet(isPresented: $showTools) {
             PortfolioToolsView().environmentObject(store)
         }
+        .sheet(isPresented: $deposit.isPresented) {
+            TradeDepositSheet().environmentObject(store)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .abtOpenNews)) { _ in
             UserDefaults.standard.set(false, forKey: NotificationService.pendingNewsKey)
             tab = 2
@@ -169,7 +173,8 @@ struct MainTabView: View {
                                 ProfileTitleBadge(
                                     title: profileStyle.title,
                                     size: 6.5,
-                                    customText: profileStyle.customTitle
+                                    customText: profileStyle.customTitle,
+                                    customIcon: profileStyle.customIcon
                                 )
                                 .fixedSize()
                             }
