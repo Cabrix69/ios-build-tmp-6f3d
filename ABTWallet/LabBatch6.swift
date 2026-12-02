@@ -32,6 +32,7 @@ struct LabBatch6Section: View {
 
 struct LabPublicProfileView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var profileStyle = ProfileStyleStore.shared
     @State private var bio = Lab.text("publicBio")
     @State private var city = Lab.text("publicCity")
     @State private var link = Lab.text("publicLink")
@@ -51,11 +52,20 @@ struct LabPublicProfileView: View {
     var body: some View {
         LabScreen(title: "Profilo pubblico", subtitle: "Una scheda condivisibile con quello che scegli di mostrare.") {
             VStack(spacing: 12) {
-                AvatarView(image: store.avatar, initials: store.initials, size: 64)
+                CosmeticAvatar(image: store.avatar, initials: store.initials, size: 64, frame: profileStyle.frame)
                 HStack(spacing: 6) {
-                    Text(store.profile.username.isEmpty ? "Utente ABT" : store.profile.username)
-                        .font(.pro(17, .bold))
-                        .foregroundStyle(Palette.text)
+                    StyledName(
+                        text: store.profile.username.isEmpty ? "Utente ABT" : store.profile.username,
+                        style: profileStyle.nameStyle,
+                        size: 17
+                    )
+                    if profileStyle.title != .none {
+                        ProfileTitleBadge(
+                            title: profileStyle.title,
+                            size: 7.5,
+                            customText: profileStyle.customTitle
+                        )
+                    }
                     if showBadge, let tag = store.displayOwnerTag {
                         LabTag(text: tag, color: Color(hex: store.ownerTagColorHex))
                     }

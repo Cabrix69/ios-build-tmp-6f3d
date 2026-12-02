@@ -243,11 +243,21 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 CosmeticAvatar(image: store.avatar, initials: store.initials, size: 52, frame: profileStyle.frame)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(store.profile.username)
-                            .font(.pro(17, .semibold))
-                            .foregroundStyle(Palette.text)
+                VStack(alignment: .leading, spacing: 3) {
+                    StyledName(
+                        text: store.profile.username.isEmpty ? "ABT Vault" : store.profile.username,
+                        style: profileStyle.nameStyle,
+                        size: 17
+                    )
+                    .lineLimit(1)
+                    HStack(spacing: 5) {
+                        if profileStyle.title != .none {
+                            ProfileTitleBadge(
+                                title: profileStyle.title,
+                                size: 7,
+                                customText: profileStyle.customTitle
+                            )
+                        }
                         if let tag = store.displayOwnerTag {
                             OwnerTagBadge(text: tag, color: Color(hex: store.ownerTagColorHex))
                         }
@@ -262,7 +272,17 @@ struct SettingsView: View {
                         .font(.pro(11, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
-                Spacer()
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .background {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Palette.cardAlt)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(profileStyle.backdrop.gradient)
+                            .opacity(0.32)
+                    )
             }
             Button {
                 showEditProfile = true

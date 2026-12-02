@@ -684,6 +684,12 @@ final class ProfileStyleStore: ObservableObject {
         persist()
     }
 
+    /// Applica uno stile arrivato da un backup (file o server).
+    func apply(_ saved: ProfileStyle) {
+        style = saved
+        persist()
+    }
+
     private func persist() {
         LabCodec.save(style, key: "profileStyle")
     }

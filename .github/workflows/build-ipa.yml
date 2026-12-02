@@ -62,8 +62,8 @@ jobs:
           MINOS=$(plutil -extract MinimumOSVersion raw "$APP/Info.plist")
           EXE=$(plutil -extract CFBundleExecutable raw "$APP/Info.plist")
           test "$ID" = "com.abt.wallet"
-          test "$VERSION" = "3.01"
-          test "$BUILD" = "75"
+          test "$VERSION" = "3.02"
+          test "$BUILD" = "76"
           test "$MINOS" = "17.0"
           test -n "$EXE"
           test -f "$APP/$EXE"

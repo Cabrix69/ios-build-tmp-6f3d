@@ -28,6 +28,7 @@ struct ABTWalletApp: App {
 struct RootView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var profileStyle = ProfileStyleStore.shared
 
     @State private var backgroundedAt: Date?
     @State private var shield = false
@@ -69,6 +70,9 @@ struct RootView: View {
         }
         .onChange(of: store.profile.email) { _, _ in
             SubscriptionStore.shared.syncOwner(store.profile)
+        }
+        .onChange(of: profileStyle.style) { _, _ in
+            ServerAccountBackup.shared.scheduleSave(store: store)
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

@@ -157,11 +157,23 @@ struct MainTabView: View {
             } label: {
                 HStack(spacing: 9) {
                     CosmeticAvatar(image: store.avatar, initials: store.initials, size: 32, frame: profileStyle.frame)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(store.profile.username.isEmpty ? "ABT Vault" : store.profile.username)
-                            .font(.pro(14, .semibold))
-                            .foregroundStyle(Palette.text)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 5) {
+                            StyledName(
+                                text: store.profile.username.isEmpty ? "ABT Vault" : store.profile.username,
+                                style: profileStyle.nameStyle,
+                                size: 14
+                            )
                             .lineLimit(1)
+                            if profileStyle.title != .none {
+                                ProfileTitleBadge(
+                                    title: profileStyle.title,
+                                    size: 6.5,
+                                    customText: profileStyle.customTitle
+                                )
+                                .fixedSize()
+                            }
+                        }
                         Text(tabSubtitle)
                             .font(.pro(10, .medium))
                             .foregroundStyle(Palette.textTertiary)
@@ -173,7 +185,11 @@ struct MainTabView: View {
                 .padding(.leading, 4)
                 .padding(.trailing, 10)
                 .padding(.vertical, 5)
-                .background(Palette.card, in: Capsule())
+                .background {
+                    Capsule()
+                        .fill(Palette.card)
+                        .overlay(Capsule().fill(profileStyle.backdrop.gradient).opacity(0.22))
+                }
                 .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
             }
             .buttonStyle(ABTPressableStyle())

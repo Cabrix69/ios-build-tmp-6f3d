@@ -35,6 +35,7 @@ struct BackupPayload: Codable {
     var savedCardLast4: String
     var savedCardHolder: String
     var savedCardExpiry: String
+    var profileStyle: ProfileStyle? = nil
 }
 
 enum BackupError: LocalizedError {
@@ -84,7 +85,8 @@ enum BackupService {
             screenshotNotice: store.screenshotNotice,
             savedCardLast4: store.savedCardLast4,
             savedCardHolder: store.savedCardHolder,
-            savedCardExpiry: store.savedCardExpiry
+            savedCardExpiry: store.savedCardExpiry,
+            profileStyle: ProfileStyleStore.shared.style
         )
     }
 
@@ -172,6 +174,9 @@ enum BackupService {
         store.savedCardLast4 = payload.savedCardLast4
         store.savedCardHolder = payload.savedCardHolder
         store.savedCardExpiry = payload.savedCardExpiry
+        if let profileStyle = payload.profileStyle {
+            ProfileStyleStore.shared.apply(profileStyle)
+        }
         ThemeConfig.apply(accentHex: payload.accentHex, pureBlack: payload.pureBlack, mode: payload.themeMode)
         store.persist()
     }
