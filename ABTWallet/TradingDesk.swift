@@ -1592,6 +1592,11 @@ struct TradeDepositSheet: View {
     private var amount: Double { Self.money(amountText) }
     private var validAmount: Bool { amount >= 10 }
 
+    /// Etichette compatte: "10.000" in italiano sembra dieci euro, "$10K" no.
+    private func presetLabel(_ value: Double) -> String {
+        value >= 1_000 ? "$\(Int(value / 1_000))K" : "$\(Int(value))"
+    }
+
     var body: some View {
         SheetShell(
             title: step == .amount ? "Aggiungi liquidità" : "Richiesta carta",
@@ -1654,7 +1659,7 @@ struct TradeDepositSheet: View {
 
             HStack(spacing: 8) {
                 ForEach([1_000.0, 10_000.0, 50_000.0, 100_000.0], id: \.self) { preset in
-                    TradeChip(title: TradeFmt.num(preset, 0), selected: abs(amount - preset) < 0.5) {
+                    TradeChip(title: presetLabel(preset), selected: abs(amount - preset) < 0.5) {
                         amountText = String(format: "%.0f", preset)
                     }
                 }
