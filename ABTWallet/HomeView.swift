@@ -160,7 +160,7 @@ struct MainTabView: View {
                 openSettings()
             } label: {
                 HStack(spacing: 9) {
-                    CosmeticAvatar(image: store.avatar, initials: store.initials, size: 32, frame: profileStyle.frame)
+                    CosmeticAvatar(image: store.avatar, initials: store.initials, size: 32, frame: profileStyle.frame, glow: profileStyle.glow)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 5) {
                             StyledName(
