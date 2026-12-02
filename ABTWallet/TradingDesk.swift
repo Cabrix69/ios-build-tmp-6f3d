@@ -234,7 +234,6 @@ struct TradingDeskView: View {
             .padding(.top, 6)
             .padding(.bottom, 30)
         }
-        .background(Palette.screenGradient.ignoresSafeArea())
         .task {
             trading.refreshOpenOrders()
             while !Task.isCancelled {

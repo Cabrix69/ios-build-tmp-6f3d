@@ -84,6 +84,7 @@ struct SmokeRouteView: View {
             .environmentObject(AppStore.shared)
         case .trade:
             NavigationStack { TradingDeskView() }
+                .background(Palette.screenGradient.ignoresSafeArea())
         case .tradeChart:
             NavigationStack {
                 TradingChartView(instrument: TradeUniverse.instrument("AAPL") ?? TradeUniverse.all[0])
