@@ -975,21 +975,15 @@ struct EditProfileView: View {
 
     @State private var username = ""
     @State private var email = ""
-    @State private var tag = ""
-    @State private var tagColor: UInt32 = 0xFF3B30
     @State private var pickerItem: PhotosPickerItem?
     @State private var image: UIImage?
     @State private var error: String?
-
-    private var tagColors: [UInt32] {
-        return [0xFF3B30, 0xFFB300, 0x0A84FF, 0x30D158, 0xBF5AF2]
-    }
 
     var body: some View {
         let avatarImage = image ?? store.avatar
         let initials = store.initials
         let avatarFrame = profileStyle.frame
-        return SheetShell(title: "Modifica profilo", subtitle: "Nome, email e tag") {
+        return SheetShell(title: "Modifica profilo", subtitle: "Nome, email e avatar") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
@@ -1039,58 +1033,6 @@ struct EditProfileView: View {
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
                     }
 
-                    if store.profile.isOwner {
-                        VStack(alignment: .leading, spacing: 7) {
-                            HStack(spacing: 6) {
-                                Text("Tag del profilo")
-                                    .font(.pro(12, .medium))
-                                    .foregroundStyle(Palette.textSecondary)
-                                OwnerTagBadge(text: tag.isEmpty ? "OWNER" : tag)
-                            }
-                            TextField("", text: $tag, prompt: Text("OWNER").foregroundStyle(Palette.textTertiary))
-                                .textInputAutocapitalization(.characters)
-                                .autocorrectionDisabled()
-                                .font(.pro(15, .semibold))
-                                .foregroundStyle(Palette.text)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 13)
-                                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(hex: 0xFF3B30), lineWidth: 1))
-                            HStack(spacing: 8) {
-                                ForEach(tagColors, id: \.self) { hex in
-                                    Button {
-                                        store.setOwnerTagColor(hex)
-                                        tagColor = hex
-                                        Haptics.tap()
-                                    } label: {
-                                        Circle()
-                                            .fill(Color(hex: hex))
-                                            .frame(width: 24, height: 24)
-                                            .overlay(
-                                                Circle().stroke(Color.white.opacity(tagColor == hex ? 0.9 : 0.2), lineWidth: tagColor == hex ? 2 : 1)
-                                            )
-                                    }
-                                    .buttonStyle(ABTPressableStyle())
-                                }
-                            }
-                            Text("Il tag è visibile a tutti gli utenti del tuo profilo.")
-                                .font(.pro(10, .regular))
-                                .foregroundStyle(Palette.textTertiary)
-                            Toggle(isOn: Binding(
-                                get: { store.showsOwnerTag },
-                                set: { value in
-                                    store.setOwnerTagVisible(value)
-                                    Haptics.tap()
-                                }
-                            )) {
-                                Text("Mostra il tag sul profilo")
-                                    .font(.pro(12, .medium))
-                                    .foregroundStyle(Palette.text)
-                            }
-                            .tint(Palette.accent)
-                        }
-                    }
-
                     Button {
                         showStudio = true
                         Haptics.tap()
@@ -1135,10 +1077,6 @@ struct EditProfileView: View {
                         }
                         store.updateUsername(name)
                         store.updateEmail(cleanEmail)
-                        if !tag.isEmpty {
-                            store.setOwnerTagColor(tagColor)
-                            store.updateOwnerTag(tag)
-                        }
                         if let image = image {
                             store.saveAvatar(image)
                         }
@@ -1160,8 +1098,6 @@ struct EditProfileView: View {
         .onAppear {
             username = store.profile.username
             email = store.profile.email
-            tag = store.ownerTag
-            tagColor = store.ownerTagColorHex
         }
         .onChange(of: pickerItem) { _, item in
             guard let item = item else { return }
