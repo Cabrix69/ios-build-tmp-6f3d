@@ -29,26 +29,38 @@ enum ThemeConfig {
             endPoint: .bottomTrailing
         )
     }
-    static var screenGradient: LinearGradient {
-        if mode == 2 {
-            return LinearGradient(
-                colors: [Color(hex: 0xFFFFFF), Color(hex: 0xF7F5FF), Color(hex: 0xEFEBFB)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+    /// Gradiente di schermo unico per tutta l'app: include sempre l'alone
+    /// viola in alto, così non ci sono più stacchi netti tra pagine.
+    static var screenGradient: some View {
+        ZStack {
+            if mode == 2 {
+                LinearGradient(
+                    colors: [Color(hex: 0xFFFFFF), Color(hex: 0xF7F5FF), Color(hex: 0xEFEBFB)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            } else if pureBlack {
+                LinearGradient(
+                    colors: [Color(hex: 0x0B0B0D), Color.black, Color.black],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            } else {
+                LinearGradient(
+                    colors: [Color(hex: 0x14141A), Color(hex: 0x0E0E12), Color(hex: 0x0A0A0D)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            if mode != 2 {
+                RadialGradient(
+                    colors: [accent.opacity(0.22), accent.opacity(0)],
+                    center: UnitPoint(x: 0.5, y: -0.06),
+                    startRadius: 0,
+                    endRadius: 540
+                )
+            }
         }
-        if pureBlack {
-            return LinearGradient(
-                colors: [Color(hex: 0x0B0B0D), Color.black, Color.black],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        return LinearGradient(
-            colors: [Color(hex: 0x14141A), Color(hex: 0x0E0E12), Color(hex: 0x0A0A0D)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
     }
 }
 
@@ -76,7 +88,7 @@ enum Palette {
     static let negative = Color(hex: 0xFF6B7A)
 
     static var accentGradient: LinearGradient { ThemeConfig.accentGradient }
-    static var screenGradient: LinearGradient { ThemeConfig.screenGradient }
+    static var screenGradient: some View { ThemeConfig.screenGradient }
 }
 
 extension Color {
@@ -369,14 +381,6 @@ extension View {
         self.background {
             ZStack {
                 Palette.screenGradient
-                if !ThemeConfig.isLight {
-                    RadialGradient(
-                        colors: [Palette.accent.opacity(0.22), Palette.accent.opacity(0)],
-                        center: UnitPoint(x: 0.5, y: -0.06),
-                        startRadius: 0,
-                        endRadius: 540
-                    )
-                }
                 if let image = ThemeConfig.backgroundImage {
                     GeometryReader { proxy in
                         Image(uiImage: image)
@@ -624,7 +628,7 @@ struct SheetShell<Content: View>: View {
 
             content()
         }
-        .background(Palette.bg.ignoresSafeArea())
+        .background(Palette.screenGradient.ignoresSafeArea())
     }
 }
 
