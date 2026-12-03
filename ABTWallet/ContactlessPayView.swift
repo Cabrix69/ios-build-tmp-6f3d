@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import AudioToolbox
 
-/// Pagamento contactless con la stessa sequenza di Apple Pay:
+/// Pagamento contactless ABT Pay:
 /// carta, importo, doppio tocco sul tasto laterale, biometria,
 /// attesa casuale di 1-3 secondi e conferma animata sotto la carta.
 ///
@@ -30,8 +30,6 @@ struct ContactlessPayView: View {
     @State private var tapGeneration = 0
     @State private var checkTrim: CGFloat = 0
     @State private var checkScale: CGFloat = 0.62
-    @State private var applePayAuthorized = false
-    @StateObject private var applePay = ABTApplePayCoordinator()
 
     private enum Stage: Equatable {
         case amount, authorize, processing, done
@@ -231,7 +229,7 @@ struct ContactlessPayView: View {
                             )
                     }
                     .buttonStyle(.plain)
-                    .disabled(!canPay || applePay.isPresenting)
+                    .disabled(!canPay)
                     .padding(.horizontal, 24)
                     .padding(.top, 4)
 
@@ -619,48 +617,8 @@ struct ContactlessPayView: View {
         errorMessage = nil
         authorizedAmount = value
 
-        // Se Apple Pay è configurato e disponibile, il doppio clic del tasto
-        // laterale lo gestisce il pannello di sistema. Altrimenti si usa il
-        // flusso interno, identico nella sequenza ma senza hardware reale.
-        if ABTApplePayConfig.isConfigured && ABTApplePayConfig.canPresent {
-            beginApplePay(value)
-        } else {
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                stage = .authorize
-            }
-        }
-    }
-
-    private func beginApplePay(_ amount: Double) {
-        applePayAuthorized = false
-        applePay.start(
-            amount: amount,
-            currency: paymentCurrency,
-            label: "ABT Vault"
-        ) { [self] in
-            // Registra il pagamento, ma lascia che sia la chiusura del
-            // pannello di sistema a mostrare la conferma: altrimenti la
-            // schermata "Fatto" partirebbe dietro al pannello Apple Pay.
-            let ok = performPayment(amount)
-            applePayAuthorized = ok
-            if !ok {
-                stage = .amount
-                errorMessage = store.lastPaymentError ?? "Pagamento non riuscito. Riprova."
-            }
-            return ok
-        } onFinish: { [self] in
-            let succeeded = applePayAuthorized
-            applePayAuthorized = false
-            guard stage != .done else { return }
-            if succeeded {
-                completePayment()
-            } else if let message = applePay.lastError {
-                stage = .authorize
-                errorMessage = message
-            } else {
-                stage = .amount
-                if errorMessage == nil { errorMessage = "Apple Pay annullato." }
-            }
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+            stage = .authorize
         }
     }
 
@@ -767,7 +725,7 @@ struct ContactlessPayView: View {
     }
 }
 
-// MARK: - Check Apple Pay
+// MARK: - Conferma pagamento
 
 /// Cerchio bianco con spunta nera disegnata progressivamente.
 struct PaymentCheckmark: View {
