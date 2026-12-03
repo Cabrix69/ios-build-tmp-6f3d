@@ -113,7 +113,7 @@ struct ApplePayLabView: View {
                     .foregroundStyle(Palette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 8) {
+                VStack(spacing: 8) {
                     Button {
                         showingOfficialDemo = true
                         Haptics.tap()
@@ -129,13 +129,8 @@ struct ApplePayLabView: View {
                         copyOfficialValues()
                     } label: {
                         Label("Copia valori", systemImage: "doc.on.doc")
-                            .font(.pro(10, .semibold))
-                            .foregroundStyle(Palette.accentBright)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 10)
-                            .background(Palette.accent.opacity(0.12), in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ABTSecondaryButtonStyle())
                 }
 
                 Text("Dopo la chiusura di Safari la pagina web sparisce; il banner e la configurazione restano nell'app.")
