@@ -8,16 +8,14 @@ struct CardBackdrop: View {
     let gradient: LinearGradient
     let backdrop: CardDesign.Backdrop
     let ink: Color
-    var cornerRadius: CGFloat = 26
 
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
             ZStack {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                Rectangle()
                     .fill(gradient)
                 texture(size)
-                    .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             }
         }
     }
@@ -251,7 +249,7 @@ struct CardFrontFace: View {
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(Color.white.opacity(0.20), lineWidth: 1)
+                .strokeBorder(Color.white.opacity(0.20), lineWidth: 1)
         )
     }
 
@@ -478,7 +476,7 @@ struct CardBackFace: View {
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(Color.white.opacity(0.20), lineWidth: 1)
+                .strokeBorder(Color.white.opacity(0.20), lineWidth: 1)
         )
     }
 }

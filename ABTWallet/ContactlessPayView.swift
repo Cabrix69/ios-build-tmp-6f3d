@@ -30,6 +30,7 @@ struct ContactlessPayView: View {
     @State private var tapGeneration = 0
     @State private var checkTrim: CGFloat = 0
     @State private var checkScale: CGFloat = 0.62
+    @StateObject private var applePay = ABTApplePayCoordinator()
 
     private enum Stage: Equatable {
         case amount, authorize, processing, done
@@ -229,7 +230,7 @@ struct ContactlessPayView: View {
                             )
                     }
                     .buttonStyle(.plain)
-                    .disabled(!canPay)
+                    .disabled(!canPay || applePay.isPresenting)
                     .padding(.horizontal, 24)
                     .padding(.top, 4)
 
@@ -244,13 +245,8 @@ struct ContactlessPayView: View {
     }
 
     private var cardThumb: some View {
-        AssetCardFace(card: selectedCard)
+        AssetCardFace(card: selectedCard, cornerRadius: 18)
             .frame(width: 292, height: 184)
-            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
-            )
             .shadow(color: .black.opacity(0.55), radius: 24, y: 16)
             .rotation3DEffect(
                 .degrees(appeared ? 0 : -14),
@@ -621,8 +617,42 @@ struct ContactlessPayView: View {
         Haptics.selection()
         errorMessage = nil
         authorizedAmount = value
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-            stage = .authorize
+
+        // Se Apple Pay è configurato e disponibile, il doppio clic del tasto
+        // laterale lo gestisce il pannello di sistema. Altrimenti si usa il
+        // flusso interno, identico nella sequenza ma senza hardware reale.
+        if ABTApplePayConfig.isConfigured && ABTApplePayConfig.canPresent {
+            beginApplePay(value)
+        } else {
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                stage = .authorize
+            }
+        }
+    }
+
+    private func beginApplePay(_ amount: Double) {
+        applePay.start(
+            amount: amount,
+            currency: paymentCurrency,
+            label: "ABT Vault"
+        ) { [self] in
+            let ok = performPayment(amount)
+            if ok {
+                completePayment()
+            } else {
+                stage = .amount
+                errorMessage = store.lastPaymentError ?? "Pagamento non riuscito. Riprova."
+            }
+            return ok
+        } onFinish: { [self] in
+            guard stage != .done else { return }
+            if let message = applePay.lastError {
+                stage = .authorize
+                errorMessage = message
+            } else {
+                stage = .amount
+                if errorMessage == nil { errorMessage = "Apple Pay annullato." }
+            }
         }
     }
 

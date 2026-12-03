@@ -499,6 +499,7 @@ struct WalletCardsView: View {
 
 struct AssetCardFace: View {
     let card: AssetCard
+    var cornerRadius: CGFloat = 26
     @ObservedObject private var logos = AssetLogoStore.shared
 
     private var design: CardDesign? { card.design }
@@ -527,10 +528,10 @@ struct AssetCardFace: View {
 
             content(theme)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(Color.white.opacity(0.24), lineWidth: 1)
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
         )
         .task { logos.load(card.imageURL) }
     }
