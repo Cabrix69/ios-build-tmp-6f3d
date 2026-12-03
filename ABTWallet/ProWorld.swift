@@ -183,11 +183,11 @@ struct ProScriptsView: View {
     ]
 
     var body: some View {
-        LabScreen(title: "Lingue e scritture", subtitle: "I font multilingua inclusi nell'app: ogni scrittura viene renderizzata sul dispositivo, anche senza rete.") {
+        LabScreen(title: "Lingue e scritture", subtitle: "Ogni scrittura viene renderizzata dal sistema sul dispositivo, anche senza rete.") {
             ForEach(samples) { sample in
                 LabBox(title: sample.native, icon: "textformat") {
                     Text(sample.text)
-                        .font(.custom(sample.font, size: 17))
+                        .font(.system(size: 17))
                         .foregroundStyle(Palette.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -197,7 +197,7 @@ struct ProScriptsView: View {
                 }
             }
             LabBox(title: "Copertura") {
-                Text("Giapponese, coreano, cinese semplificato e tradizionale, arabo e devanagari: circa 50 MB di font inclusi, usati per nomi, esercenti e documenti internazionali.")
+                Text("Giapponese, coreano, cinese semplificato e tradizionale, arabo e devanagari: i glifi arrivano dal sistema iOS, senza appesantire l'app.")
                     .font(.pro(9.5))
                     .foregroundStyle(Palette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

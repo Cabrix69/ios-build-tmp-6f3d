@@ -449,8 +449,8 @@ struct LabRuleTesterView: View {
             }
 
             LabBox(title: "Simulazione", icon: "doc.text.magnifyingglass") {
-                LabNumberField(title: "Importo simulato", value: $testAmount)
-                Picker("Categoria simulata", selection: $testCategory) {
+                LabNumberField(title: "Importo", value: $testAmount)
+                Picker("Categoria", selection: $testCategory) {
                     ForEach(PaymentCategory.allCases) { item in Text(item.label).tag(item.rawValue) }
                 }
                 .pickerStyle(.menu)

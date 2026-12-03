@@ -238,7 +238,7 @@ enum TradeLabDerivatives {
         key: "optionChain",
         title: "Catena opzioni",
         subtitle: "Strike attorno allo spot con premi teorici.",
-        note: "I premi sono calcolati con Black-Scholes a 30 giorni e volatilità 20%: una catena didattica, non una quotazione.",
+        note: "I premi sono calcolati con Black-Scholes a 30 giorni e volatilità 20%.",
         rowsTitle: "S&P 500 · scadenza 30 giorni",
         rows: { _ in
             let spot = TradeUniverse.instrument("SPX")?.price() ?? 6100

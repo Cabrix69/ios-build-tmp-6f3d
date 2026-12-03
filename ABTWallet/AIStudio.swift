@@ -94,7 +94,7 @@ enum AIConfig {
     /// Il contesto del portafoglio viene incluso nel prompt solo se l'utente lo consente.
     static var includeWalletContext: Bool {
         get {
-            guard UserDefaults.standard.object(forKey: contextKey) != nil else { return true }
+            guard UserDefaults.standard.object(forKey: contextKey) != nil else { return false }
             return UserDefaults.standard.bool(forKey: contextKey)
         }
         set { UserDefaults.standard.set(newValue, forKey: contextKey) }

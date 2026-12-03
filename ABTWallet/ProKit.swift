@@ -25,12 +25,12 @@ extension Font {
         } else {
             name = "Inter-Regular"
         }
-        return .custom(name, size: size)
+        return .custom(name, size: size, relativeTo: .body)
     }
 
     /// Numeri e codici: JetBrains Mono per allineare importi e BIN.
     static func proMono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        return .custom("JetBrainsMono-Regular", size: size).weight(weight)
+        return .custom("JetBrainsMono-Regular", size: size, relativeTo: .body).weight(weight)
     }
 }
 

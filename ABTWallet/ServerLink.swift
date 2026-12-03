@@ -29,7 +29,7 @@ enum ServerConfig {
 
     static var isEnabled: Bool {
         get {
-            if UserDefaults.standard.object(forKey: enabledKey) == nil { return true }
+            if UserDefaults.standard.object(forKey: enabledKey) == nil { return false }
             return UserDefaults.standard.bool(forKey: enabledKey)
         }
         set {
@@ -329,10 +329,16 @@ final class ServerAccountBackup {
         guard !email.isEmpty else {
             throw ServerError.rejected(status: 400, message: "Aggiungi un'email al profilo per il backup sul server.")
         }
+        // I dati della carta non lasciano il dispositivo, nemmeno col backup
+        // cloud attivo: sul server restano solo profilo e portafoglio.
+        var payload = BackupService.makePayload(store: store)
+        payload.savedCardLast4 = ""
+        payload.savedCardHolder = ""
+        payload.savedCardExpiry = ""
         try await ABTServerClient.shared.saveAccount(
             email: email,
             token: AccountSyncService.accountToken,
-            payload: BackupService.makePayload(store: store)
+            payload: payload
         )
     }
 

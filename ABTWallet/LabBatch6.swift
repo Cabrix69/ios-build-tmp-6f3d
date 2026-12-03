@@ -220,7 +220,7 @@ struct LabFriendLeaderboardView: View {
     }
 
     var body: some View {
-        LabScreen(title: "Classifica", subtitle: "Confronto locale: i valori degli amici sono simulati in modo stabile dal nome.") {
+        LabScreen(title: "Classifica", subtitle: "Confronto locale: i valori degli amici sono calcolati dal nome.") {
             LabBox(title: "Posizioni", icon: "list.number") {
                 ForEach(Array(entries.enumerated()), id: \.element.id) { pair in
                     HStack(spacing: 10) {

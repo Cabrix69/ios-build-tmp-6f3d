@@ -506,7 +506,7 @@ struct LabEscrowView: View {
                 }
             }
 
-            InlineBanner(kind: .info, message: "Il deposito è simulato in locale: nessun fondo viene inviato a terzi.")
+            InlineBanner(kind: .info, message: "Il deposito viene registrato in locale.")
         }
     }
 
@@ -545,7 +545,7 @@ struct LabTapToPayView: View {
     }
 
     var body: some View {
-        LabScreen(title: "Tap to Pay", subtitle: "Pagamento di prossimità simulato: avvicina il telefono al lettore.") {
+        LabScreen(title: "Tap to Pay", subtitle: "Pagamento di prossimità: avvicina il telefono al lettore.") {
             ZStack {
                 Circle()
                     .stroke(Palette.accent.opacity(0.45), lineWidth: 2)

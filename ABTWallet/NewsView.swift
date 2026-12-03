@@ -24,7 +24,7 @@ struct NewsTab: View {
             VStack(alignment: .leading, spacing: 12) {
                 header
                 if !store.newsItems.isEmpty {
-                    SearchField(text: $query, placeholder: "Cerca nelle news")
+                    SearchField(text: $query, placeholder: L10n.t("Cerca nelle news", "Search news"))
                         .padding(.horizontal, 18)
                     HStack(spacing: 8) {
                         filterChip("Tutte", active: !savedOnly) { savedOnly = false }
@@ -71,7 +71,7 @@ struct NewsTab: View {
                             .font(.pro(9, .heavy))
                             .tracking(1.2)
                             .foregroundStyle(Palette.positive)
-                        Text("· aggiornate ogni 60 s")
+                        Text("· aggiornate ogni 60 s in primo piano")
                             .font(.pro(10, .regular))
                             .foregroundStyle(Palette.textTertiary)
                     }
@@ -136,7 +136,7 @@ struct NewsTab: View {
                 Image(systemName: "newspaper")
                     .font(.pro(30, .light))
                     .foregroundStyle(Palette.textTertiary)
-                Text("Nessuna news disponibile")
+                Text(L10n.t("Nessuna news disponibile", "No news available"))
                     .font(.pro(14, .semibold))
                     .foregroundStyle(Palette.text)
                 Text("Controlla la connessione e riprova: le fonti vengono lette direttamente dai loro feed RSS.")

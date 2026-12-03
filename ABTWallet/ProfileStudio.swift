@@ -1320,6 +1320,33 @@ struct ProfileStudioView: View {
     @ObservedObject private var trading = TradingStore.shared
     @State private var hint: String?
     @State private var customTitle = ""
+    @State private var section: StudioSection = .frame
+
+    private enum StudioSection: String, CaseIterable, Identifiable {
+        case frame, glow, backdrop, name, title
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .frame: return L10n.t("Cornice", "Frame")
+            case .glow: return L10n.t("Alone", "Glow")
+            case .backdrop: return L10n.t("Sfondo", "Backdrop")
+            case .name: return L10n.t("Nome", "Name")
+            case .title: return L10n.t("Titolo", "Title")
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .frame: return "circle.dashed"
+            case .glow: return "sparkles"
+            case .backdrop: return "photo.fill"
+            case .name: return "textformat"
+            case .title: return "rosette"
+            }
+        }
+    }
 
     private var isOwner: Bool { store.profile.isOwner }
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
@@ -1344,11 +1371,14 @@ struct ProfileStudioView: View {
                 if let hint {
                     InlineBanner(kind: .info, message: hint)
                 }
-                frameSection
-                glowSection
-                backdropSection
-                nameSection
-                titleSection
+                sectionPicker
+                switch section {
+                case .frame: frameSection
+                case .glow: glowSection
+                case .backdrop: backdropSection
+                case .name: nameSection
+                case .title: titleSection
+                }
                 achievementsLink
                 Text(L10n.t(
                     "I cosmetici si sbloccano con i traguardi del profilo e restano salvati sul dispositivo.",
@@ -1420,6 +1450,40 @@ struct ProfileStudioView: View {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(Color.white.opacity(0.12), lineWidth: 1)
         )
+    }
+
+    private var sectionPicker: some View {
+        HStack(spacing: 7) {
+            ForEach(StudioSection.allCases) { item in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) { section = item }
+                    Haptics.tap()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: item.icon)
+                            .font(.pro(10, .semibold))
+                        Text(item.title)
+                            .font(.pro(11, .semibold))
+                        if item == .glow {
+                            Text(L10n.t("NUOVO", "NEW"))
+                                .font(.pro(7.5, .heavy))
+                                .tracking(0.5)
+                                .foregroundStyle(Color(hex: 0x0E0E12))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 2)
+                                .background(Palette.positive, in: Capsule())
+                        }
+                    }
+                    .foregroundStyle(section == item ? Color(hex: 0x1B1B1F) : Palette.textSecondary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(section == item ? Palette.accent : Palette.card, in: Capsule())
+                    .overlay(Capsule().stroke(section == item ? Palette.accent.opacity(0) : Palette.stroke, lineWidth: 1))
+                }
+                .buttonStyle(ABTPressableStyle())
+            }
+        }
+        .horizontalScrollCompat()
     }
 
     private var frameSection: some View {

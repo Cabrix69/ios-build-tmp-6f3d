@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var showCurrency = false
     @State private var showAlerts = false
     @State private var showEducation = false
+    @State private var showWhatsNew = false
     @State private var showPrivacy = false
     @State private var showCredits = false
     @State private var showUsers = false
@@ -118,6 +119,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showEducation) {
             InfoView(page: .education)
+        }
+        .sheet(isPresented: $showWhatsNew) {
+            InfoView(page: .whatsNew)
         }
         .sheet(isPresented: $showPrivacy) {
             InfoView(page: .privacy)
@@ -701,6 +705,11 @@ struct SettingsView: View {
             SettingsRow(icon: "square.and.arrow.down", title: "Importa CSV") {
                 showImporter = true
             }
+            Text("CSV e PDF contengono i dati del portafoglio: condividili solo con persone di fiducia.")
+                .font(.pro(9.5, .regular))
+                .foregroundStyle(Palette.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
         }
     }
 
@@ -720,6 +729,14 @@ struct SettingsView: View {
                 .foregroundStyle(Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             Divider().overlay(Palette.stroke)
+            Button {
+                showWhatsNew = true
+            } label: {
+                Text("Novità di questa versione")
+                    .font(.pro(12, .semibold))
+                    .foregroundStyle(Palette.accentBright)
+            }
+            .buttonStyle(ABTPressableStyle())
             Button {
                 showEducation = true
             } label: {

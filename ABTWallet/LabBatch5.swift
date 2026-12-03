@@ -750,7 +750,7 @@ struct LabReplaceCardView: View {
                     }
                 }
             }
-            LabNote(text: "La sostituzione è simulata in locale: nessuna carta fisica viene ordinata, ma i dati della carta vengono rimossi dall'app.")
+            LabNote(text: "La sostituzione avviene in locale: i dati della carta vengono rimossi dall'app.")
         }
     }
 }

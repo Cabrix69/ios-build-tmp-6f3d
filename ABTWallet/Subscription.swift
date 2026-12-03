@@ -48,7 +48,7 @@ enum ABTPlan: String, CaseIterable, Identifiable {
                 "Portafoglio, carte e pagamenti",
                 "\(LabCatalog.freeCount) funzioni ABT Lab",
                 "Cache e spazio",
-                "Dati solo su questo iPhone"
+                "Dati sul dispositivo, backup cloud opzionale"
             ]
         case .pro:
             return [
@@ -181,7 +181,9 @@ struct PlansView: View {
                     ForEach(ABTPlan.allCases) { plan in
                         planCard(plan)
                     }
-                    disclaimer
+                    if message != nil {
+                        disclaimer
+                    }
                 }
                 .padding(16)
             }
@@ -252,9 +254,6 @@ struct PlansView: View {
                         .foregroundStyle(Palette.textSecondary)
                 }
                 Spacer()
-                Text(plan.price)
-                    .font(.pro(12, .semibold))
-                    .foregroundStyle(plan.color)
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -304,13 +303,6 @@ struct PlansView: View {
 
     private var disclaimer: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Come funziona")
-                .font(.pro(11, .semibold))
-                .foregroundStyle(Palette.text)
-            Text("Questa build è distribuita fuori dall'App Store: l'attivazione è locale e non effettua addebiti reali. Con la versione pubblicata su App Store gli stessi piani verranno acquistati tramite StoreKit.")
-                .font(.pro(9.5))
-                .foregroundStyle(Palette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
             if let message {
                 Text(message)
                     .font(.pro(9.5, .semibold))

@@ -246,21 +246,46 @@ struct CardConnectForm: View {
         return groups.joined(separator: " ")
     }
 
+    private var validNumber: Bool {
+        guard (12...19).contains(digits.count) else { return false }
+        var sum = 0
+        for (index, char) in digits.reversed().enumerated() {
+            guard let value = char.wholeNumberValue else { return false }
+            if index % 2 == 1 {
+                let doubled = value * 2
+                sum += doubled > 9 ? doubled - 9 : doubled
+            } else {
+                sum += value
+            }
+        }
+        return sum % 10 == 0
+    }
+
+    private var validExpiry: Bool {
+        let parts = expiry.split(separator: "/")
+        guard parts.count == 2,
+              let month = Int(parts[0]), (1...12).contains(month),
+              let year = Int(parts[1]) else { return false }
+        let components = Calendar.current.dateComponents([.year, .month], from: Date())
+        guard let currentYear = components.year, let currentMonth = components.month else { return false }
+        return (2000 + year) * 12 + month >= currentYear * 12 + currentMonth
+    }
+
     private var canSubmit: Bool {
-        return digits.count >= 12 && !holder.trimmingCharacters(in: .whitespaces).isEmpty && expiry.count >= 4 && cvv.count >= 3
+        return validNumber && validExpiry && !holder.trimmingCharacters(in: .whitespaces).isEmpty && cvv.count >= 3
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             previewCard
 
-            field(title: "Numero carta", placeholder: "0000 0000 0000 0000", text: $number) {
+            field(title: L10n.t("Numero carta", "Card number"), placeholder: "0000 0000 0000 0000", text: $number) {
                 number = formatNumber(number)
             }
             .keyboardType(.numberPad)
 
             HStack(spacing: 10) {
-                field(title: "Scadenza", placeholder: "MM/AA", text: $expiry) {
+                field(title: L10n.t("Scadenza", "Expiry"), placeholder: "MM/AA", text: $expiry) {
                     expiry = formatExpiry(expiry)
                 }
                 .keyboardType(.numberPad)
@@ -270,16 +295,22 @@ struct CardConnectForm: View {
                 .keyboardType(.numberPad)
             }
 
-            field(title: "Intestatario", placeholder: "Nome Cognome", text: $holder) {
+            field(title: L10n.t("Intestatario", "Cardholder"), placeholder: "Nome Cognome", text: $holder) {
                 holder = holder.uppercased()
+            }
+
+            if !number.isEmpty && !validNumber {
+                InlineBanner(kind: .error, message: L10n.t("Numero carta non valido.", "Invalid card number."))
+            } else if !expiry.isEmpty && !validExpiry {
+                InlineBanner(kind: .error, message: L10n.t("Scadenza non valida o già passata.", "Invalid or past expiry date."))
             }
 
             Toggle(isOn: $remember) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Memorizza dati")
+                    Text(L10n.t("Memorizza dati", "Remember details"))
                         .font(.pro(13, .semibold))
                         .foregroundStyle(Palette.text)
-                    Text(remember ? "Al prossimo inserimento trovi la carta già pronta." : "La carta non viene salvata: sparirà alla chiusura dell'app.")
+                    Text(remember ? L10n.t("Al prossimo inserimento trovi la carta già pronta.", "Next time the card will be ready.") : L10n.t("La carta non viene salvata: sparirà alla chiusura dell'app.", "The card is not saved: it disappears when the app closes."))
                         .font(.pro(10, .regular))
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -289,7 +320,7 @@ struct CardConnectForm: View {
             .padding(.vertical, 10)
             .abtCard(radius: 14)
 
-            Button("Collega carta") {
+            Button(L10n.t("Registra carta", "Register card")) {
                 store.saveCard(number: number, holder: holder, expiry: expiry, remember: remember)
                 showConnected = true
                 Haptics.success()
@@ -301,7 +332,7 @@ struct CardConnectForm: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 26)
-        .alert("Carta collegata", isPresented: $showConnected) {
+        .alert(L10n.t("Carta registrata", "Card registered"), isPresented: $showConnected) {
             Button("Aggiungi soldi") {
                 onConnected()
             }

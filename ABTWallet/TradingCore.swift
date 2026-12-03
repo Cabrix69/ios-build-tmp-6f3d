@@ -103,11 +103,19 @@ struct TradeExchange: Identifiable, Hashable, Codable {
         return clock(openUTC + utcOffset) + "–" + clock(closeUTC + utcOffset) + " " + tzLabel
     }
 
+    /// Chiusure fisse comuni alle principali piazze: evita di mostrare
+    /// "aperta" nei giorni di festa anche quando il calendario settimanale
+    /// direbbe il contrario.
+    private static let fixedClosures: Set<String> = ["1-1", "5-1", "7-4", "12-25", "12-26"]
+
     func isOpen(at date: Date = Date()) -> Bool {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC") ?? .current
         let weekday = cal.component(.weekday, from: date)
         if weekday == 1 || weekday == 7 { return false }
+        let dayComps = cal.dateComponents([.month, .day], from: date)
+        if let month = dayComps.month, let day = dayComps.day,
+           Self.fixedClosures.contains("\(month)-\(day)") { return false }
         let comps = cal.dateComponents([.hour, .minute], from: date)
         let now = Double(comps.hour ?? 0) + Double(comps.minute ?? 0) / 60
         if closeUTC > openUTC {
@@ -797,6 +805,10 @@ final class TradingStore: ObservableObject {
             if result.ok, let index = orders.firstIndex(where: { $0.id == order.id }) {
                 orders[index].status = .filled
                 changed = true
+                NotificationService.shared.notify(
+                    title: L10n.t("Ordine eseguito", "Order filled"),
+                    body: "\(order.side.label) \(instrument.id) · \(TradeFmt.num(price))"
+                )
             }
         }
         if changed { persist() }

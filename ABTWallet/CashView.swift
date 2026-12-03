@@ -66,10 +66,10 @@ struct CashForm: View {
             }
 
             VStack(alignment: .leading, spacing: 7) {
-                Text(L10n.t("Nota (opzionale)"))
+                Text(L10n.t("Nota (opzionale)", "Note (optional)"))
                     .font(.pro(12, .medium))
                     .foregroundStyle(Palette.textSecondary)
-                TextField("", text: $note, prompt: Text("es. contanti sul conto").foregroundStyle(Palette.textTertiary))
+                TextField("", text: $note, prompt: Text(L10n.t("es. contanti sul conto", "e.g. cash on account")).foregroundStyle(Palette.textTertiary))
                     .font(.pro(14, .regular))
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 14)
@@ -79,10 +79,10 @@ struct CashForm: View {
             }
 
             if mode == .remove && amount > availableDisplay {
-                InlineBanner(kind: .error, message: "Non puoi rimuovere più di \(Fmt.fiat(store.cashBalance)).")
+                InlineBanner(kind: .error, message: L10n.t("Non puoi rimuovere più di", "You can't remove more than") + " \(Fmt.fiat(store.cashBalance)).")
             }
 
-            Button(mode == .add ? L10n.t("Aggiungi al saldo") : L10n.t("Rimuovi dal saldo")) {
+            Button(mode == .add ? L10n.t("Aggiungi al saldo", "Add to balance") : L10n.t("Rimuovi dal saldo", "Remove from balance")) {
                 let rate = store.displayRate > 0 ? store.displayRate : 1
                 let delta = (mode == .add ? amount : -amount) / rate
                 store.addCash(delta, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -93,7 +93,7 @@ struct CashForm: View {
             .disabled(amount <= 0 || (mode == .remove && amount > availableDisplay))
             .opacity(amount > 0 && !(mode == .remove && amount > availableDisplay) ? 1 : 0.45)
 
-            Text(L10n.t("Saldo attuale") + ": " + Fmt.fiat(store.cashBalance))
+            Text(L10n.t("Saldo attuale", "Current balance") + ": " + Fmt.fiat(store.cashBalance))
                 .font(.pro(11, .regular))
                 .foregroundStyle(Palette.textTertiary)
                 .frame(maxWidth: .infinity)
@@ -111,8 +111,8 @@ struct AddCashView: View {
 
     var body: some View {
         SheetShell(
-            title: mode == .add ? "Aggiungi contanti" : "Rimuovi contanti",
-            subtitle: needsCard || addingCard ? "Carta di credito o debito" : "Saldo dichiarato da te"
+            title: mode == .add ? L10n.t("Aggiungi contanti", "Add cash") : L10n.t("Rimuovi contanti", "Remove cash"),
+            subtitle: needsCard || addingCard ? L10n.t("Carta di credito o debito", "Credit or debit card") : L10n.t("Saldo dichiarato da te", "Balance you declare")
         ) {
             ScrollView {
                 if needsCard || addingCard {
@@ -141,7 +141,7 @@ struct AddCashView: View {
                 .frame(width: 36, height: 36)
                 .background(Palette.accentDim, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text("Carta selezionata")
+                Text(L10n.t("Carta selezionata", "Selected card"))
                     .font(.pro(12, .semibold))
                     .foregroundStyle(Palette.text)
                 Text(store.savedCardMasked)
@@ -153,7 +153,7 @@ struct AddCashView: View {
                 addingCard = true
                 Haptics.tap()
             } label: {
-                Text("Cambia o aggiungi")
+                Text(L10n.t("Cambia o aggiungi", "Change or add"))
                     .font(.pro(11, .semibold))
                     .foregroundStyle(Palette.accentBright)
             }
@@ -264,13 +264,13 @@ struct CashTab: View {
                 .padding(.bottom, 6)
 
             if store.cashEntries.count > 2 {
-                SearchField(text: $query, placeholder: "Cerca nei movimenti")
+                SearchField(text: $query, placeholder: L10n.t("Cerca nei movimenti", "Search movements"))
                     .padding(.horizontal, 18)
                     .padding(.bottom, 4)
             }
 
             if store.cashEntries.isEmpty {
-                Text("Nessun movimento di liquidità registrato.")
+                Text(L10n.t("Nessun movimento di liquidità registrato.", "No cash movement recorded."))
                     .font(.pro(12, .regular))
                     .foregroundStyle(Palette.textSecondary)
                     .padding(.horizontal, 20)

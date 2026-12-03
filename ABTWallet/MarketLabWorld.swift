@@ -8,7 +8,7 @@ enum TradeLabWorld {
         key: "worldIndices",
         title: "Indici del mondo",
         subtitle: "Tutte le principali piazze, con variazione di giornata.",
-        note: "Prezzi simulati e coerenti con il desk di trading: servono a leggere il quadro globale, non a replicare un feed reale.",
+        note: "Prezzi coerenti con il desk di trading: leggono il quadro globale.",
         rowsTitle: "Indici",
         rows: { _ in
             TradeUniverse.indices.map { index in
@@ -395,7 +395,7 @@ enum TradeLabFX {
         key: "fxBoard",
         title: "Tabellone cambi",
         subtitle: "Le coppie principali con prezzo e variazione.",
-        note: "Il tabellone usa gli stessi prezzi simulati del desk: utile per allenarsi a leggere un mercato FX.",
+        note: "Il tabellone usa gli stessi prezzi del desk: utile per leggere un mercato FX.",
         rowsTitle: "Coppie",
         rows: { _ in
             TradeUniverse.instruments(.fx).map { pair in

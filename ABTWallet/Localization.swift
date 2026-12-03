@@ -7,12 +7,7 @@ enum L10n {
     /// Lingue selezionabili. Le traduzioni complete sono per italiano, inglese,
     /// spagnolo, francese e tedesco; per le altre lingue l'interfaccia usa la
     /// traduzione disponibile, poi l'inglese e infine l'italiano.
-    static let supported = [
-        "it", "en", "es", "fr", "de", "pt", "nl", "sv", "no", "da", "fi", "is",
-        "pl", "cs", "sk", "hu", "ro", "bg", "el", "tr", "ru", "uk", "sr", "hr",
-        "sl", "lt", "lv", "et", "ca", "ar", "he", "fa", "hi", "bn", "ta", "th",
-        "vi", "id", "ms", "ja", "ko", "zh"
-    ]
+    static let supported = ["it", "en", "es", "fr", "de"]
 
     static var code: String = detected()
 
@@ -79,44 +74,7 @@ enum L10n {
         ("en", "English"),
         ("es", "Español"),
         ("fr", "Français"),
-        ("de", "Deutsch"),
-        ("pt", "Português"),
-        ("nl", "Nederlands"),
-        ("sv", "Svenska"),
-        ("no", "Norsk"),
-        ("da", "Dansk"),
-        ("fi", "Suomi"),
-        ("is", "Íslenska"),
-        ("pl", "Polski"),
-        ("cs", "Čeština"),
-        ("sk", "Slovenčina"),
-        ("hu", "Magyar"),
-        ("ro", "Română"),
-        ("bg", "Български"),
-        ("el", "Ελληνικά"),
-        ("tr", "Türkçe"),
-        ("ru", "Русский"),
-        ("uk", "Українська"),
-        ("sr", "Српски"),
-        ("hr", "Hrvatski"),
-        ("sl", "Slovenščina"),
-        ("lt", "Lietuvių"),
-        ("lv", "Latviešu"),
-        ("et", "Eesti"),
-        ("ca", "Català"),
-        ("ar", "العربية"),
-        ("he", "עברית"),
-        ("fa", "فارسی"),
-        ("hi", "हिन्दी"),
-        ("bn", "বাংলা"),
-        ("ta", "தமிழ்"),
-        ("th", "ไทย"),
-        ("vi", "Tiếng Việt"),
-        ("id", "Bahasa Indonesia"),
-        ("ms", "Bahasa Melayu"),
-        ("ja", "日本語"),
-        ("ko", "한국어"),
-        ("zh", "中文")
+        ("de", "Deutsch")
     ]
 
     private static let table: [String: [String: String]] = base.merging(L10nExtra.table) { current, extra in

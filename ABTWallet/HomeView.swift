@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct CoinRoute: Hashable {
     let id: String
@@ -8,6 +9,7 @@ struct CoinRoute: Hashable {
 
 struct MainTabView: View {
     @EnvironmentObject private var store: AppStore
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var profileStyle = ProfileStyleStore.shared
     @ObservedObject private var deposit = TradeDepositPresenter.shared
 
@@ -66,7 +68,8 @@ struct MainTabView: View {
             AssetSearchView()
                 .environmentObject(store)
         }
-        .task {
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
             SpotlightService.reindex(store.payments)
             if UserDefaults.standard.bool(forKey: NotificationService.pendingPayKey) {
                 UserDefaults.standard.set(false, forKey: NotificationService.pendingPayKey)
@@ -82,11 +85,11 @@ struct MainTabView: View {
             await store.refreshNews()
             await store.refreshAnnouncements()
             await store.refreshExtras()
-            // Aggiornamento automatico ogni 60 secondi: un solo ciclo al minuto
-            // evita richieste e ridisegni continui che rendevano l'app laggosa.
+            // Aggiornamento automatico solo in primo piano, ogni due minuti:
+            // meno rete e meno batteria rispetto al ciclo precedente.
             var announcementTick = 0
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                try? await Task.sleep(nanoseconds: 120_000_000_000)
                 if Task.isCancelled { break }
                 await store.refreshTicker()
                 await store.refreshRates()
@@ -94,7 +97,7 @@ struct MainTabView: View {
                 await store.refreshExtras(force: true)
                 await store.refreshMarkets(force: true)
                 announcementTick += 1
-                if announcementTick % 5 == 0 { await store.refreshAnnouncements() }
+                if announcementTick % 3 == 0 { await store.refreshAnnouncements() }
             }
         }
         .sheet(isPresented: $showSettings) {
@@ -220,13 +223,16 @@ struct MainTabView: View {
             RoundIconButton(systemName: "magnifyingglass") {
                 showAssetSearch = true
             }
+            .accessibilityLabel(L10n.t("Cerca asset", "Search assets"))
             RoundIconButton(systemName: store.hideBalances ? "eye.slash" : "eye") {
                 store.toggleHidden()
                 Haptics.tap()
             }
+            .accessibilityLabel(store.hideBalances ? L10n.t("Mostra saldi", "Show balances") : L10n.t("Nascondi saldi", "Hide balances"))
             RoundIconButton(systemName: "gearshape") {
                 openSettings()
             }
+            .accessibilityLabel(L10n.t("Impostazioni", "Settings"))
         }
         .padding(.horizontal, 16)
         .padding(.top, 6)

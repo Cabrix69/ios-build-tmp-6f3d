@@ -155,6 +155,19 @@ enum Fmt {
     /// Quando la privacy è attiva ogni importo esce mascherato, ovunque compaia.
     static var maskBalances = false
 
+    /// Locale coerente con la lingua scelta nell'app: separatori e posizione
+    /// del simbolo seguono l'utente, non un formato fisso americano.
+    static var locale: Locale {
+        switch L10n.code {
+        case "it": return Locale(identifier: "it_IT")
+        case "en": return Locale(identifier: "en_US")
+        case "es": return Locale(identifier: "es_ES")
+        case "fr": return Locale(identifier: "fr_FR")
+        case "de": return Locale(identifier: "de_DE")
+        default: return Locale(identifier: L10n.code)
+        }
+    }
+
     static var rate: Double {
         return CurrencyService.shared.rate(for: code)
     }
@@ -182,7 +195,7 @@ enum Fmt {
     static func currency(_ value: Double, code currencyCode: String, decimals: Int = 2) -> String {
         let f = NumberFormatter()
         f.numberStyle = .currency
-        f.locale = Locale(identifier: "en_US")
+        f.locale = locale
         f.currencyCode = currencyCode.uppercased()
         f.currencySymbol = symbol(for: currencyCode)
         f.minimumFractionDigits = decimals
@@ -238,7 +251,7 @@ enum Fmt {
 
         let f = NumberFormatter()
         f.numberStyle = .decimal
-        f.locale = Locale(identifier: "en_US")
+        f.locale = locale
         f.usesGroupingSeparator = true
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = effectiveDecimals
@@ -248,7 +261,7 @@ enum Fmt {
     private static func compactAmount(_ value: Double, suffix: String) -> String {
         let f = NumberFormatter()
         f.numberStyle = .decimal
-        f.locale = Locale(identifier: "en_US")
+        f.locale = locale
         f.usesGroupingSeparator = true
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = 3
@@ -257,7 +270,12 @@ enum Fmt {
 
     static func percent(_ value: Double) -> String {
         let sign = value >= 0 ? "+" : "-"
-        return sign + String(format: "%.2f", abs(value)) + "%"
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.locale = locale
+        f.minimumFractionDigits = 2
+        f.maximumFractionDigits = 2
+        return sign + (f.string(from: NSNumber(value: abs(value))) ?? "0") + "%"
     }
 
     static func compact(_ value: Double) -> String {
@@ -278,10 +296,10 @@ enum Fmt {
 
     static func dateGroup(_ date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "Today" }
-        if calendar.isDateInYesterday(date) { return "Yesterday" }
+        if calendar.isDateInToday(date) { return L10n.t("Oggi", "Today") }
+        if calendar.isDateInYesterday(date) { return L10n.t("Ieri", "Yesterday") }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US")
+        f.locale = locale
         f.dateFormat = "d MMM yyyy"
         return f.string(from: date)
     }

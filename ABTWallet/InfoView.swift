@@ -2,13 +2,14 @@ import SwiftUI
 
 struct InfoView: View {
     enum Page {
-        case education, privacy, credits
+        case education, privacy, credits, whatsNew
 
         var title: String {
             switch self {
             case .education: return "Guida"
             case .privacy: return "Privacy"
             case .credits: return "Crediti"
+            case .whatsNew: return "Novità"
             }
         }
 
@@ -17,6 +18,7 @@ struct InfoView: View {
             case .education: return "Tasse, sicurezza e glossario"
             case .privacy: return "Quali dati escono dal dispositivo"
             case .credits: return "Fonti, tecnologie e diritti"
+            case .whatsNew: return "Cosa è cambiato in questa versione"
             }
         }
     }
@@ -31,6 +33,7 @@ struct InfoView: View {
                     case .education: educationContent
                     case .privacy: privacyContent
                     case .credits: creditsContent
+                    case .whatsNew: whatsNewContent
                     }
                 }
                 .padding(.horizontal, 18)
@@ -60,11 +63,36 @@ struct InfoView: View {
         }
     }
 
+    private var whatsNewContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            article(
+                title: "Profilo",
+                text: "Cornici, sfondi, stili del nome, titoli e il nuovo alone avatar sono ora divisi in categorie: scegli la sezione in alto e vedi subito tutte le varianti, con l'etichetta NUOVO sulle novità."
+            )
+            article(
+                title: "Mercati",
+                text: "I filtri si aprono solo quando servono, con il numero di filtri attivi sempre visibile. Le borse risultano chiuse anche nei giorni di festa."
+            )
+            article(
+                title: "Privacy e dati",
+                text: "Il backup cloud è disattivato per impostazione predefinita e la pagina Privacy spiega cosa viene copiato quando lo attivi. Il contesto del wallet non viene inviato all'AI senza il tuo consenso."
+            )
+            article(
+                title: "Lingue e formato",
+                text: "Le lingue completamente tradotte sono italiano, inglese, spagnolo, francese e tedesco. Importi e percentuali seguono i separatori della lingua scelta, e i testi si adattano alla dimensione del testo di iOS."
+            )
+            article(
+                title: "Più leggera",
+                text: "Le scritture CJK, araba e devanagari usano i font di sistema: l'app scarica circa 50 MB in meno."
+            )
+        }
+    }
+
     private var privacyContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             article(
-                title: "Dati salvati solo sul dispositivo",
-                text: "Profilo, posizioni, liquidità, indirizzi, avvisi e impostazioni restano nella memoria dell'app. Il codice a 6 cifre è un hash SHA-256 con salt nel Portachiavi iOS. Non esiste un account cloud e nulla viene sincronizzato."
+                title: "Dati e backup",
+                text: "Profilo, posizioni, liquidità, indirizzi, avvisi e impostazioni restano nella memoria dell'app. Il codice a 6 cifre è un hash SHA-256 con salt nel Portachiavi iOS. Il backup cloud è disattivato per impostazione predefinita: se lo attivi da Impostazioni → Server, profilo e portafoglio vengono copiati sul server dell'app per il ripristino su un altro dispositivo. Puoi disattivarlo o cancellare il backup in qualsiasi momento."
             )
             article(
                 title: "Richieste di rete",
@@ -76,7 +104,7 @@ struct InfoView: View {
             )
             article(
                 title: "Cancellazione",
-                text: "“Elimina account” cancella profilo, portafoglio, carte e backup sul server: non è reversibile. “Disconnetti” elimina i dati solo da questo iPhone e lascia il backup sul server, da cui puoi rientrare con “Ho già un account”."
+                text: "“Elimina account” cancella profilo, portafoglio e carte da questo iPhone e, se hai attivato il backup cloud, anche la copia sul server: non è reversibile. “Disconnetti” elimina i dati solo da questo iPhone; se il backup cloud è attivo, la copia resta sul server e puoi rientrare con “Ho già un account”."
             )
         }
     }

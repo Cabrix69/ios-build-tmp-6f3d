@@ -135,7 +135,12 @@ struct TradingDeskView: View {
     @State private var klass: TradeClass? = nil
     @State private var region: TradeRegion? = nil
     @State private var query = ""
+    @State private var showFilters = false
     @State private var tick = 0
+
+    private var activeFilterCount: Int {
+        (klass == nil ? 0 : 1) + (region == nil ? 0 : 1)
+    }
 
     private var universe: [TradeInstrument] {
         var list = TradeUniverse.all
@@ -166,25 +171,56 @@ struct TradingDeskView: View {
                 accountCard
                 quickActions
 
-                HStack(spacing: 7) {
-                    TradeChip(title: L10n.t("Tutti", "All"), selected: klass == nil) { klass = nil }
-                    ForEach(TradeClass.allCases) { item in
-                        TradeChip(title: item.label, selected: klass == item, tint: Palette.accent) {
-                            klass = klass == item ? nil : item
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) { showFilters.toggle() }
+                    Haptics.tap()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "line.3.horizontal.decrease.circle")
+                            .font(.pro(12, .semibold))
+                        Text(showFilters ? L10n.t("Nascondi filtri", "Hide filters") : L10n.t("Filtri", "Filters"))
+                            .font(.pro(12, .semibold))
+                        if activeFilterCount > 0 {
+                            Text("\(activeFilterCount)")
+                                .font(.pro(9, .bold))
+                                .foregroundStyle(Color(hex: 0x1B1B1F))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 2)
+                                .background(Palette.accentBright, in: Capsule())
+                        }
+                        Spacer()
+                        Image(systemName: showFilters ? "chevron.up" : "chevron.down")
+                            .font(.pro(10, .bold))
+                    }
+                    .foregroundStyle(Palette.textSecondary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+                }
+                .buttonStyle(ABTPressableStyle())
+
+                if showFilters {
+                    HStack(spacing: 7) {
+                        TradeChip(title: L10n.t("Tutti", "All"), selected: klass == nil) { klass = nil }
+                        ForEach(TradeClass.allCases) { item in
+                            TradeChip(title: item.label, selected: klass == item, tint: Palette.accent) {
+                                klass = klass == item ? nil : item
+                            }
                         }
                     }
-                }
-                .frame(height: 32)
-                .horizontalScrollCompat()
+                    .frame(height: 32)
+                    .horizontalScrollCompat()
 
-                HStack(spacing: 7) {
-                    TradeChip(title: L10n.t("Mondo", "World"), selected: region == nil) { region = nil }
-                    ForEach(TradeRegion.allCases) { item in
-                        TradeChip(title: item.label, selected: region == item) { region = region == item ? nil : item }
+                    HStack(spacing: 7) {
+                        TradeChip(title: L10n.t("Mondo", "World"), selected: region == nil) { region = nil }
+                        ForEach(TradeRegion.allCases) { item in
+                            TradeChip(title: item.label, selected: region == item) { region = region == item ? nil : item }
+                        }
                     }
+                    .frame(height: 30)
+                    .horizontalScrollCompat()
                 }
-                .frame(height: 30)
-                .horizontalScrollCompat()
 
                 SearchField(text: $query, placeholder: L10n.t("Cerca azioni, indici, valute, borse", "Search stocks, indices, FX, exchanges"))
 
@@ -224,11 +260,6 @@ struct TradingDeskView: View {
                 .padding(.horizontal, 12)
                 .abtCard()
 
-                Text(L10n.t("Prezzi simulati a scopo didattico: nessun ordine reale lascia il dispositivo.", "Simulated prices for learning: no real order ever leaves the device."))
-                    .font(.pro(10, .regular))
-                    .foregroundStyle(Palette.textTertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 2)
             }
             .padding(.horizontal, 16)
             .padding(.top, 6)
@@ -645,13 +676,6 @@ struct TradeInstrumentView: View {
 
             submitButton
 
-            Text(L10n.t(
-                "Ordini simulati: nessun ordine reale lascia il dispositivo. Il prezzo di esecuzione è quello mostrato qui sopra.",
-                "Simulated orders: nothing leaves this device. The execution price is the one shown above."
-            ))
-            .font(.pro(9.5, .regular))
-            .foregroundStyle(Palette.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .abtCard()
@@ -1619,7 +1643,7 @@ struct TradeDepositSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             InlineBanner(
                 kind: .info,
-                message: L10n.t("Liquidità virtuale: nessun addebito reale. Serve solo alla simulazione.", "Virtual cash: nothing is charged. It only feeds the simulation.")
+                message: L10n.t("La liquidità del desk è pronta.", "Desk cash is ready.")
             )
 
             HStack {

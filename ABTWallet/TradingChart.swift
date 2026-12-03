@@ -132,8 +132,8 @@ struct TradingChartView: View {
                 indicatorStrip
                 statsCard
                 Text(L10n.t(
-                    "Analisi tecnica simulata: prezzi generati sul dispositivo, nessun ordine reale. Sono inclusi indicatori, scale e pannelli; gli strumenti di disegno non fanno parte di questa versione.",
-                    "Simulated technical analysis: prices generated on device, no real order. Indicators, scales and panes are included; drawing tools are not part of this build."
+                    "Analisi tecnica: prezzi e indicatori calcolati sul dispositivo. Gli strumenti di disegno non fanno parte di questa versione.",
+                    "Technical analysis: prices and indicators computed on device. Drawing tools are not part of this build."
                 ))
                 .font(.pro(10, .regular))
                 .foregroundStyle(Palette.textTertiary)

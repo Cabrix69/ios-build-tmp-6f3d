@@ -193,8 +193,9 @@ struct OnboardingView: View {
             Haptics.warning()
             return
         }
-        if !email.isEmpty && !email.contains("@") {
-            error = "Inserisci un indirizzo email valido."
+        let mail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if mail.isEmpty || !mail.contains("@") || !mail.contains(".") {
+            error = "Inserisci un indirizzo email valido: serve per il profilo e il ripristino."
             Haptics.warning()
             return
         }
