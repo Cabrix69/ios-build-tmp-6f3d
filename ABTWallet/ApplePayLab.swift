@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import SafariServices
 
 // MARK: - Apple Pay Lab
 
@@ -626,20 +625,6 @@ enum DemoButtonStyle: String, CaseIterable, Identifiable {
         case .white: return "Bianco"
         }
     }
-}
-
-// MARK: - Safari ufficiale
-
-private struct SafariView: UIViewControllerRepresentable {
-    let url: URL
-
-    func makeUIViewController(context: Context) -> SFSafariViewController {
-        let controller = SFSafariViewController(url: url)
-        controller.preferredControlTintColor = UIColor(Palette.accentBright)
-        return controller
-    }
-
-    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
 
 // MARK: - Pannello simulato
