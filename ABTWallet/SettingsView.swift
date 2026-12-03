@@ -40,7 +40,6 @@ struct SettingsView: View {
     @State private var showSounds = false
     @State private var showNotifications = false
     @State private var showLab = false
-    @State private var showApplePayLab = false
     @State private var showPro = false
     @State private var showCache = false
     @State private var showPlans = false
@@ -175,9 +174,6 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showLab) {
             LabHubView().environmentObject(store)
-        }
-        .sheet(isPresented: $showApplePayLab) {
-            ApplePayLabView()
         }
         .sheet(isPresented: $showPro) {
             ProHubView().environmentObject(store)
@@ -492,10 +488,6 @@ struct SettingsView: View {
         SettingsCard(title: "ABT Lab") {
             SettingsRow(icon: "flask.fill", title: "Apri ABT Lab", subtitle: "\(LabCatalog.total) funzioni sperimentali, offline") {
                 showLab = true
-            }
-            divider
-            SettingsRow(icon: "creditcard", title: "Apple Pay Lab", trailing: "Apri", subtitle: "Demo locale · nessun addebito") {
-                showApplePayLab = true
             }
             divider
             SettingsRow(icon: "point.3.connected.trianglepath.dotted", title: "Connettori MCP", subtitle: mcpSubtitle) {
