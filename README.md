@@ -1,6 +1,6 @@
 # ABT Vault
 
-Portafoglio iOS con pagamenti simulati, mercati, AI e un laboratorio di funzioni locali.
+Portafoglio iOS con pagamenti contactless, mercati, AI e un laboratorio di funzioni locali.
 
 ## Interfaccia
 

@@ -314,17 +314,19 @@ enum Fmt {
 
     static func time(_ date: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US")
+        f.locale = locale
         f.dateFormat = "HH:mm"
         return f.string(from: date)
     }
 
     static func refreshLabel(_ date: Date?) -> String {
-        guard let date = date else { return "Mai aggiornato" }
+        guard let date = date else { return L10n.t("Mai aggiornato", "Never updated") }
         let seconds = Int(Date().timeIntervalSince(date))
-        if seconds < 60 { return "Aggiornato ora" }
-        if seconds < 3600 { return "Aggiornato \(seconds / 60) min fa" }
-        return "Aggiornato alle " + time(date)
+        if seconds < 60 { return L10n.t("Aggiornato ora", "Updated just now") }
+        if seconds < 3600 {
+            return L10n.t("Aggiornato", "Updated") + " \(seconds / 60) min"
+        }
+        return L10n.t("Aggiornato alle", "Updated at") + " " + time(date)
     }
 }
 

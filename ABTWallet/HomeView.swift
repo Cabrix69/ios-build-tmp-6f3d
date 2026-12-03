@@ -93,9 +93,13 @@ struct MainTabView: View {
                 if Task.isCancelled { break }
                 await store.refreshTicker()
                 await store.refreshRates()
-                await store.refreshNews()
-                await store.refreshExtras(force: true)
-                await store.refreshMarkets(force: true)
+                // Solo i dati della scheda visibile: niente fetch inutili
+                // di mercati e news mentre l'utente guarda un'altra sezione.
+                if tab == 2 { await store.refreshNews() }
+                if tab == 0 || tab == 4 {
+                    await store.refreshExtras(force: true)
+                    await store.refreshMarkets(force: true)
+                }
                 announcementTick += 1
                 if announcementTick % 3 == 0 { await store.refreshAnnouncements() }
             }
@@ -397,7 +401,7 @@ struct HomeTab: View {
                 .font(.pro(12, .medium))
                 .foregroundStyle(Palette.textSecondary)
 
-            Text(store.hideBalances ? "••••••" : Fmt.fiat(store.portfolioValue))
+            Text(store.hideBalances ? "••••••" : Fmt.fiat(store.netWorth))
                 .font(.pro(44, .bold))
                 .tracking(-1.4)
                 .foregroundStyle(Palette.text)
@@ -405,7 +409,7 @@ struct HomeTab: View {
                 .minimumScaleFactor(0.55)
                 .lineLimit(1)
                 .contentTransition(.numericText())
-                .animation(Motion.gentle, value: store.portfolioValue)
+                .animation(Motion.gentle, value: store.netWorth)
                 .padding(.top, 2)
 
             HStack(spacing: 8) {
@@ -649,6 +653,9 @@ struct PositionRow: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 10)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(position.symbol), \(Fmt.amount(position.amount)) \(position.symbol)")
+        .accessibilityValue(store.hideBalances ? "Valore nascosto" : "\(Fmt.fiat(value)), \(Fmt.percent(profitPercent))")
     }
 }
 
@@ -931,5 +938,8 @@ struct MarketCoinRow: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 10)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(coin.symbolUpper), \(coin.name)")
+        .accessibilityValue("\(Fmt.price(coin.currentPrice)), \(Fmt.percent(coin.priceChange24h ?? 0)) nelle 24 ore")
     }
 }

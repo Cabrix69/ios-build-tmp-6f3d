@@ -179,10 +179,6 @@ struct WalletCardsView: View {
         return store.positions.first(where: { $0.id == cardID })?.coinID ?? ""
     }
 
-    private var totalValueUSD: Double {
-        cards.reduce(0) { $0 + $1.fiatValue }
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -373,12 +369,12 @@ struct WalletCardsView: View {
                     .font(.pro(9, .bold))
                     .tracking(1.2)
                     .foregroundStyle(Palette.textTertiary)
-                Text(store.hideBalances ? "••••" : Fmt.fiat(totalValueUSD))
+                Text(store.hideBalances ? "••••" : Fmt.fiat(store.netWorth))
                     .font(.pro(17, .bold))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                    .animation(Motion.gentle, value: totalValueUSD)
+                    .animation(Motion.gentle, value: store.netWorth)
             }
         }
     }

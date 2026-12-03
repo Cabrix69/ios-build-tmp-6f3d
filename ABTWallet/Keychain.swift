@@ -61,11 +61,13 @@ enum Keychain {
     }
 
     // Segreto riutilizzabile (es. chiave owner del server annunci), non un hash.
-    static func saveSecret(_ secret: String, for account: String) {
+    static func saveSecret(_ secret: String, for account: String, accessibleAfterFirstUnlock: Bool = false) {
         SecItemDelete(query(for: account) as CFDictionary)
         var attributes = query(for: account)
         attributes[kSecValueData as String] = Data(secret.utf8)
-        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        attributes[kSecAttrAccessible as String] = accessibleAfterFirstUnlock
+            ? kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            : kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         SecItemAdd(attributes as CFDictionary, nil)
     }
 

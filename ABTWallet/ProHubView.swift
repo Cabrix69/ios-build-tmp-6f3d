@@ -92,7 +92,7 @@ struct ProHubView: View {
 
     private var metrics: some View {
         HStack(spacing: 10) {
-            ProMetric(label: "Patrimonio", value: store.hideBalances ? "••••" : Fmt.fiat(store.totalValue), tint: Palette.text)
+            ProMetric(label: "Patrimonio", value: store.hideBalances ? "••••" : Fmt.fiat(store.netWorth), tint: Palette.text)
             ProMetric(label: "Liquidità", value: store.hideBalances ? "••••" : Fmt.fiat(store.cashBalance), tint: Palette.positive)
             ProMetric(label: "Pagamenti", value: "\(store.payments.count)", tint: Palette.accentBright)
         }

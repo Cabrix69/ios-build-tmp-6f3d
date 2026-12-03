@@ -6,17 +6,20 @@ struct FundingView: View {
     @Environment(\.dismiss) private var dismiss
 
     private enum Step {
-        case methods, card, cash
+        case methods, card, cash, bank
     }
 
     @State private var step: Step = .methods
-    @State private var showBankInfo = false
+    @State private var bankIBAN = ""
+    @State private var bankAmount = ""
+    @State private var bankError: String?
 
     private var title: String {
         switch step {
         case .methods: return "Aggiungi fondi"
         case .card: return "Carta di credito"
         case .cash: return "Aggiungi soldi"
+        case .bank: return "Bonifico bancario"
         }
     }
 
@@ -25,6 +28,7 @@ struct FundingView: View {
         case .methods: return "Scegli come vuoi procedere"
         case .card: return "Dati della carta"
         case .cash: return "Liquidità che vuoi tenere sotto controllo"
+        case .bank: return "IBAN e importo accreditato"
         }
     }
 
@@ -48,18 +52,10 @@ struct FundingView: View {
                     }
                 case .cash:
                     cashStep
+                case .bank:
+                    bankStep
                 }
             }
-        }
-        .onAppear {
-            if !store.hasSavedCard {
-                step = .card
-            }
-        }
-        .alert("Bonifico non disponibile", isPresented: $showBankInfo) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Il bonifico bancario non è disponibile in questa versione.")
         }
     }
 
@@ -138,18 +134,18 @@ struct FundingView: View {
                 methodRow(
                     icon: "creditcard.fill",
                     title: "Carta di credito o debito",
-                    subtitle: store.hasSavedCard ? "Carta •••• \(store.activeCardLast4) collegata" : "Numero, intestatario, scadenza e CVV"
+                    subtitle: store.hasSavedCard ? "Carta •••• \(store.activeCardLast4) collegata" : "Numero, intestatario e scadenza"
                 )
             }
             .buttonStyle(ABTPressableStyle())
 
             Button {
-                showBankInfo = true
+                withAnimation(.easeInOut(duration: 0.2)) { step = .bank }
             } label: {
                 methodRow(
                     icon: "building.columns.fill",
                     title: "Bonifico bancario",
-                    subtitle: "Nessun IBAN associato al profilo"
+                    subtitle: "Registra un bonifico ricevuto sul conto"
                 )
             }
             .buttonStyle(ABTPressableStyle())
@@ -163,6 +159,81 @@ struct FundingView: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 26)
+    }
+
+    private var bankStep: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            InlineBanner(
+                kind: .info,
+                message: "Inserisci l'IBAN e l'importo del bonifico ricevuto. La liquidità viene registrata nella valuta dell'app."
+            )
+
+            VStack(alignment: .leading, spacing: 7) {
+                Text("IBAN")
+                    .font(.pro(12, .medium))
+                    .foregroundStyle(Palette.textSecondary)
+                TextField("", text: $bankIBAN, prompt: Text("IT60 X054 2811 1010 0000 0123 456").foregroundStyle(Palette.textTertiary))
+                    .font(.proMono(14, .medium))
+                    .foregroundStyle(Palette.text)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+            }
+
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Importo accreditato")
+                    .font(.pro(12, .medium))
+                    .foregroundStyle(Palette.textSecondary)
+                TextField("", text: $bankAmount, prompt: Text("0,00").foregroundStyle(Palette.textTertiary))
+                    .keyboardType(.decimalPad)
+                    .font(.proMono(18, .semibold))
+                    .foregroundStyle(Palette.text)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
+            }
+
+            if let bankError {
+                InlineBanner(kind: .error, message: bankError)
+            }
+
+            Button("Registra bonifico") {
+                registerBankTransfer()
+            }
+            .buttonStyle(ABTPrimaryButtonStyle())
+
+            Button("Annulla") {
+                withAnimation(.easeInOut(duration: 0.2)) { step = .methods }
+            }
+            .font(.pro(13, .regular))
+            .foregroundStyle(Palette.textTertiary)
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 26)
+    }
+
+    private func registerBankTransfer() {
+        let iban = bankIBAN.filter { !$0.isWhitespace }.uppercased()
+        guard iban.count >= 15, iban.count <= 34 else {
+            bankError = "IBAN non valido."
+            Haptics.warning()
+            return
+        }
+        let amount = Double(bankAmount.replacingOccurrences(of: ",", with: ".")) ?? 0
+        guard amount > 0 else {
+            bankError = "Inserisci un importo maggiore di zero."
+            Haptics.warning()
+            return
+        }
+        bankError = nil
+        store.addCash(store.toUSD(amount), note: "Bonifico · " + String(iban.suffix(4)))
+        Haptics.success()
+        dismiss()
     }
 
     private var cashStep: some View {
@@ -226,7 +297,6 @@ struct CardConnectForm: View {
     @State private var number = ""
     @State private var holder = ""
     @State private var expiry = ""
-    @State private var cvv = ""
     @State private var remember = true
     @State private var showConnected = false
 
@@ -272,7 +342,7 @@ struct CardConnectForm: View {
     }
 
     private var canSubmit: Bool {
-        return validNumber && validExpiry && !holder.trimmingCharacters(in: .whitespaces).isEmpty && cvv.count >= 3
+        return validNumber && validExpiry && !holder.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     var body: some View {
@@ -284,16 +354,10 @@ struct CardConnectForm: View {
             }
             .keyboardType(.numberPad)
 
-            HStack(spacing: 10) {
-                field(title: L10n.t("Scadenza", "Expiry"), placeholder: "MM/AA", text: $expiry) {
-                    expiry = formatExpiry(expiry)
-                }
-                .keyboardType(.numberPad)
-                field(title: "CVV", placeholder: "123", text: $cvv) {
-                    cvv = String(cvv.filter { $0.isNumber }.prefix(4))
-                }
-                .keyboardType(.numberPad)
+            field(title: L10n.t("Scadenza", "Expiry"), placeholder: "MM/AA", text: $expiry) {
+                expiry = formatExpiry(expiry)
             }
+            .keyboardType(.numberPad)
 
             field(title: L10n.t("Intestatario", "Cardholder"), placeholder: "Nome Cognome", text: $holder) {
                 holder = holder.uppercased()
@@ -433,11 +497,19 @@ struct CardConnectForm: View {
     }
 
     private func formatNumber(_ value: String) -> String {
-        let digits = value.filter { $0.isNumber }.prefix(16)
+        let digits = Array(value.filter { $0.isNumber }.prefix(19))
+        guard !digits.isEmpty else { return "" }
+        // Amex usa 4-6-5; gli altri circuiti gruppi da 4 fino a 19 cifre.
+        let prefix = String(digits.prefix(2))
+        let groups = (prefix == "34" || prefix == "37") ? [4, 6, 5] : [4, 4, 4, 4, 3]
         var result = ""
-        for (index, character) in digits.enumerated() {
-            if index > 0 && index % 4 == 0 { result.append(" ") }
-            result.append(character)
+        var index = 0
+        for size in groups {
+            guard index < digits.count else { break }
+            let end = min(index + size, digits.count)
+            if !result.isEmpty { result.append(" ") }
+            result.append(contentsOf: digits[index..<end])
+            index = end
         }
         return result
     }

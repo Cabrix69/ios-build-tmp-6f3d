@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import CryptoKit
 
 // MARK: - Market
 
@@ -360,12 +361,15 @@ struct Profile: Codable, Hashable {
     var createdAt: Date
 
     static let empty = Profile(username: "", email: "", createdAt: Date())
-    /// L'unico account che può mostrare il tag OWNER.
+    /// Email storica dell'owner, usata solo come contatto visuale.
     static let ownerEmail = "lucabrelle@icloud.com"
 
-    var isOwner: Bool {
-        return email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == Self.ownerEmail
-    }
+    /// Questa edizione è compilata per l'owner: il diritto non dipende
+    /// dall'email, che l'utente può modificare liberamente. In una build
+    /// distribuita il flag va sostituito con un entitlement verificato.
+    static let ownerEdition = true
+
+    var isOwner: Bool { Self.ownerEdition }
 
     init(username: String, email: String = "", createdAt: Date) {
         self.username = username
@@ -438,6 +442,8 @@ final class AppStore: ObservableObject {
     @Published var sessionCardExpiry = ""
     @Published var sessionCardBIN = ""
     @Published var payments: [PaymentRecord] = []
+    /// Ultimo rifiuto di pagamento (carta bloccata o limite superato).
+    @Published var lastPaymentError: String?
     @Published var conversions: [ConversionRecord] = []
     @Published var cardOrder: [String] = []
     @Published var conversionFeePercent: Double = 0
@@ -644,7 +650,18 @@ final class AppStore: ObservableObject {
         return known ? total : nil
     }
 
+    /// Valore di asset e indirizzi watch, senza la liquidità.
     var totalValue: Double {
+        return portfolioValue + (watchValue ?? 0)
+    }
+
+    /// Unica definizione di patrimonio: asset + liquidità + watch.
+    var netWorth: Double {
+        return portfolioValue + cashBalance + (watchValue ?? 0)
+    }
+
+    /// Solo la parte investita, usata dai tool che ragionano sul portafoglio.
+    var holdingsValue: Double {
         return portfolioValue + (watchValue ?? 0)
     }
 
@@ -664,7 +681,7 @@ final class AppStore: ObservableObject {
     }
 
     var displayedTotal: String {
-        hideBalances ? "••••••" : Fmt.fiat(totalValue)
+        hideBalances ? "••••••" : Fmt.fiat(netWorth)
     }
 
     func displayedValue(_ value: Double) -> String {
@@ -1146,11 +1163,45 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    /// Speso oggi sulla carta, normalizzato nella valuta di visualizzazione:
+    /// così il limite resta confrontabile anche con pagamenti in valute diverse.
     func paidToday(for id: UUID) -> Double {
         let calendar = Calendar.current
+        let displayCode = Fmt.code.uppercased()
         return payments
             .filter { $0.assetID == id.uuidString && calendar.isDateInToday($0.date) }
-            .reduce(0) { $0 + $1.amount }
+            .reduce(0) { total, record in
+                if let usd = record.debitUSD {
+                    return total + usd * displayRate
+                }
+                let code = record.currency.uppercased()
+                if code == displayCode { return total + record.amount }
+                let rate = CurrencyService.shared.rate(for: code)
+                let usd = rate > 0 ? record.amount / rate : record.amount
+                return total + usd * displayRate
+            }
+    }
+
+    /// Verifica centralizzata: nessun flusso può spendere da una carta bloccata
+    /// o oltre il limite giornaliero. Restituisce il motivo del rifiuto.
+    func canCharge(cardID: UUID, amount: Double, currency: String) -> String? {
+        if isCardFrozen(cardID) {
+            return "La carta è bloccata: sbloccala da Gestisci carta."
+        }
+        let limit = cardLimit(cardID)
+        guard limit > 0 else { return nil }
+        let code = currency.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let displayAmount: Double
+        if code == Fmt.code.uppercased() {
+            displayAmount = amount
+        } else {
+            let rate = CurrencyService.shared.rate(for: code)
+            displayAmount = (rate > 0 ? amount / rate : amount) * displayRate
+        }
+        if paidToday(for: cardID) + displayAmount > limit + 0.001 {
+            return "Superi il limite giornaliero della carta."
+        }
+        return nil
     }
 
     func setDefaultCard(_ id: UUID?) {
@@ -1171,7 +1222,13 @@ final class AppStore: ObservableObject {
         return savedNewsIDs.contains(id)
     }
 
-    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String, merchant: String = "", assetID: UUID? = nil, category: String = PaymentCategory.other.rawValue, debitUSD: Double? = nil, notify: Bool = true) {
+    @discardableResult
+    func recordPayment(symbol: String, image: String, amount: Double, currency: String, last4: String, merchant: String = "", assetID: UUID? = nil, category: String = PaymentCategory.other.rawValue, debitUSD: Double? = nil, notify: Bool = true) -> Bool {
+        if let assetID, let problem = canCharge(cardID: assetID, amount: amount, currency: currency) {
+            lastPaymentError = problem
+            return false
+        }
+        lastPaymentError = nil
         let cleanMerchant = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
         let record = PaymentRecord(
             symbol: symbol,
@@ -1221,6 +1278,7 @@ final class AppStore: ObservableObject {
                 category: category
             )
         }
+        return true
     }
 
     func refundPayment(_ id: UUID) {
@@ -2029,10 +2087,30 @@ final class AppStore: ObservableObject {
 
     // MARK: Persistence
 
+    private static let databaseMagic = Data("ABTD1".utf8)
+
+    /// Chiave del database nel Portachiavi, disponibile anche dopo il primo
+    /// sblocco così il refresh in background non resta senza dati.
+    private static func databaseKey() -> SymmetricKey {
+        if let saved = Keychain.readSecret(for: "database.key"),
+           let data = Data(base64Encoded: saved), data.count == 32 {
+            return SymmetricKey(data: data)
+        }
+        let key = SymmetricKey(size: .bits256)
+        let data = key.withUnsafeBytes { Data($0) }
+        Keychain.saveSecret(data.base64EncodedString(), for: "database.key", accessibleAfterFirstUnlock: true)
+        return key
+    }
+
     func persist() {
         guard let data = encodedSnapshot() else { return }
         do {
-            try data.write(to: dataURL, options: .atomic)
+            let sealed = try AES.GCM.seal(data, using: Self.databaseKey())
+            guard let combined = sealed.combined else { return }
+            try (Self.databaseMagic + combined).write(
+                to: dataURL,
+                options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+            )
         } catch {
             print("ABT: salvataggio fallito - \(error.localizedDescription)")
         }
@@ -2117,14 +2195,32 @@ final class AppStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: dataURL),
-              let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) else {
+        guard let raw = try? Data(contentsOf: dataURL) else {
             Fmt.code = currency
             // iOS conserva il Portachiavi anche dopo la disinstallazione: senza dati salvati
             // una password orfana bloccherebbe l'app chiedendone una che non esiste più.
             Keychain.deletePassword(for: "primary")
             UserDefaults.standard.set(false, forKey: "abt.code.configured")
             hasProfile = false
+            return
+        }
+        let legacy = Data(raw.prefix(Self.databaseMagic.count)) != Self.databaseMagic
+        let clear: Data?
+        if legacy {
+            clear = raw
+        } else {
+            let body = raw.dropFirst(Self.databaseMagic.count)
+            if let box = try? AES.GCM.SealedBox(combined: Data(body)),
+               let opened = try? AES.GCM.open(box, using: Self.databaseKey()) {
+                clear = opened
+            } else {
+                clear = nil
+            }
+        }
+        guard let data = clear,
+              let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) else {
+            Fmt.code = currency
+            print("ABT: database illeggibile, nessun dato sovrascritto")
             return
         }
         profile = snapshot.profile
@@ -2208,6 +2304,8 @@ final class AppStore: ObservableObject {
         if let data = try? Data(contentsOf: avatarURL), let image = UIImage(data: data) {
             avatar = image
         }
+        // Migrazione una tantum: il vecchio JSON in chiaro diventa cifrato.
+        if legacy { persist() }
     }
 
     // MARK: Liquidità multi-valuta

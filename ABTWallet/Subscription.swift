@@ -25,14 +25,6 @@ enum ABTPlan: String, CaseIterable, Identifiable {
         }
     }
 
-    var price: String {
-        switch self {
-        case .free: return "0 €"
-        case .pro: return "2,99 € / mese"
-        case .max: return "5,99 € / mese"
-        }
-    }
-
     var tagline: String {
         switch self {
         case .free: return "Il portafoglio essenziale"
@@ -131,14 +123,6 @@ final class SubscriptionStore: ObservableObject {
         }
     }
 
-    /// Attivazione locale del piano (nessun addebito: l'IPA non firmata non può usare StoreKit).
-    func activate(_ newPlan: ABTPlan) {
-        guard !ownerUnlocked || newPlan == .max else { return }
-        guard plan != newPlan else { return }
-        plan = newPlan
-        UserDefaults.standard.set(newPlan.rawValue, forKey: planKey)
-    }
-
     func canUse(_ required: ABTPlan) -> Bool {
         return effective.rank >= required.rank
     }
@@ -171,7 +155,6 @@ struct PlanBadge: View {
 struct PlansView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var subs = SubscriptionStore.shared
-    @State private var message: String?
 
     var body: some View {
         NavigationStack {
@@ -180,9 +163,6 @@ struct PlansView: View {
                     header
                     ForEach(ABTPlan.allCases) { plan in
                         planCard(plan)
-                    }
-                    if message != nil {
-                        disclaimer
                     }
                 }
                 .padding(16)
@@ -217,8 +197,8 @@ struct PlansView: View {
                 PlanBadge(plan: subs.effective)
             }
             Text(subs.ownerUnlocked
-                 ? "Account owner riconosciuto: Max attivo in automatico su questo iPhone."
-                 : "Scegli il piano che ti serve. Free resta gratuito per sempre.")
+                 ? "Edizione owner: tutte le funzioni sono incluse in questa build."
+                 : "I piani si attivano solo tramite acquisto sull'App Store.")
                 .font(.pro(10.5))
                 .foregroundStyle(subs.ownerUnlocked ? Color(hex: 0xFFB020) : Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -270,25 +250,15 @@ struct PlansView: View {
                 }
             }
 
-            Button {
-                subs.activate(plan)
-                Haptics.success()
-                message = plan == .free
-                    ? "Piano Free attivo."
-                    : "Piano \(plan.title) attivo su questo iPhone."
-            } label: {
-                Text(active ? "Piano attivo" : (plan == .free ? "Torna a Free" : "Attiva \(plan.title)"))
-                    .font(.pro(11.5, .semibold))
-                    .foregroundStyle(active ? Palette.textTertiary : (plan == .max ? Color.black.opacity(0.85) : .white))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(
-                        active ? Palette.cardAlt.opacity(0.7) : plan.color,
-                        in: RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    )
+            HStack(spacing: 6) {
+                Image(systemName: active ? "checkmark.circle.fill" : "lock.fill")
+                    .font(.pro(10, .semibold))
+                Text(active ? "Piano attivo" : (subs.ownerUnlocked ? "Incluso con Max" : "Disponibile sull'App Store"))
+                    .font(.pro(11, .semibold))
             }
-            .buttonStyle(.plain)
-            .disabled(active || (subs.ownerUnlocked && plan != .max))
+            .foregroundStyle(active ? plan.color : Palette.textTertiary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
         }
         .padding(16)
         .background(
@@ -301,18 +271,6 @@ struct PlansView: View {
         )
     }
 
-    private var disclaimer: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let message {
-                Text(message)
-                    .font(.pro(9.5, .semibold))
-                    .foregroundStyle(Palette.positive)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .abtCard()
-    }
 }
 
 // MARK: - Blocco funzione
