@@ -178,7 +178,7 @@ struct CardDesignPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack(alignment: .topLeading) {
-                CardBackdrop(gradient: design.gradient, backdrop: design.backdrop, ink: design.ink, cornerRadius: 12)
+                CardBackdrop(gradient: design.gradient, backdrop: design.backdrop, ink: design.ink)
 
                 HStack {
                     Text("ABT")
@@ -208,9 +208,10 @@ struct CardDesignPreview: View {
                 .padding(8)
             }
             .frame(height: 62)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(selected ? Palette.accentBright : Color.clear, lineWidth: 2)
+                    .strokeBorder(selected ? Palette.accentBright : Color.clear, lineWidth: 2)
             )
 
             Text(design.name)

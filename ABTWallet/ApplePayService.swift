@@ -17,7 +17,7 @@ enum ABTApplePayConfig {
 
     static let countryCode = "IT"
     static let supportedNetworks: [PKPaymentNetwork] = [.visa, .masterCard, .amex, .maestro]
-    static let capabilities: PKMerchantCapability = [.capability3DS, .capabilityCredit, .capabilityDebit]
+    static let capabilities: PKMerchantCapability = [.threeDSecure, .credit, .debit]
 
     /// Verifica se il dispositivo ha Apple Pay e almeno una carta compatibile.
     static var canPresent: Bool {
