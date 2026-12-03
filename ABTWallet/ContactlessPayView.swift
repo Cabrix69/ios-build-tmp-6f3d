@@ -10,7 +10,7 @@ import AudioToolbox
 /// laterale. Il "doppio clic" qui è un doppio tocco sull'area dedicata
 /// dell'overlay, con la stessa grafica e lo stesso ritmo.
 struct ContactlessPayView: View {
-    @EnvironmentObject private var store
+    @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
 
     private let cards: [AssetCard]
