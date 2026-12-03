@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import SafariServices
 
 // MARK: - Apple Pay Lab
 
@@ -19,7 +20,10 @@ struct ApplePayLabView: View {
     @State private var feedback: String?
     @State private var feedbackIsError = false
     @State private var showingMockSheet = false
+    @State private var showingOfficialDemo = false
     @State private var loaded = false
+
+    private let officialDemoURL = URL(string: "https://applepaydemo.apple.com")!
 
     private let presets = [
         "Paga 24,90 EUR con un pulsante nero",
@@ -33,9 +37,10 @@ struct ApplePayLabView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     InlineBanner(
                         kind: .info,
-                        message: "Simulazione: non usa Apple Pay reale, il Merchant ID o il tasto laterale. Nessun pagamento viene inviato o addebitato."
+                        message: "Il lab sotto è una simulazione. Per Apple Pay reale apri la demo ufficiale: il pagamento e il doppio clic sono gestiti dal sito Apple in Safari."
                     )
 
+                    officialDemoCard
                     requestCard
                     configurationCard
                     previewCard
@@ -56,11 +61,105 @@ struct ApplePayLabView: View {
                 append("Esito: pagamento demo completato, nessun addebito")
             }
         }
+        .fullScreenCover(isPresented: $showingOfficialDemo, onDismiss: {
+            append("Demo ufficiale chiusa · pagina web nascosta")
+        }) {
+            SafariView(url: officialDemoURL)
+                .ignoresSafeArea()
+        }
         .onAppear {
             guard !loaded else { return }
             loaded = true
             append("Lab pronto · modalità simulazione")
         }
+    }
+
+    // MARK: Demo ufficiale
+
+    private var officialDemoCard: some View {
+        SettingsCard(title: "Demo ufficiale Apple") {
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 10) {
+                    Image(systemName: "safari.fill")
+                        .font(.pro(17, .regular))
+                        .foregroundStyle(Palette.accentBright)
+                        .frame(width: 30, height: 30)
+                        .background(Palette.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("applepaydemo.apple.com")
+                            .font(.pro(13, .semibold))
+                            .foregroundStyle(Palette.text)
+                        Text("Sito ufficiale · Apple Pay web")
+                            .font(.pro(9.5, .regular))
+                            .foregroundStyle(Palette.textTertiary)
+                    }
+                    Spacer()
+                    Text("UFFICIALE")
+                        .font(.pro(7.5, .black))
+                        .tracking(0.8)
+                        .foregroundStyle(Palette.accentBright)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Palette.accent.opacity(0.14), in: Capsule())
+                }
+
+                Text("Si apre in Safari. Apple Pay, la carta e il doppio clic del tasto laterale sono gestiti dal sito Apple, non dall'app. I valori si modificano nei blocchi di codice della pagina.")
+                    .font(.pro(10, .regular))
+                    .foregroundStyle(Palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text("Apple non espone un'API per precompilare la demo: copia i valori qui sotto e incollali nei blocchi del sito.")
+                    .font(.pro(9, .regular))
+                    .foregroundStyle(Palette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 8) {
+                    Button {
+                        showingOfficialDemo = true
+                        Haptics.tap()
+                    } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "safari.fill")
+                            Text("Apri demo ufficiale")
+                        }
+                    }
+                    .buttonStyle(ABTPrimaryButtonStyle())
+
+                    Button {
+                        copyOfficialValues()
+                    } label: {
+                        Label("Copia valori", systemImage: "doc.on.doc")
+                            .font(.pro(10, .semibold))
+                            .foregroundStyle(Palette.accentBright)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 10)
+                            .background(Palette.accent.opacity(0.12), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Text("Dopo la chiusura di Safari la pagina web sparisce; il banner e la configurazione restano nell'app.")
+                    .font(.pro(9, .regular))
+                    .foregroundStyle(Palette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 10)
+        }
+    }
+
+    private func copyOfficialValues() {
+        let code = currency.isEmpty ? "EUR" : currency.uppercased()
+        let text = """
+        amount: \(amountCode)
+        currency: \(code)
+        merchant: \(merchant.isEmpty ? "ABT Vault" : merchant)
+        buttonType: \(buttonType.rawValue)
+        buttonStyle: \(payStyle.rawValue)
+        shipping: \(shipping)
+        """
+        UIPasteboard.general.string = text
+        append("Valori copiati per la demo ufficiale")
+        Haptics.success()
     }
 
     // MARK: Richiesta
@@ -532,6 +631,20 @@ enum DemoButtonStyle: String, CaseIterable, Identifiable {
         case .white: return "Bianco"
         }
     }
+}
+
+// MARK: - Safari ufficiale
+
+private struct SafariView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let controller = SFSafariViewController(url: url)
+        controller.preferredControlTintColor = UIColor(Palette.accentBright)
+        return controller
+    }
+
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
 
 // MARK: - Pannello simulato
