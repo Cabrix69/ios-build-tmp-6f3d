@@ -8,6 +8,7 @@ enum SmokeRoute: String, CaseIterable {
     case onboarding
     case home
     case cardPreview = "card-preview"
+    case applePayLab = "apple-pay-lab"
     case lab
     case ai
     case mcp
@@ -106,6 +107,8 @@ struct SmokeRouteView: View {
             MainTabView()
         case .cardPreview:
             cardPreviewScreen
+        case .applePayLab:
+            ApplePayLabView()
         case .lab:
             LabHubView()
         case .ai:

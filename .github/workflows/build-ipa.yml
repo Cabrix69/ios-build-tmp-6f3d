@@ -62,8 +62,8 @@ jobs:
           MINOS=$(plutil -extract MinimumOSVersion raw "$APP/Info.plist")
           EXE=$(plutil -extract CFBundleExecutable raw "$APP/Info.plist")
           test "$ID" = "com.abt.wallet"
-          test "$VERSION" = "3.14"
-          test "$BUILD" = "88"
+          test "$VERSION" = "3.15"
+          test "$BUILD" = "89"
           test "$MINOS" = "17.0"
           test -n "$EXE"
           test -f "$APP/$EXE"
@@ -172,7 +172,7 @@ jobs:
           echo "Container: $CONTAINER"
           MARKER="$CONTAINER/Documents/smoke.txt"
 
-          for ROUTE in onboarding home card-preview lab ai mcp trade trade-ticket trade-deposit trade-deposit-root trade-chart profile-studio profile-card settings server; do
+          for ROUTE in onboarding home card-preview apple-pay-lab lab ai mcp trade trade-ticket trade-deposit trade-deposit-root trade-chart profile-studio profile-card settings server; do
             echo "=== $ROUTE ==="
             rm -f "$MARKER"
             limit 90 xcrun simctl launch --terminate-running-process "$UDID" com.abt.wallet -abt-smoke-route "$ROUTE"
