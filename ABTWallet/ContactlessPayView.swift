@@ -30,6 +30,7 @@ struct ContactlessPayView: View {
     @State private var tapGeneration = 0
     @State private var checkTrim: CGFloat = 0
     @State private var checkScale: CGFloat = 0.62
+    @State private var applePayAuthorized = false
     @StateObject private var applePay = ABTApplePayCoordinator()
 
     private enum Stage: Equatable {
@@ -631,22 +632,29 @@ struct ContactlessPayView: View {
     }
 
     private func beginApplePay(_ amount: Double) {
+        applePayAuthorized = false
         applePay.start(
             amount: amount,
             currency: paymentCurrency,
             label: "ABT Vault"
         ) { [self] in
+            // Registra il pagamento, ma lascia che sia la chiusura del
+            // pannello di sistema a mostrare la conferma: altrimenti la
+            // schermata "Fatto" partirebbe dietro al pannello Apple Pay.
             let ok = performPayment(amount)
-            if ok {
-                completePayment()
-            } else {
+            applePayAuthorized = ok
+            if !ok {
                 stage = .amount
                 errorMessage = store.lastPaymentError ?? "Pagamento non riuscito. Riprova."
             }
             return ok
         } onFinish: { [self] in
+            let succeeded = applePayAuthorized
+            applePayAuthorized = false
             guard stage != .done else { return }
-            if let message = applePay.lastError {
+            if succeeded {
+                completePayment()
+            } else if let message = applePay.lastError {
                 stage = .authorize
                 errorMessage = message
             } else {

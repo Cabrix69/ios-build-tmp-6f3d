@@ -8,6 +8,8 @@ enum AccountSyncService {
     private static let accountKey = "account.device.token"
     private static let rankingKey = "server.ranking.token"
     private static let ownerKeyAccount = "server.owner.key"
+    private static var cachedOwnerKey: String?
+    private static var ownerCacheLoaded = false
 
     /// Token del dispositivo, usato per salvare e aggiornare il backup dell'account.
     static var accountToken: String { token(for: accountKey) }
@@ -16,15 +18,33 @@ enum AccountSyncService {
     static var rankingToken: String { token(for: rankingKey) }
 
     /// Chiave owner per pubblicare annunci (impostata dall'utente, mai inclusa nell'app).
+    /// La cache evita una lettura del Portachiavi per ogni card o profilo.
     static var ownerKey: String? {
-        guard let value = Keychain.readSecret(for: ownerKeyAccount), !value.isEmpty else { return nil }
-        return value
+        if !ownerCacheLoaded {
+            ownerCacheLoaded = true
+            if let value = Keychain.readSecret(for: ownerKeyAccount), !value.isEmpty {
+                cachedOwnerKey = value
+            }
+        }
+        return cachedOwnerKey
     }
 
     static func saveOwnerKey(_ value: String) {
         let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty else { return }
+        guard !clean.isEmpty else {
+            clearOwnerKey()
+            return
+        }
         Keychain.saveSecret(clean, for: ownerKeyAccount)
+        cachedOwnerKey = clean
+        ownerCacheLoaded = true
+    }
+
+    /// Rimuove l'accesso owner da questo dispositivo senza toccare gli altri dati.
+    static func clearOwnerKey() {
+        Keychain.deletePassword(for: ownerKeyAccount)
+        cachedOwnerKey = nil
+        ownerCacheLoaded = true
     }
 
     static func saveAccountToken(_ value: String) {
@@ -37,6 +57,8 @@ enum AccountSyncService {
         Keychain.deletePassword(for: accountKey)
         Keychain.deletePassword(for: rankingKey)
         Keychain.deletePassword(for: ownerKeyAccount)
+        cachedOwnerKey = nil
+        ownerCacheLoaded = true
     }
 
     private static func token(for account: String) -> String {

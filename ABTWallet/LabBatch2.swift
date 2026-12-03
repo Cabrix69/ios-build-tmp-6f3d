@@ -46,14 +46,14 @@ struct LabOwnerConsoleView: View {
             LabBox(title: "Identità", icon: "crown.fill") {
                 LabRow(
                     title: store.profile.username.isEmpty ? "Owner ABT" : store.profile.username,
-                    subtitle: store.profile.isOwner ? "Account verificato · " + store.profile.email : "Account non owner",
+                    subtitle: store.profile.isOwner ? "Owner locale · chiave nel Portachiavi" : "Nessuna chiave owner",
                     trailing: store.displayOwnerTag ?? "—",
                     icon: "person.crop.circle.fill"
                 )
                 if store.profile.isOwner {
                     LabTag(text: "ACCESSO COMPLETO", color: Color(hex: 0xFFB020))
                 } else {
-                    LabNote(text: "Le funzioni owner restano visibili ma in sola lettura: l'app riconosce l'account dal profilo.")
+                    LabNote(text: "Inserisci la chiave owner nelle Impostazioni per attivare gli strumenti riservati.")
                 }
             }
 
@@ -251,7 +251,7 @@ struct LabBadgeStudioView: View {
                     Haptics.success()
                 }
                 if !store.profile.isOwner {
-                    LabNote(text: "Il badge viene mostrato solo quando l'account corrisponde all'email owner.")
+                    LabNote(text: "Il badge appare solo con la chiave owner attiva.")
                 }
             }
         }
@@ -719,11 +719,11 @@ struct LabOwnerSealView: View {
     private var sealText: String {
         let name = store.profile.username.isEmpty ? "ABT Owner" : store.profile.username
         let date = issuedAt.isEmpty ? LabDate.stamp() : issuedAt
-        return "ABT WALLET · SIGILLO OWNER\nTitolare: " + name + "\nEmail: " + store.profile.email + "\nEmesso: " + date + "\nCodice: " + LabGen.shortHash(name + date) + "\nVerifica: " + LabGen.hash(name + store.profile.email).prefix(32).uppercased()
+        return "ABT WALLET · SIGILLO OWNER\nTitolare: " + name + "\nEmail: " + store.profile.email + "\nEmesso: " + date + "\nCodice: " + LabGen.shortHash(name + date) + "\nImpronta locale: " + LabGen.hash(name + store.profile.email).prefix(32).uppercased()
     }
 
     var body: some View {
-        LabScreen(title: "Sigillo owner", subtitle: "Un certificato locale che prova l'identità owner del profilo.") {
+        LabScreen(title: "Sigillo owner", subtitle: "Un sigillo locale, non una verifica server.") {
             VStack(spacing: 12) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -740,7 +740,7 @@ struct LabOwnerSealView: View {
                         Text(store.profile.username.isEmpty ? "Profilo locale" : store.profile.username)
                             .font(.pro(13, .medium))
                             .foregroundStyle(Palette.textSecondary)
-                        Text(store.profile.isOwner ? "VERIFICATO" : "NON VERIFICATO")
+                        Text(store.profile.isOwner ? "OWNER LOCALE" : "NON ATTIVO")
                             .font(.pro(9, .bold))
                             .tracking(1)
                             .foregroundStyle(store.profile.isOwner ? Palette.positive : Palette.negative)

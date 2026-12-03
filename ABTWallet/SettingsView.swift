@@ -45,6 +45,7 @@ struct SettingsView: View {
     @State private var showPlans = false
     @ObservedObject private var subs = SubscriptionStore.shared
     @State private var showOwnerNews = false
+    @State private var showOwnerAccess = false
     @State private var showGlobalRanking = false
     @State private var showServer = false
     @State private var showMCP = false
@@ -95,6 +96,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showOwnerNews) {
             OwnerAnnouncementsView().environmentObject(store)
+        }
+        .sheet(isPresented: $showOwnerAccess) {
+            OwnerAccessView().environmentObject(store)
         }
         .sheet(isPresented: $showGlobalRanking) {
             GlobalRankingSettingsView().environmentObject(store)
@@ -343,12 +347,19 @@ struct SettingsView: View {
         }
     }
 
-    @ViewBuilder
     private var ownerCard: some View {
-        if store.profile.isOwner {
-            SettingsCard(title: "Owner") {
+        SettingsCard(title: "Owner") {
+            if store.profile.isOwner {
                 SettingsRow(icon: "megaphone.fill", title: "Messaggio agli utenti", trailing: "News") {
                     showOwnerNews = true
+                }
+                divider
+                SettingsRow(icon: "key.fill", title: "Chiave owner", trailing: "Attiva", subtitle: "Accesso amministrativo su questo dispositivo") {
+                    showOwnerAccess = true
+                }
+            } else {
+                SettingsRow(icon: "key.fill", title: "Verifica owner", trailing: "Attiva", subtitle: "Inserisci la chiave del server") {
+                    showOwnerAccess = true
                 }
             }
         }

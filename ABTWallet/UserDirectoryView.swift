@@ -45,10 +45,6 @@ struct DirectoryAccount: Identifiable, Hashable {
         if email.isEmpty { return isYou ? "Tu" : "ABT Vault" }
         return isYou ? "Tu · " + email : email
     }
-
-    var isVerified: Bool {
-        return portfolioUSD >= 20000
-    }
 }
 
 struct UserDirectoryView: View {
@@ -198,9 +194,6 @@ struct UserDirectoryView: View {
                         .lineLimit(1)
                     if let tag = account.ownerTag {
                         OwnerTagBadge(text: tag, color: Color(hex: account.tagColor))
-                    }
-                    if account.isVerified {
-                        VerifiedBadge()
                     }
                 }
                 Text(account.subtitle)

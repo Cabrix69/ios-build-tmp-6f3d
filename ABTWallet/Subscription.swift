@@ -107,7 +107,7 @@ final class SubscriptionStore: ObservableObject {
         return ownerUnlocked ? .max : plan
     }
 
-    /// Sblocca Max in automatico quando il profilo usa l'email dell'owner.
+    /// Sblocca Max quando la chiave owner è presente nel Portachiavi.
     func syncOwner(_ profile: Profile) {
         if profile.isOwner {
             guard !ownerUnlocked || plan != .max else { return }

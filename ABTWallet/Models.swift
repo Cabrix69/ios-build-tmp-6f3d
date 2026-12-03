@@ -361,15 +361,11 @@ struct Profile: Codable, Hashable {
     var createdAt: Date
 
     static let empty = Profile(username: "", email: "", createdAt: Date())
-    /// Email storica dell'owner, usata solo come contatto visuale.
-    static let ownerEmail = "lucabrelle@icloud.com"
 
-    /// Questa edizione è compilata per l'owner: il diritto non dipende
-    /// dall'email, che l'utente può modificare liberamente. In una build
-    /// distribuita il flag va sostituito con un entitlement verificato.
-    static let ownerEdition = true
-
-    var isOwner: Bool { Self.ownerEdition }
+    /// L'accesso owner è legato alla chiave salvata nel Portachiavi, non a un
+    /// flag di compilazione. La chiave è un segreto del server: sblocca gli
+    /// strumenti locali e viene verificata dal backend per le azioni online.
+    var isOwner: Bool { AccountSyncService.ownerKey != nil }
 
     init(username: String, email: String = "", createdAt: Date) {
         self.username = username
@@ -723,7 +719,7 @@ final class AppStore: ObservableObject {
         SubscriptionStore.shared.syncOwner(profile)
     }
 
-    /// Tag personalizzato visibile a tutti, riservato all'account del proprietario.
+    /// Tag personalizzato mostrato nell'app su questo dispositivo, riservato all'owner.
     var displayOwnerTag: String? {
         guard profile.isOwner, showsOwnerTag else { return nil }
         let trimmed = ownerTag.trimmingCharacters(in: .whitespacesAndNewlines)

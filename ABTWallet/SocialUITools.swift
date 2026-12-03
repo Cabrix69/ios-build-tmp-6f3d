@@ -2,17 +2,6 @@ import SwiftUI
 import UIKit
 import AudioToolbox
 
-// MARK: - Badge verificato
-
-struct VerifiedBadge: View {
-    var body: some View {
-        Image(systemName: "checkmark.seal.fill")
-            .font(.pro(11, .bold))
-            .foregroundStyle(Palette.accentBright)
-            .accessibilityLabel("Profilo verificato")
-    }
-}
-
 // MARK: - Hub social
 
 struct SocialToolsView: View {
@@ -129,9 +118,6 @@ struct FollowedAccountsView: View {
                                         Text(account.username)
                                             .font(.pro(13, .semibold))
                                             .foregroundStyle(Palette.text)
-                                        if account.isVerified {
-                                            VerifiedBadge()
-                                        }
                                     }
                                     Text("\(Fmt.fiat(account.portfolioUSD)) · \(account.email)")
                                         .font(.pro(10, .regular))
@@ -230,7 +216,6 @@ struct CompareWalletsView: View {
                             .font(.pro(13, .semibold))
                             .foregroundStyle(Palette.text)
                         row("Tag", left.ownerTag ?? "—", right.ownerTag ?? "—")
-                        row("Verificato", left.isVerified ? "Sì" : "No", right.isVerified ? "Sì" : "No")
                         row("Nota", store.note(for: left.email).isEmpty ? "—" : store.note(for: left.email), store.note(for: right.email).isEmpty ? "—" : store.note(for: right.email))
                     }
                     .padding(14)

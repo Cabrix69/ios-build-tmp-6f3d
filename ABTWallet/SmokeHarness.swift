@@ -7,6 +7,7 @@ import Foundation
 enum SmokeRoute: String, CaseIterable {
     case onboarding
     case home
+    case cardPreview = "card-preview"
     case lab
     case ai
     case mcp
@@ -37,6 +38,54 @@ struct SmokeRouteView: View {
             .onAppear { SmokeHarness.markReady(label) }
     }
 
+    private var cardPreviewScreen: some View {
+        ZStack {
+            Palette.bg.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 22) {
+                    Text("Carta · 18 pt")
+                        .font(.proMono(10, .bold))
+                        .tracking(0.8)
+                        .foregroundStyle(Palette.textTertiary)
+                    AssetCardFace(card: Self.sampleCard, cornerRadius: 18)
+                        .frame(width: 292, height: 184)
+                        .shadow(color: .black.opacity(0.5), radius: 20, y: 12)
+
+                    Text("Carta · 26 pt")
+                        .font(.proMono(10, .bold))
+                        .tracking(0.8)
+                        .foregroundStyle(Palette.textTertiary)
+                        .padding(.top, 8)
+                    AssetCardFace(card: Self.sampleCard)
+                        .frame(height: 226)
+                        .padding(.horizontal, 18)
+                }
+                .padding(20)
+            }
+        }
+    }
+
+    private static let sampleCard = AssetCard(
+        id: UUID(),
+        symbol: "ONDO",
+        name: "Ondo",
+        amount: 2_800_000,
+        fiatValue: 668646.39,
+        priceUSD: 0.2388,
+        username: "CabriX",
+        address: "0x897a...aa8f64",
+        chainLabel: "Asset pass",
+        imageURL: "",
+        number: "0000 0000 0000 2718",
+        ownerTag: nil,
+        ownerTagColor: 0xFF3B30,
+        nickname: "",
+        colorOverride: 0x5B6CB8,
+        isFrozen: false,
+        network: nil,
+        design: nil
+    )
+
     private var label: String {
         if route == .labFunction {
             guard let id = SmokeHarness.labFunctionID, LabCatalog.function(id) != nil else {
@@ -55,6 +104,8 @@ struct SmokeRouteView: View {
             OnboardingView()
         case .home:
             MainTabView()
+        case .cardPreview:
+            cardPreviewScreen
         case .lab:
             LabHubView()
         case .ai:

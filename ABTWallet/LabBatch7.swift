@@ -222,7 +222,7 @@ struct LabAssistantView: View {
             return "Il portafoglio sembra equilibrato. Controlla il punteggio di rischio nel laboratorio."
         }
         if lower.contains("chi sono") || lower.contains("profilo") {
-            return "Sei " + (store.profile.username.isEmpty ? "un utente ABT" : store.profile.username) + (store.profile.isOwner ? ", account owner verificato." : ".")
+            return "Sei " + (store.profile.username.isEmpty ? "un utente ABT" : store.profile.username) + (store.profile.isOwner ? ", owner locale attivo." : ".")
         }
         if lower.contains("aiuto") || lower.contains("cosa sai") {
             return "So dirti saldo, patrimonio, spese, ultimo pagamento, profilo e darti un consiglio sul portafoglio."

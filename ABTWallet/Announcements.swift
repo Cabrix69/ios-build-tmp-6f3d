@@ -472,6 +472,8 @@ struct OwnerAnnouncementsView: View {
                     ownerKey: key
                 )
                 AccountSyncService.saveOwnerKey(key)
+                store.objectWillChange.send()
+                SubscriptionStore.shared.syncOwner(store.profile)
                 title = ""
                 message = ""
                 feedback = "News pubblicata sul server: è visibile a tutti gli utenti."
@@ -514,6 +516,96 @@ struct OwnerAnnouncementsView: View {
         title = ""
         message = ""
         feedback = "News salvata localmente."
+        isError = false
+        Haptics.success()
+    }
+}
+
+// MARK: - Accesso owner
+
+/// Attiva o rimuove la chiave owner dal Portachiavi. La chiave non viene
+/// mostrata nei log e non viene sincronizzata: il server la verifica solo
+/// quando si pubblica una news o si esegue un'azione amministrativa.
+struct OwnerAccessView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var key = ServerConfig.ownerKey ?? ""
+    @State private var feedback: String?
+    @State private var isError = false
+
+    var body: some View {
+        SheetShell(title: "Accesso owner", subtitle: "Chiave del server") {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("Chiave owner")
+                            .font(.pro(12, .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                        SecureField("chiave segreta", text: $key)
+                            .font(.proMono(12, .regular))
+                            .foregroundStyle(Palette.text)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 13)
+                            .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(Palette.stroke, lineWidth: 1)
+                            )
+                    }
+
+                    Text("La chiave sblocca il piano Max e gli strumenti owner su questo dispositivo. Resta nel Portachiavi e il server la verifica quando pubblichi una news.")
+                        .font(.pro(10.5, .regular))
+                        .foregroundStyle(Palette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let feedback {
+                        InlineBanner(kind: isError ? .error : .success, message: feedback)
+                    }
+
+                    Button {
+                        save()
+                    } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "key.fill")
+                            Text("Salva e attiva")
+                        }
+                    }
+                    .buttonStyle(ABTPrimaryButtonStyle())
+
+                    if store.profile.isOwner {
+                        Button("Rimuovi accesso owner") {
+                            AccountSyncService.clearOwnerKey()
+                            store.objectWillChange.send()
+                            SubscriptionStore.shared.syncOwner(store.profile)
+                            Haptics.warning()
+                            dismiss()
+                        }
+                        .font(.pro(11.5, .semibold))
+                        .foregroundStyle(Palette.negative)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 26)
+            }
+        }
+    }
+
+    private func save() {
+        let clean = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard clean.count >= 16 else {
+            feedback = "La chiave owner deve avere almeno 16 caratteri."
+            isError = true
+            return
+        }
+        AccountSyncService.saveOwnerKey(clean)
+        store.objectWillChange.send()
+        SubscriptionStore.shared.syncOwner(store.profile)
+        feedback = "Owner attivo su questo dispositivo."
         isError = false
         Haptics.success()
     }
