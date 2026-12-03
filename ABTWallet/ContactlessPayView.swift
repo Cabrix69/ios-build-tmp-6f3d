@@ -2,37 +2,43 @@ import SwiftUI
 import UIKit
 import AudioToolbox
 
-/// Pagamento contactless ABT Pay:
-/// carta, importo, doppio tocco sul tasto laterale, biometria,
-/// attesa casuale di 1-3 secondi e conferma animata sotto la carta.
-///
-/// Nota di piattaforma: iOS non espone alle app la pressione del tasto
-/// laterale. Il "doppio clic" qui è un doppio tocco sull'area dedicata
-/// dell'overlay, con la stessa grafica e lo stesso ritmo.
+/// Pagamento contactless in stile Apple Pay: importo, carta, biometria, suono e ricevuta.
 struct ContactlessPayView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
 
     private let cards: [AssetCard]
     @State private var selectedCard: AssetCard
+    @State private var phase: Phase = .ready
     @State private var stage: Stage = .amount
     @State private var amountInput = ""
+    @State private var walletAddress = ContactlessPayView.randomWalletAddress()
+    @State private var addressCopied = false
+    @State private var enteredAmount: Double?
     @State private var errorMessage: String?
     @State private var appeared = false
-    @State private var authorizedAmount: Double?
-    @State private var authBusy = false
-    @State private var showPIN = false
-    @State private var showOptions = false
+    @State private var pulsing = false
+    @State private var receiptShown = false
     @State private var category: PaymentCategory = .shopping
     @State private var splitEnabled = false
     @State private var splitPercent: Double = 50
-    @State private var tapStep = 0
-    @State private var tapGeneration = 0
-    @State private var checkTrim: CGFloat = 0
-    @State private var checkScale: CGFloat = 0.62
+    @State private var showPIN = false
+    @State private var amountMode: AmountMode = .value
+    @State private var assetInput = ""
 
-    private enum Stage: Equatable {
-        case amount, authorize, processing, done
+    @FocusState private var amountFocused: Bool
+
+    private enum Phase {
+        case ready, authenticating, authorized, failed
+    }
+
+    /// Modo di inserimento: importo in valuta oppure quantità di asset.
+    private enum AmountMode {
+        case value, asset
+    }
+
+    private enum Stage {
+        case amount, pay
     }
 
     init(card: AssetCard, cards: [AssetCard] = []) {
@@ -41,30 +47,56 @@ struct ContactlessPayView: View {
         _selectedCard = State(initialValue: card)
     }
 
-    // MARK: - Valori
+    /// Indirizzo wallet casuale, rigenerato a ogni pagamento.
+    static func randomWalletAddress() -> String {
+        let hex = "0123456789abcdef"
+        return "0x" + String((0..<40).map { _ in hex.randomElement() ?? "0" })
+    }
+
+    private var biometryAvailable: Bool { Biometrics.available }
 
     private var parsedAmount: Double {
-        Double(amountInput.replacingOccurrences(of: ",", with: ".")) ?? 0
+        return Double(amountInput.replacingOccurrences(of: ",", with: ".")) ?? 0
     }
 
+    private var assetQuantity: Double {
+        return Double(assetInput.replacingOccurrences(of: ",", with: ".")) ?? 0
+    }
+
+    /// Importo effettivo in valuta, calcolato anche quando si inserisce la quantità.
+    private var enteredValue: Double {
+        switch amountMode {
+        case .value:
+            return parsedAmount
+        case .asset:
+            let unitPrice = livePriceUSD * Fmt.rate
+            return assetQuantity * unitPrice
+        }
+    }
+
+    private var amountBinding: Binding<String> {
+        amountMode == .value ? $amountInput : $assetInput
+    }
+
+    /// La carta liquidità spende la valuta scelta al momento del pagamento.
     private var isLiquidity: Bool {
-        selectedCard.id == LiquidityCard.id
+        return selectedCard.id == LiquidityCard.id
     }
 
-    /// La carta liquidità spende la valuta scelta; le carte asset la valuta
-    /// di visualizzazione dell'app.
+    /// La carta liquidità ha un solo saldo: si paga nella sua valuta, senza selettore.
     private var paymentCurrency: String {
-        isLiquidity ? store.liquidityCode : Fmt.code.uppercased()
+        return isLiquidity ? store.liquidityCode : Fmt.code.uppercased()
     }
 
-    private var paymentRate: Double {
-        let rate = CurrencyService.shared.rate(for: paymentCurrency)
-        return rate > 0 ? rate : 1
-    }
-
+    /// Posizione viva nel negozio: la carta passata alla sheet è una fotografia
+    /// e senza questo la preview resterebbe ferma dopo un acquisto o un pagamento.
     private var livePosition: Position? {
         guard !isLiquidity else { return nil }
         return store.positions.first { $0.id == selectedCard.id }
+    }
+
+    private var liveAmount: Double {
+        return livePosition?.amount ?? selectedCard.amount
     }
 
     private var liveValueUSD: Double {
@@ -72,20 +104,43 @@ struct ContactlessPayView: View {
         return store.value(of: livePosition)
     }
 
+    private var livePriceUSD: Double {
+        guard let livePosition else { return selectedCard.priceUSD }
+        return store.livePrice(for: livePosition.coinID) ?? livePosition.lastPrice
+    }
+
+    private var paymentRate: Double {
+        let rate = CurrencyService.shared.rate(for: paymentCurrency)
+        return rate > 0 ? rate : 1
+    }
+
     private var availableValue: Double {
-        isLiquidity ? store.cashBalance * paymentRate : liveValueUSD * Fmt.rate
+        return isLiquidity ? store.cashBalance * paymentRate : liveValueUSD * Fmt.rate
+    }
+
+    private var amountText: String {
+        guard let enteredAmount else { return "" }
+        return Fmt.currency(enteredAmount, code: paymentCurrency)
+    }
+
+    private var availableText: String {
+        return Fmt.currency(availableValue, code: paymentCurrency)
+    }
+
+    private func spentUSD(_ amount: Double) -> Double {
+        return isLiquidity ? store.usdValue(of: amount, in: paymentCurrency) : store.toUSD(amount)
     }
 
     private var cardLast4: String {
-        String(selectedCard.number.filter { $0.isNumber }.suffix(4))
+        return String(selectedCard.number.filter { $0.isNumber }.suffix(4))
     }
 
     private var secondCard: AssetCard? {
-        cards.first(where: { $0.id != selectedCard.id && $0.id != LiquidityCard.id })
+        return cards.first(where: { $0.id != selectedCard.id })
     }
 
     private var splitActive: Bool {
-        splitEnabled && secondCard != nil && !isLiquidity
+        return splitEnabled && secondCard != nil && !isLiquidity && secondCard?.id != LiquidityCard.id
     }
 
     private var splitSecondLast4: String {
@@ -93,753 +148,814 @@ struct ContactlessPayView: View {
         return String(second.number.filter { $0.isNumber }.suffix(4))
     }
 
-    private var firstShare: Double {
-        splitActive ? parsedAmount * splitPercent / 100 : parsedAmount
+    private var statusLine: String {
+        switch phase {
+        case .ready:
+            return biometryAvailable
+                ? "Avvicina l'iPhone al terminale, poi conferma con \(Biometrics.label)"
+                : "\(Biometrics.label) non disponibile: non puoi attivare il pagamento"
+        case .authenticating:
+            return "Verifica \(Biometrics.label) in corso…"
+        case .authorized:
+            return "Pagamento autorizzato"
+        case .failed:
+            return "Autorizzazione negata"
+        }
     }
 
-    private var amountText: String {
-        Fmt.currency(parsedAmount, code: paymentCurrency)
+    private var buttonTitle: String {
+        switch phase {
+        case .authorized: return "Pagato"
+        case .failed: return "Riprova con \(Biometrics.label)"
+        default: return L10n.t("Attiva e paga", "Activate and pay")
+        }
     }
 
-    private var authorizedText: String {
-        Fmt.currency(authorizedAmount ?? parsedAmount, code: paymentCurrency)
+    private var buttonColor: Color {
+        return phase == .authorized ? Palette.positive : Color(hex: 0x0A84FF)
     }
-
-    private var canPay: Bool {
-        parsedAmount > 0 && parsedAmount <= availableValue + 0.01
-    }
-
-    private var biometryLine: String {
-        Biometrics.canAuthenticateOrPasscode
-            ? "Conferma con \(Biometrics.label)"
-            : "Autorizzazione non disponibile"
-    }
-
-    // MARK: - Corpo
 
     var body: some View {
         ZStack {
             background
 
-            switch stage {
-            case .amount:
-                amountScreen
-            case .authorize:
-                authorizeScreen
-            case .processing:
-                processingScreen
-            case .done:
-                successScreen
+            VStack(spacing: 0) {
+                topBar
+
+                Spacer(minLength: 6)
+
+                cardStage
+
+                if stage == .amount {
+                    amountEntry
+                } else {
+                    amountBlock
+
+                    Spacer(minLength: 10)
+
+                    actionArea
+                }
             }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+
+            if receiptShown {
+                receipt
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(4)
+            }
+
         }
         .preferredColorScheme(.dark)
         .onAppear {
-            if let preferred = cards.first(where: { $0.id.uuidString == store.defaultCardID }) {
+            withAnimation(.spring(response: 0.62, dampingFraction: 0.78)) { appeared = true }
+            pulsing = true
+            if let preferred = cards.first(where: { $0.id.uuidString == AppStore.shared.defaultCardID }) {
                 selectedCard = preferred
             }
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) {
-                appeared = true
-            }
-        }
-        .sheet(isPresented: $showOptions) {
-            PaymentOptionsSheet(
-                category: $category,
-                splitEnabled: $splitEnabled,
-                splitPercent: $splitPercent,
-                secondCard: secondCard
-            )
+            amountFocused = true
         }
         .sheet(isPresented: $showPIN, onDismiss: {
-            if stage == .authorize { authBusy = false }
+            if phase == .authenticating { phase = .ready }
         }) {
             PaymentPinPrompt {
-                showPIN = false
-                authBusy = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                    beginProcessing()
-                }
+                finishPayment()
             }
-            .environmentObject(store)
+            .environmentObject(AppStore.shared)
         }
     }
 
     private var background: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Color(hex: 0x05070C)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { amountFocused = false }
             RadialGradient(
-                colors: [Color.white.opacity(0.09), .clear],
-                center: .top,
-                startRadius: 40,
-                endRadius: 520
+                colors: [Color(hex: 0x0A84FF).opacity(0.28), Color.clear],
+                center: .center,
+                startRadius: 20,
+                endRadius: 420
             )
             .ignoresSafeArea()
         }
     }
 
-    // MARK: - Importo
-
-    private var amountScreen: some View {
-        VStack(spacing: 0) {
-            topBar(title: "ABT Pay", showsOptions: true)
-
-            ScrollView {
-                VStack(spacing: 18) {
-                    cardThumb
-                        .padding(.top, 6)
-
-                    VStack(spacing: 2) {
-                        Text("ABT Vault")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.55))
-                        Text(amountInput.isEmpty ? Fmt.currency(0, code: paymentCurrency) : amountText)
-                            .font(.system(size: 50, weight: .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(.white)
-                            .minimumScaleFactor(0.5)
-                            .lineLimit(1)
-                            .contentTransition(.numericText())
-                            .animation(.snappy(duration: 0.18), value: parsedAmount)
-                    }
-
-                    if cards.count > 1 {
-                        cardSelector
-                    }
-
-                    if let errorMessage {
-                        Text(errorMessage)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Color(red: 1, green: 0.35, blue: 0.35))
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 26)
-                    }
-
-                    keypad
-                        .padding(.top, 2)
-
-                    Button {
-                        confirmAmount()
-                    } label: {
-                        Text("Paga")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(canPay ? .black : .white.opacity(0.35))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 17)
-                            .background(
-                                Capsule().fill(canPay ? Color.white : Color.white.opacity(0.08))
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!canPay)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 4)
-
-                    Text("\(selectedCard.symbol) · disponibile \(Fmt.currency(availableValue, code: paymentCurrency))")
-                        .font(.system(size: 11, weight: .regular))
-                        .foregroundStyle(.white.opacity(0.4))
-                        .padding(.bottom, 18)
-                }
-            }
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    private var cardThumb: some View {
-        AssetCardFace(card: selectedCard, cornerRadius: 18)
-            .frame(width: 292, height: 184)
-            .shadow(color: .black.opacity(0.55), radius: 24, y: 16)
-            .rotation3DEffect(
-                .degrees(appeared ? 0 : -14),
-                axis: (x: 1, y: 0, z: 0),
-                perspective: 0.55
-            )
-            .offset(y: appeared ? 0 : 40)
-            .opacity(appeared ? 1 : 0)
-    }
-
-    private var cardSelector: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(cards) { item in
-                    Button {
-                        Haptics.tap()
-                        withAnimation(.easeInOut(duration: 0.18)) {
-                            selectedCard = item
-                            errorMessage = nil
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: store.isCardFrozen(item.id) ? "lock.fill" : "creditcard.fill")
-                                .font(.system(size: 10, weight: .semibold))
-                            Text(item.symbol)
-                                .font(.system(size: 11, weight: .semibold))
-                            Text("•••• " + String(item.number.filter { $0.isNumber }.suffix(4)))
-                                .font(.system(size: 10, weight: .regular))
-                                .foregroundStyle(item.id == selectedCard.id ? .black.opacity(0.6) : .white.opacity(0.45))
-                        }
-                        .foregroundStyle(item.id == selectedCard.id ? .black : .white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(
-                            Capsule().fill(item.id == selectedCard.id ? Color.white : Color.white.opacity(0.08))
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 24)
-        }
-    }
-
-    private let keypadKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "⌫"]
-
-    private var keypad: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-            ForEach(keypadKeys, id: \.self) { key in
-                Button {
-                    press(key)
-                } label: {
-                    Group {
-                        if key == "⌫" {
-                            Image(systemName: "delete.left")
-                                .font(.system(size: 22, weight: .medium))
-                        } else {
-                            Text(key)
-                                .font(.system(size: 26, weight: .regular))
-                        }
-                    }
-                    .foregroundStyle(.white)
-                    .frame(width: 66, height: 58)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(key == "⌫" ? "Cancella" : key)
-            }
-        }
-        .padding(.horizontal, 24)
-    }
-
-    private func press(_ key: String) {
-        Haptics.tap()
-        errorMessage = nil
-        switch key {
-        case "⌫":
-            if !amountInput.isEmpty { amountInput.removeLast() }
-        case ",":
-            guard !amountInput.contains(",") else { return }
-            amountInput.append(amountInput.isEmpty ? "0," : ",")
-        default:
-            if let comma = amountInput.firstIndex(of: ","),
-               amountInput.distance(from: comma, to: amountInput.endIndex) > 2 {
-                return
-            }
-            guard amountInput.count < 9 else { return }
-            amountInput.append(key)
-        }
-    }
-
-    // MARK: - Autorizzazione
-
-    private var authorizeScreen: some View {
-        VStack(spacing: 0) {
-            topBar(title: "", showsOptions: false)
-
-            Spacer(minLength: 8)
-
-            cardThumb
-
-            VStack(spacing: 4) {
-                Text(authorizedText)
-                    .font(.system(size: 38, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                Text("a ABT Vault")
-                    .font(.system(size: 13, weight: .regular))
-                    .foregroundStyle(.white.opacity(0.5))
-            }
-            .padding(.top, 16)
-
-            Spacer(minLength: 10)
-
-            VStack(spacing: 14) {
-                sideButton
-
-                HStack(spacing: 7) {
-                    ForEach(0..<2, id: \.self) { index in
-                        Circle()
-                            .fill(index < tapStep ? Color.white : Color.white.opacity(0.22))
-                            .frame(width: 7, height: 7)
-                    }
-                }
-
-                Text("Doppio tocco per pagare")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
-
-                Text(biometryLine)
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundStyle(.white.opacity(0.45))
-
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color(red: 1, green: 0.35, blue: 0.35))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 26)
-                }
-            }
-            .padding(.bottom, 40)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { registerTap() }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Doppio tocco per pagare \(authorizedText)")
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private var sideButton: some View {
-        VStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(Color.white.opacity(0.85))
-                .frame(width: 5, height: 54)
-            Text("tasto laterale")
-                .font(.system(size: 9, weight: .regular))
-                .foregroundStyle(.white.opacity(0.35))
-        }
-        .padding(.leading, 10)
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.trailing, 12)
-    }
-
-    private func registerTap() {
-        guard stage == .authorize, !authBusy else { return }
-        let now = Date()
-        tapGeneration += 1
-        let generation = tapGeneration
-        if now.timeIntervalSince(lastTapAt) < 0.42 {
-            lastTapAt = .distantPast
-            tapStep = 2
-            Haptics.selection()
-            beginAuthorization()
-        } else {
-            lastTapAt = now
-            tapStep = 1
-            Haptics.tap()
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 700_000_000)
-                if tapGeneration == generation { tapStep = 0 }
-            }
-        }
-    }
-
-    @State private var lastTapAt = Date.distantPast
-
-    private func beginAuthorization() {
-        guard let amount = authorizedAmount ?? (parsedAmount > 0 ? parsedAmount : nil) else { return }
-        let first = splitActive ? amount * splitPercent / 100 : amount
-        if let problem = store.canCharge(cardID: selectedCard.id, amount: first, currency: paymentCurrency) {
-            errorMessage = problem
-            tapStep = 0
-            Haptics.warning()
-            return
-        }
-        if splitActive, let second = secondCard {
-            let share = amount - first
-            if let problem = store.canCharge(cardID: second.id, amount: share, currency: paymentCurrency) {
-                errorMessage = problem
-                tapStep = 0
-                Haptics.warning()
-                return
-            }
-        }
-
-        authBusy = true
-        errorMessage = nil
-        Task { @MainActor in
-            let ok = await Biometrics.authenticateOrPasscode(reason: "Paga \(authorizedText) con ABT Vault")
-            guard ok else {
-                authBusy = false
-                tapStep = 0
-                errorMessage = "\(Biometrics.label) non riconosciuto. Riprova."
-                Haptics.warning()
-                return
-            }
-            if store.hasPaymentPIN {
-                showPIN = true
-            } else {
-                beginProcessing()
-            }
-        }
-    }
-
-    private func beginProcessing() {
-        guard stage == .authorize, let amount = authorizedAmount else { return }
-        authBusy = false
-        tapStep = 0
-        withAnimation(.easeInOut(duration: 0.25)) { stage = .processing }
-        let delay = Double.random(in: 1.0...3.0)
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
-            guard !Task.isCancelled, stage == .processing else { return }
-            guard performPayment(amount) else {
-                stage = .authorize
-                tapStep = 0
-                errorMessage = store.lastPaymentError ?? "Pagamento non riuscito. Riprova."
-                Haptics.warning()
-                return
-            }
-            completePayment()
-        }
-    }
-
-    // MARK: - Elaborazione e conferma
-
-    private var processingScreen: some View {
-        VStack(spacing: 0) {
-            topBar(title: "", showsOptions: false)
-
-            Spacer(minLength: 8)
-
-            cardThumb
-
-            Text(authorizedText)
-                .font(.system(size: 34, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(.white)
-                .padding(.top, 18)
-
-            VStack(spacing: 10) {
-                ProgressView()
-                    .tint(.white)
-                    .scaleEffect(1.15)
-                Text("Elaborazione…")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.55))
-            }
-            .padding(.top, 22)
-
-            Spacer(minLength: 40)
-        }
-        .accessibilityLabel("Elaborazione del pagamento in corso")
-    }
-
-    private var successScreen: some View {
-        VStack(spacing: 0) {
-            topBar(title: "", showsOptions: false)
-
-            Spacer(minLength: 8)
-
-            cardThumb
-
-            VStack(spacing: 12) {
-                PaymentCheckmark(trim: checkTrim)
-                    .frame(width: 76, height: 76)
-                    .scaleEffect(checkScale)
-                    .padding(.top, 22)
-
-                Text("Fatto")
-                    .font(.system(size: 27, weight: .semibold))
-                    .foregroundStyle(.white)
-
-                Text(authorizedText)
-                    .font(.system(size: 15, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.55))
-
-                Text("\(selectedCard.symbol) · •••• \(cardLast4) · ABT Vault")
-                    .font(.system(size: 11, weight: .regular))
-                    .foregroundStyle(.white.opacity(0.35))
-            }
-            .padding(.bottom, 30)
-
-            Spacer(minLength: 10)
-
-            Button("Fatto") {
-                dismiss()
-            }
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.black)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(Color.white, in: Capsule())
-            .buttonStyle(.plain)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 28)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Pagamento completato, \(authorizedText)")
-        .onAppear {
-            Haptics.paymentConfirmed()
-            Sound.paymentSuccess()
-            withAnimation(.easeOut(duration: 0.55)) { checkTrim = 1 }
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { checkScale = 1 }
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 3_600_000_000)
-                if stage == .done { dismiss() }
-            }
-        }
-    }
-
-    private func completePayment() {
-        stage = .done
-        checkTrim = 0
-        checkScale = 0.62
-    }
-
-    // MARK: - Pagamento
-
-    private func confirmAmount() {
-        let value = parsedAmount
-        guard value > 0 else {
-            errorMessage = "Inserisci un importo maggiore di zero."
-            Haptics.warning()
-            return
-        }
-        guard value <= availableValue + 0.01 else {
-            errorMessage = "Importo superiore al disponibile della carta."
-            Haptics.warning()
-            return
-        }
-        let first = splitActive ? value * splitPercent / 100 : value
-        if let problem = store.canCharge(cardID: selectedCard.id, amount: first, currency: paymentCurrency) {
-            errorMessage = problem
-            Haptics.warning()
-            return
-        }
-        if splitActive, let second = secondCard {
-            let share = value - first
-            if let problem = store.canCharge(cardID: second.id, amount: share, currency: paymentCurrency) {
-                errorMessage = problem
-                Haptics.warning()
-                return
-            }
-        }
-        Haptics.selection()
-        errorMessage = nil
-        authorizedAmount = value
-
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-            stage = .authorize
-        }
-    }
-
-    private func performPayment(_ amount: Double) -> Bool {
-        if splitActive, let second = secondCard {
-            let first = amount * splitPercent / 100
-            let secondShare = amount - first
-            let code = Fmt.code.uppercased()
-            let a = store.recordPayment(
-                symbol: selectedCard.symbol,
-                image: selectedCard.imageURL,
-                amount: first,
-                currency: code,
-                last4: cardLast4,
-                assetID: selectedCard.id,
-                category: category.rawValue,
-                notify: false
-            )
-            let b = store.recordPayment(
-                symbol: second.symbol,
-                image: second.imageURL,
-                amount: secondShare,
-                currency: code,
-                last4: splitSecondLast4,
-                assetID: second.id,
-                category: category.rawValue,
-                notify: false
-            )
-            guard a, b else { return false }
-            NotificationService.shared.notifyPayment(
-                amount: amount,
-                currency: code,
-                symbol: selectedCard.symbol,
-                last4: cardLast4,
-                category: category.rawValue
-            )
-            return true
-        }
-
-        return store.recordPayment(
-            symbol: selectedCard.symbol,
-            image: selectedCard.imageURL,
-            amount: amount,
-            currency: paymentCurrency,
-            last4: cardLast4,
-            assetID: isLiquidity ? nil : selectedCard.id,
-            category: category.rawValue,
-            debitUSD: isLiquidity ? store.usdValue(of: amount, in: paymentCurrency) : nil
-        )
-    }
-
-    // MARK: - Top bar
-
-    private func topBar(title: String, showsOptions: Bool) -> some View {
-        HStack(spacing: 12) {
+    private var topBar: some View {
+        HStack {
             Button {
-                guard stage != .processing else { return }
                 Haptics.tap()
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.pro(13, .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 34, height: 34)
-                    .background(Color.white.opacity(0.10), in: Circle())
+                    .frame(width: 32, height: 32)
+                    .background(Color.white.opacity(0.12), in: Circle())
             }
-            .buttonStyle(.plain)
-            .opacity(stage == .processing ? 0.3 : 1)
-            .accessibilityLabel("Chiudi")
+            .buttonStyle(ABTPressableStyle())
 
             Spacer()
 
-            if !title.isEmpty {
-                HStack(spacing: 5) {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 9, weight: .semibold))
-                    Text(title)
-                        .font(.system(size: 13, weight: .semibold))
+            Text("ABT Pay")
+                .font(.pro(14, .semibold))
+                .foregroundStyle(.white)
+
+            Spacer()
+
+            Image(systemName: biometryAvailable ? Biometrics.icon : "exclamationmark.triangle")
+                .font(.pro(15, .semibold))
+                .foregroundStyle(.white.opacity(0.7))
+                .frame(width: 32, height: 32)
+        }
+        .padding(.top, 12)
+    }
+
+    private var cardStage: some View {
+        ZStack {
+            ForEach(0..<3, id: \.self) { index in
+                Circle()
+                    .stroke(Color(hex: 0x0A84FF).opacity(0.55), lineWidth: 2)
+                    .frame(width: 200 + CGFloat(index) * 50, height: 200 + CGFloat(index) * 50)
+                    .scaleEffect(pulsing ? 1.14 : 0.86)
+                    .opacity(pulsing ? 0 : 0.5)
+                    .animation(
+                        .easeOut(duration: 2.4)
+                            .repeatForever(autoreverses: false)
+                            .delay(Double(index) * 0.6),
+                        value: pulsing
+                    )
+            }
+
+            AssetCardFace(card: selectedCard)
+                .frame(height: 205)
+                .cardTilt(20)
+                .rotation3DEffect(
+                    .degrees(appeared ? 0 : -26),
+                    axis: (x: 1, y: 0, z: 0),
+                    perspective: 0.55
+                )
+                .offset(y: appeared ? 0 : 150)
+                .scaleEffect(appeared ? 1 : 0.9)
+                .opacity(appeared ? 1 : 0)
+                .shadow(color: Color.black.opacity(0.55), radius: 26, y: 18)
+
+            if phase == .authorized && !receiptShown {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.pro(64, .bold))
+                    .foregroundStyle(Palette.positive)
+                    .shadow(color: Palette.positive.opacity(0.45), radius: 20)
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+            }
+
+        }
+        .frame(height: 262)
+    }
+
+    private func modeChip(_ title: String, mode: AmountMode) -> some View {
+        Button {
+            Haptics.tap()
+            withAnimation(.easeInOut(duration: 0.18)) { amountMode = mode }
+            amountFocused = true
+        } label: {
+            Text(title)
+                .font(.pro(10, .bold))
+                .foregroundStyle(amountMode == mode ? Color(hex: 0x05070C) : .white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(amountMode == mode ? Color.white.opacity(0.92) : Color.white.opacity(0.10)))
+                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
+        }
+        .buttonStyle(ABTPressableStyle())
+    }
+
+    private var amountEntry: some View {
+        VStack(spacing: 12) {
+            if cards.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(cards) { item in
+                            Button {
+                                Haptics.tap()
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    selectedCard = item
+                                    // La liquidità si paga solo per valore, non in quantità di asset.
+                                    if item.id == LiquidityCard.id { amountMode = .value }
+                                }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: item.isFrozen ? "lock.fill" : "creditcard.fill")
+                                        .font(.pro(10, .semibold))
+                                    Text(item.symbol)
+                                        .font(.pro(11, .bold))
+                                }
+                                .foregroundStyle(item.id == selectedCard.id ? Color(hex: 0x05070C) : .white)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(
+                                    Capsule().fill(item.id == selectedCard.id ? Color.white.opacity(0.92) : Color.white.opacity(0.10))
+                                )
+                                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
+                            }
+                            .buttonStyle(ABTPressableStyle())
+                        }
+                    }
+                    .padding(.horizontal, 2)
                 }
-                .foregroundStyle(.white.opacity(0.75))
             }
 
-            Spacer()
+            if isLiquidity {
+                HStack(spacing: 6) {
+                    Text(L10n.t("PAGHI IN", "PAYING IN"))
+                        .font(.pro(9, .bold))
+                        .tracking(1.3)
+                        .foregroundStyle(.white.opacity(0.45))
+                    Text(paymentCurrency)
+                        .font(.pro(10, .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Color.white.opacity(0.12)))
+                }
+            }
 
-            if showsOptions {
+            HStack(spacing: 8) {
+                modeChip(L10n.t("Valuta", "Currency"), mode: .value)
+                if !isLiquidity {
+                    modeChip(L10n.t("Asset", "Asset"), mode: .asset)
+                }
+            }
+
+            Text(amountMode == .value
+                 ? L10n.t("QUANTO VUOI PAGARE?", "HOW MUCH DO YOU WANT TO PAY?")
+                 : L10n.t("QUANTA QUANTITÀ?", "HOW MUCH QUANTITY?"))
+                .font(.pro(10, .bold))
+                .tracking(1.6)
+                .foregroundStyle(.white.opacity(0.55))
+
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if amountMode == .value {
+                    Text(Fmt.symbol(for: paymentCurrency.lowercased()))
+                        .font(.pro(26, .semibold))
+                        .foregroundStyle(.white.opacity(0.7))
+                }
+                TextField("", text: amountBinding, prompt: Text("0,000").foregroundStyle(.white.opacity(0.3)))
+                    .keyboardType(.decimalPad)
+                    .focused($amountFocused)
+                    .font(.pro(40, .bold))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .monospacedDigit()
+                    .frame(maxWidth: 220)
+                    .accessibilityLabel(L10n.t("Importo da pagare", "Amount to pay"))
+                if amountMode == .asset {
+                    Text(selectedCard.symbol)
+                        .font(.pro(20, .semibold))
+                        .foregroundStyle(.white.opacity(0.7))
+                }
+
+                // Chiude la tastiera: il tastierino numerico non ha un tasto Invio.
                 Button {
                     Haptics.tap()
-                    showOptions = true
+                    amountFocused = false
                 } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 14, weight: .semibold))
+                    Image(systemName: "checkmark")
+                        .font(.pro(14, .bold))
                         .foregroundStyle(.white)
                         .frame(width: 34, height: 34)
-                        .background(Color.white.opacity(0.10), in: Circle())
+                        .background(Circle().fill(Color(hex: 0x0A84FF)))
+                        .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Opzioni pagamento")
-            } else {
-                Color.clear.frame(width: 34, height: 34)
+                .buttonStyle(ABTPressableStyle())
+                .accessibilityLabel(L10n.t("Conferma importo", "Confirm amount"))
+                .padding(.leading, 2)
             }
+
+            if amountMode == .asset {
+                Text("≈ " + Fmt.currency(enteredValue, code: paymentCurrency))
+                    .font(.pro(12, .semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .monospacedDigit()
+                Text("\(L10n.t("Disponibile", "Available")) \(Fmt.amount(liveAmount, decimals: 3)) \(selectedCard.symbol)")
+                    .font(.pro(11, .medium))
+                    .foregroundStyle(.white.opacity(0.5))
+            } else {
+                Text("\(selectedCard.symbol) · \(L10n.t("Disponibile", "Available")) \(availableText)")
+                    .font(.pro(12, .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+
+            if enteredValue > 0 {
+                paymentPreview(amount: enteredValue)
+                    .padding(.top, 2)
+            }
+
+            Button {
+                UIPasteboard.general.string = walletAddress
+                Haptics.tap()
+                withAnimation(.easeOut(duration: 0.18)) { addressCopied = true }
+                Task {
+                    try? await Task.sleep(nanoseconds: 1_400_000_000)
+                    await MainActor.run {
+                        withAnimation(.easeOut(duration: 0.18)) { addressCopied = false }
+                    }
+                }
+            } label: {
+                VStack(spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text(L10n.t("INDIRIZZO WALLET", "WALLET ADDRESS"))
+                            .font(.pro(9, .bold))
+                            .tracking(1.2)
+                        Image(systemName: addressCopied ? "checkmark" : "doc.on.doc")
+                            .font(.pro(9, .semibold))
+                    }
+                    .foregroundStyle(.white.opacity(addressCopied ? 0.9 : 0.45))
+                    Text(walletAddress)
+                        .font(.proMono(9, .medium))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                }
+                .frame(maxWidth: 300)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.t("Copia indirizzo wallet", "Copy wallet address"))
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(PaymentCategory.allCases) { item in
+                        Button {
+                            category = item
+                            Haptics.tap()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: item.icon)
+                                    .font(.pro(9, .semibold))
+                                Text(item.label)
+                                    .font(.pro(10, .semibold))
+                            }
+                            .foregroundStyle(category == item ? Color(hex: 0x05070C) : .white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(category == item ? Color.white.opacity(0.9) : Color.white.opacity(0.1)))
+                        }
+                        .buttonStyle(ABTPressableStyle())
+                    }
+                }
+                .padding(.horizontal, 2)
+            }
+
+            if cards.count > 1 && !isLiquidity && secondCard?.id != LiquidityCard.id {
+                VStack(spacing: 6) {
+                    Toggle(isOn: $splitEnabled) {
+                        Text(L10n.t("Dividi su due carte", "Split across two cards"))
+                            .font(.pro(12, .semibold))
+                            .foregroundStyle(.white.opacity(0.8))
+                    }
+                    .tint(Color(hex: 0x0A84FF))
+                    .frame(maxWidth: 260)
+
+                    if splitActive, let second = secondCard {
+                        Slider(value: $splitPercent, in: 10...90, step: 5)
+                            .tint(Color(hex: 0x0A84FF))
+                            .frame(maxWidth: 260)
+                        Text("\(Int(splitPercent))% \(selectedCard.symbol) · \(100 - Int(splitPercent))% \(second.symbol)")
+                            .font(.pro(10, .semibold))
+                            .foregroundStyle(.white.opacity(0.55))
+                    }
+                }
+            }
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.pro(12, .medium))
+                    .foregroundStyle(Palette.negative)
+                    .multilineTextAlignment(.center)
+            }
+
+            Button {
+                confirmAmount()
+            } label: {
+                Text(L10n.t("Continua", "Continue"))
+                    .font(.pro(17, .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Capsule().fill(Color(hex: 0x0A84FF)))
+                    .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
+                    .shadow(color: Color(hex: 0x0A84FF).opacity(0.35), radius: 18, y: 8)
+            }
+            .buttonStyle(ABTPressableStyle())
+            .disabled(enteredValue <= 0)
+            .opacity(enteredValue > 0 ? 1 : 0.45)
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 4)
+    }
+
+    private var amountBlock: some View {
+        VStack(spacing: 6) {
+            Text(amountText)
+                .font(.pro(40, .bold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .minimumScaleFactor(0.55)
+                .lineLimit(1)
+
+            Text(selectedCard.symbol + " · " + L10n.t("Pagamento contactless", "Contactless payment"))
+                .font(.pro(12, .medium))
+                .foregroundStyle(.white.opacity(0.6))
+
+            Text(walletAddress)
+                .font(.proMono(9, .medium))
+                .foregroundStyle(.white.opacity(0.4))
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
+                .frame(maxWidth: 280)
+
+            if let enteredAmount, enteredAmount > 0 {
+                paymentPreview(amount: enteredAmount)
+                    .padding(.top, 2)
+            }
+
+            Text(errorMessage ?? statusLine)
+                .font(.pro(12, .medium))
+                .foregroundStyle(errorMessage == nil ? .white.opacity(0.55) : Palette.negative)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+
+            Button {
+                editAmount()
+            } label: {
+                Text(L10n.t("Modifica importo", "Edit amount"))
+                    .font(.pro(12, .semibold))
+                    .foregroundStyle(Color(hex: 0x0A84FF))
+            }
+            .buttonStyle(ABTPressableStyle())
+            .padding(.top, 2)
+        }
+        .padding(.top, 6)
+    }
+
+    private var actionArea: some View {
+        VStack(spacing: 12) {
+            Button {
+                startPayment()
+            } label: {
+                HStack(spacing: 10) {
+                    switch phase {
+                    case .authenticating:
+                        ProgressView()
+                            .tint(.white)
+                    case .authorized:
+                        Image(systemName: "checkmark.circle.fill")
+                    default:
+                        Image(systemName: biometryAvailable ? Biometrics.icon : "lock.fill")
+                    }
+                    Text(buttonTitle)
+                }
+                .font(.pro(17, .semibold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 17)
+                .abtGlass(Capsule(), tint: buttonColor, interactive: true)
+                .shadow(color: buttonColor.opacity(0.32), radius: 18, y: 8)
+            }
+            .buttonStyle(ABTPressableStyle())
+            .disabled(phase == .authenticating || phase == .authorized || !biometryAvailable)
+            .opacity(biometryAvailable ? 1 : 0.5)
+            .accessibilityLabel(buttonTitle)
+            .accessibilityHint(L10n.t("Autorizza il pagamento con \(Biometrics.label)", "Authorize the payment with \(Biometrics.label)"))
+        }
+    }
+
+    private var receipt: some View {
+        VStack(spacing: 14) {
+            Spacer()
+
+            VStack(spacing: 14) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.pro(46, .semibold))
+                    .foregroundStyle(Palette.positive)
+
+                Text(L10n.t("Pagamento completato", "Payment complete"))
+                    .font(.pro(18, .bold))
+                    .foregroundStyle(Palette.text)
+
+                Text(amountText)
+                    .font(.pro(34, .bold))
+                    .foregroundStyle(Palette.text)
+                    .monospacedDigit()
+
+                VStack(spacing: 0) {
+                    receiptRow(L10n.t("Carta", "Card"), selectedCard.symbol + " · •••• " + cardLast4)
+                    divider
+                    receiptRow(L10n.t("Categoria", "Category"), category.label)
+                    if splitActive, let second = secondCard {
+                        divider
+                        receiptRow(L10n.t("Seconda carta", "Second card"), second.symbol + " · •••• " + splitSecondLast4)
+                    }
+                    divider
+                    receiptRow(L10n.t("Data", "Date"), Fmt.dateGroup(Date()) + " · " + Fmt.time(Date()))
+                    divider
+                    receiptRow(L10n.t("Titolare", "Holder"), selectedCard.username)
+                }
+                .padding(.horizontal, 14)
+                // Dentro il pannello in vetro: blocco translucido, niente secondo vetro.
+                .abtFlatCard()
+
+                HStack(spacing: 10) {
+                    ShareLink(item: receiptText) {
+                        Label(L10n.t("Condividi", "Share"), systemImage: "square.and.arrow.up")
+                            .font(.pro(14, .semibold))
+                            .foregroundStyle(Palette.text)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .abtFlat(Capsule())
+                    }
+
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(L10n.t("Fatto", "Done"))
+                            .font(.pro(14, .semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Palette.accent, in: Capsule())
+                    }
+                    .buttonStyle(ABTPressableStyle())
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity)
+            // Pannello statico: la glass interattiva lo farebbe rimbalzare al tocco.
+            .abtGlass(RoundedRectangle(cornerRadius: 28, style: .continuous))
+
+            Spacer()
         }
         .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .padding(.bottom, 10)
+        .background(Color(hex: 0x05070C).opacity(0.72).ignoresSafeArea())
     }
-}
 
-// MARK: - Conferma pagamento
+    private var divider: some View {
+        Rectangle().fill(Palette.stroke).frame(height: 1)
+    }
 
-/// Cerchio bianco con spunta nera disegnata progressivamente.
-struct PaymentCheckmark: View {
-    var trim: CGFloat
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(Color.white)
-            Circle()
-                .stroke(Color.white.opacity(0.25), lineWidth: 1)
-                .padding(-5)
-            Path { path in
-                path.move(to: CGPoint(x: 22, y: 39))
-                path.addLine(to: CGPoint(x: 32, y: 50))
-                path.addLine(to: CGPoint(x: 55, y: 25))
-            }
-            .trim(from: 0, to: trim)
-            .stroke(
-                Color.black,
-                style: StrokeStyle(lineWidth: 5.5, lineCap: .round, lineJoin: .round)
-            )
-            .frame(width: 76, height: 76)
+    private func receiptRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.pro(12, .medium))
+                .foregroundStyle(Palette.textSecondary)
+            Spacer()
+            Text(value)
+                .font(.pro(12, .semibold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
         }
-        .frame(width: 76, height: 76)
+        .padding(.vertical, 11)
     }
-}
 
-// MARK: - Opzioni
+    private var receiptText: String {
+        var lines: [String] = []
+        lines.append("ABT Vault · " + L10n.t("Ricevuta di pagamento", "Payment receipt"))
+        lines.append(L10n.t("Importo", "Amount") + ": " + amountText)
+        lines.append(selectedCard.symbol + " •••• " + cardLast4)
+        if splitActive, let second = secondCard {
+            lines.append(L10n.t("Seconda carta", "Second card") + ": " + second.symbol + " •••• " + splitSecondLast4)
+        }
+        lines.append(L10n.t("Categoria", "Category") + ": " + category.label)
+        lines.append(Fmt.dateGroup(Date()) + " · " + Fmt.time(Date()))
+        lines.append(L10n.t("Titolare", "Holder") + ": " + selectedCard.username)
+        return lines.joined(separator: "\n")
+    }
 
-private struct PaymentOptionsSheet: View {
-    @Binding var category: PaymentCategory
-    @Binding var splitEnabled: Bool
-    @Binding var splitPercent: Double
-    let secondCard: AssetCard?
+    /// Quantità e prezzo vengono riletti dal negozio: la card passata alla sheet
+    /// è una copia e non deve mostrare il saldo di prima dell'acquisto.
+    private func remainingQuantity(_ card: AssetCard, amount: Double) -> Double {
+        let isSelected = card.id == selectedCard.id
+        let position = store.positions.first { $0.id == card.id }
+        let quantity = isSelected ? liveAmount : (position?.amount ?? card.amount)
+        let price = isSelected
+            ? livePriceUSD
+            : (position.flatMap { store.livePrice(for: $0.coinID) } ?? card.priceUSD)
+        guard price > 0 else { return quantity }
+        return max(0, quantity - store.usdValue(of: amount, in: paymentCurrency) / price)
+    }
 
-    @Environment(\.dismiss) private var dismiss
+    private func paymentPreview(amount: Double) -> some View {
+        let firstShare = splitActive ? amount * splitPercent / 100 : amount
+        let secondShare = splitActive ? amount - firstShare : 0
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Categoria")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Palette.textSecondary)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 7) {
-                                ForEach(PaymentCategory.allCases) { item in
-                                    Button {
-                                        category = item
-                                        Haptics.tap()
-                                    } label: {
-                                        HStack(spacing: 5) {
-                                            Image(systemName: item.icon)
-                                                .font(.system(size: 10, weight: .semibold))
-                                            Text(item.label)
-                                                .font(.system(size: 11, weight: .semibold))
-                                        }
-                                        .foregroundStyle(category == item ? Color.black : Palette.text)
-                                        .padding(.horizontal, 11)
-                                        .padding(.vertical, 7)
-                                        .background(category == item ? Palette.accentBright : Palette.card, in: Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                    }
-
-                    if let secondCard {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Toggle(isOn: $splitEnabled) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Dividi su due carte")
-                                        .font(.system(size: 13, weight: .semibold))
-                                        .foregroundStyle(Palette.text)
-                                    Text("\(secondCard.symbol) · •••• " + String(secondCard.number.filter { $0.isNumber }.suffix(4)))
-                                        .font(.system(size: 10, weight: .regular))
-                                        .foregroundStyle(Palette.textTertiary)
-                                }
-                            }
-                            .tint(Palette.accent)
-
-                            if splitEnabled {
-                                Slider(value: $splitPercent, in: 10...90, step: 5)
-                                    .tint(Palette.accent)
-                                Text("\(Int(splitPercent))% prima carta · \(100 - Int(splitPercent))% seconda")
-                                    .font(.system(size: 10, weight: .medium))
-                                    .foregroundStyle(Palette.textTertiary)
-                            }
-                        }
-                        .padding(14)
-                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    } else {
-                        Text("Per dividere il pagamento serve una seconda carta nel portafoglio.")
-                            .font(.system(size: 11, weight: .regular))
-                            .foregroundStyle(Palette.textTertiary)
-                    }
-                }
-                .padding(20)
+        return VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.down.right.circle.fill")
+                    .font(.pro(10, .semibold))
+                Text(L10n.t("DOPO IL PAGAMENTO", "AFTER PAYMENT"))
+                    .font(.pro(9, .bold))
+                    .tracking(1.2)
+                Spacer()
             }
-            .background(Palette.screenGradient.ignoresSafeArea())
-            .navigationTitle("Opzioni")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Chiudi") { dismiss() }
-                        .foregroundStyle(Palette.accentBright)
-                }
+            .foregroundStyle(.white.opacity(0.5))
+
+            if isLiquidity {
+                let balance = store.cashBalance * paymentRate
+                previewRow(
+                    title: L10n.t("Saldo", "Balance") + " " + paymentCurrency,
+                    before: Fmt.currency(balance, code: paymentCurrency, decimals: 2),
+                    after: Fmt.currency(max(0, balance - firstShare), code: paymentCurrency, decimals: 2)
+                )
+            } else {
+                previewRow(
+                    title: "Quantità " + selectedCard.symbol,
+                    before: Fmt.amount(liveAmount),
+                    after: Fmt.amount(remainingQuantity(selectedCard, amount: firstShare))
+                )
+                previewRow(
+                    title: "Valore " + selectedCard.symbol,
+                    before: Fmt.fiat(liveValueUSD),
+                    after: Fmt.fiat(max(0, liveValueUSD - spentUSD(amount)))
+                )
+            }
+
+            if splitActive, let second = secondCard {
+                previewRow(
+                    title: "Quantità " + second.symbol,
+                    before: Fmt.amount(second.amount),
+                    after: Fmt.amount(remainingQuantity(second, amount: secondShare))
+                )
             }
         }
-        .presentationDetents([.medium])
-        .preferredColorScheme(.dark)
+        .padding(10)
+        .frame(maxWidth: 300)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Color.white.opacity(0.10), lineWidth: 1)
+        )
+    }
+
+    private func previewRow(title: String, before: String, after: String) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.pro(10, .medium))
+                .foregroundStyle(.white.opacity(0.55))
+            Spacer(minLength: 6)
+            Text(before)
+                .font(.pro(10, .semibold))
+                .foregroundStyle(.white.opacity(0.4))
+                .strikethrough(true, color: .white.opacity(0.3))
+            Image(systemName: "arrow.right")
+                .font(.pro(8, .bold))
+                .foregroundStyle(.white.opacity(0.35))
+            Text(after)
+                .font(.pro(10, .bold))
+                .foregroundStyle(.white)
+        }
+        .monospacedDigit()
+    }
+
+    private func confirmAmount() {
+        let value = enteredValue
+        guard value > 0 else {
+            errorMessage = L10n.t("Inserisci un importo maggiore di zero.", "Enter an amount greater than zero.")
+            Haptics.warning()
+            return
+        }
+        let firstShare = splitActive ? value * splitPercent / 100 : value
+        let second = splitActive ? secondCard : nil
+        let secondShare = splitActive ? value - firstShare : 0
+
+        if firstShare > availableValue + 0.01 {
+            errorMessage = L10n.t("Importo superiore al disponibile della carta.", "Amount exceeds the card balance.")
+            Haptics.warning()
+            return
+        }
+        if let second, secondShare > second.fiatValue * Fmt.rate + 0.01 {
+            errorMessage = L10n.t("La seconda carta non copre la sua parte.", "The second card can't cover its share.")
+            Haptics.warning()
+            return
+        }
+        if AppStore.shared.isCardFrozen(selectedCard.id) || (second.map { AppStore.shared.isCardFrozen($0.id) } ?? false) {
+            errorMessage = L10n.t("Una delle carte è bloccata: sbloccala da Gestisci carta.", "One of the cards is frozen: unlock it in Manage card.")
+            Haptics.warning()
+            return
+        }
+        let limit = AppStore.shared.cardLimit(selectedCard.id)
+        if limit > 0, AppStore.shared.paidToday(for: selectedCard.id) + firstShare > limit {
+            errorMessage = L10n.t("Superi il limite giornaliero della carta.", "This exceeds the card daily limit.")
+            Haptics.warning()
+            return
+        }
+        if let second {
+            let secondLimit = AppStore.shared.cardLimit(second.id)
+            if secondLimit > 0, AppStore.shared.paidToday(for: second.id) + secondShare > secondLimit {
+                errorMessage = L10n.t("Superi il limite giornaliero della seconda carta.", "This exceeds the daily limit of the second card.")
+                Haptics.warning()
+                return
+            }
+        }
+        Haptics.tap()
+        errorMessage = nil
+        amountFocused = false
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.85)) {
+            enteredAmount = value
+            stage = .pay
+            amountInput = ""
+            assetInput = ""
+        }
+    }
+
+    private func editAmount() {
+        Haptics.tap()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            stage = .amount
+            enteredAmount = nil
+            walletAddress = Self.randomWalletAddress()
+            phase = .ready
+            errorMessage = nil
+            receiptShown = false
+        }
+        amountFocused = true
+    }
+
+    private func startPayment() {
+        guard phase != .authenticating, phase != .authorized, biometryAvailable else { return }
+        Haptics.tap()
+        errorMessage = nil
+        withAnimation(.easeInOut(duration: 0.2)) { phase = .authenticating }
+        Task {
+            let success = await Biometrics.authenticate(reason: "Attiva e paga con ABT Vault")
+            if success {
+                if AppStore.shared.hasPaymentPIN {
+                    showPIN = true
+                } else {
+                    finishPayment()
+                }
+            } else {
+                Haptics.warning()
+                withAnimation(.easeInOut(duration: 0.2)) { phase = .failed }
+                errorMessage = "\(Biometrics.label) non riconosciuto: il pagamento resta disattivato."
+            }
+        }
+    }
+
+    private func finishPayment() {
+        Sound.paymentSuccess()
+        Haptics.paymentConfirmed()
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .authorized }
+        if let amount = enteredAmount {
+            if splitActive, let second = secondCard {
+                let firstShare = amount * splitPercent / 100
+                let secondShare = amount - firstShare
+                AppStore.shared.recordPayment(
+                    symbol: selectedCard.symbol,
+                    image: selectedCard.imageURL,
+                    amount: firstShare,
+                    currency: Fmt.code.uppercased(),
+                    last4: cardLast4,
+                    assetID: selectedCard.id,
+                    category: category.rawValue,
+                    notify: false
+                )
+                AppStore.shared.recordPayment(
+                    symbol: second.symbol,
+                    image: second.imageURL,
+                    amount: secondShare,
+                    currency: Fmt.code.uppercased(),
+                    last4: splitSecondLast4,
+                    assetID: second.id,
+                    category: category.rawValue,
+                    notify: false
+                )
+                // Un solo avviso iOS per il pagamento diviso, con l'importo totale.
+                NotificationService.shared.notifyPayment(
+                    amount: amount,
+                    currency: Fmt.code.uppercased(),
+                    symbol: selectedCard.symbol,
+                    last4: cardLast4,
+                    category: category.rawValue
+                )
+            } else {
+                AppStore.shared.recordPayment(
+                    symbol: selectedCard.symbol,
+                    image: selectedCard.imageURL,
+                    amount: amount,
+                    currency: paymentCurrency,
+                    last4: cardLast4,
+                    assetID: isLiquidity ? nil : selectedCard.id,
+                    category: category.rawValue,
+                    debitUSD: isLiquidity ? store.usdValue(of: amount, in: paymentCurrency) : nil
+                )
+            }
+        }
+        Task {
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { receiptShown = true }
+        }
     }
 }
 
@@ -849,5 +965,57 @@ enum Sound {
     /// Tono di conferma del sistema, lo stesso usato dai pagamenti contactless.
     static func paymentSuccess() {
         AudioServicesPlaySystemSound(1103)
+    }
+}
+
+// MARK: - Dissolvenza a pixel (effetto tech)
+
+/// Copre lo schermo con una griglia di pixel che scompare in ordine casuale,
+/// come se l'interfaccia si dissolvesse in miliardi di pixel.
+struct TechDissolveOverlay: View {
+    var start: Date
+
+    private let columns = 26
+    private let rows = 48
+    private let duration: Double = 1.15
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+            GeometryReader { proxy in
+                let progress = min(1, max(0, timeline.date.timeIntervalSince(start) / duration))
+                Canvas { context, size in
+                    let cellWidth = size.width / CGFloat(columns)
+                    let cellHeight = size.height / CGFloat(rows)
+                    for row in 0..<rows {
+                        for column in 0..<columns {
+                            let hash = Double((row &* 73856093) ^ (column &* 19349663) & 0xFFFF) / 65535.0
+                            let threshold = hash * 0.82
+                            let local = min(1, max(0, (progress - threshold) / 0.18))
+                            if local >= 1 { continue }
+                            let inset = 0.5 * local
+                            let rect = CGRect(
+                                x: CGFloat(column) * cellWidth,
+                                y: CGFloat(row) * cellHeight,
+                                width: max(0, cellWidth - inset),
+                                height: max(0, cellHeight - inset)
+                            )
+                            let alpha = 1 - local
+                            context.fill(
+                                Path(rect),
+                                with: .color(Color(hex: 0x05070C).opacity(alpha))
+                            )
+                            if local > 0.05 {
+                                context.fill(
+                                    Path(rect.insetBy(dx: rect.width * 0.35, dy: rect.height * 0.35)),
+                                    with: .color(Color(hex: 0x0A84FF).opacity(alpha * 0.55))
+                                )
+                            }
+                        }
+                    }
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+        }
+        .ignoresSafeArea()
     }
 }
